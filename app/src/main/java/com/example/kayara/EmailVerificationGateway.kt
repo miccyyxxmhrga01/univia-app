@@ -1,10 +1,9 @@
 package com.example.kayara
 
 import com.example.kayara.data.EmailCodeReply
-import com.example.kayara.data.SupabaseDatabase
 import com.google.android.gms.tasks.Task
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.FirebaseTooManyRequestsException
+import com.example.kayara.auth.SupabaseAuth
+import com.google.android.gms.tasks.Tasks
 
 data class VerificationIdentity(val uid: String, val email: String?)
 class EmailVerificationRateLimited(cause: Throwable? = null) : Exception("Too many verification requests.", cause)
@@ -18,36 +17,29 @@ interface EmailVerificationGateway {
     fun sendLink(): Task<Unit>
 }
 
-/** Firebase links work even before an optional verification-code sender is connected. */
-class FirebaseEmailVerificationGateway : EmailVerificationGateway {
-    private val auth = FirebaseAuth.getInstance()
-    private val db = SupabaseDatabase.getInstance()
+/** Supabase confirms email ownership before issuing the app's authenticated session. */
+class SupabaseEmailVerificationGateway : EmailVerificationGateway {
+    private val auth = SupabaseAuth.getInstance()
     override val identity: VerificationIdentity?
-        get() = auth.currentUser?.let { VerificationIdentity(it.uid, it.email) }
+        get() = auth.verificationEmail?.let { VerificationIdentity(it.lowercase(), it) }
 
     override fun refreshVerified(): Task<Boolean> {
-        val user = requireNotNull(auth.currentUser)
-        val expected = identity
-        return user.reload().continueWithTask { reloaded ->
-            if (!reloaded.isSuccessful) throw reloaded.exception ?: IllegalStateException("Unable to refresh sign-in.")
-            check(identity == expected) { "Sign-in changed." }
-            user.getIdToken(true)
-        }.continueWith { refreshed ->
-            if (!refreshed.isSuccessful) throw refreshed.exception ?: IllegalStateException("Unable to refresh token.")
-            check(identity == expected) { "Sign-in changed." }
-            user.isEmailVerified
+        if (auth.currentUser == null) return Tasks.forResult(false)
+        return auth.reloadUser().continueWith { task ->
+            if (!task.isSuccessful) throw task.exception ?: IllegalStateException("Unable to refresh sign-in.")
+            task.result.isEmailVerified
         }
     }
 
-    override fun codeStatus() = db.emailCodeStatus()
-    override fun sendCode() = db.sendEmailCode()
-    override fun verifyCode(code: String) = db.verifyEmailCode(code)
-    override fun sendLink(): Task<Unit> = requireNotNull(auth.currentUser).sendEmailVerification().continueWith { task ->
-        if (!task.isSuccessful) {
-            val error = task.exception ?: IllegalStateException("Unable to send verification email.")
-            if (error is FirebaseTooManyRequestsException) throw EmailVerificationRateLimited(error)
-            throw error
-        }
-        Unit
+    override fun codeStatus(): Task<EmailCodeReply> = Tasks.forResult(EmailCodeReply(
+        auth.currentUser?.isEmailVerified == true, true, auth.verificationCodeSent, auth.verificationRetryAfterSeconds))
+    override fun sendCode(): Task<EmailCodeReply> = auth.resendVerification().continueWith { task ->
+        if (!task.isSuccessful) throw task.exception ?: IllegalStateException("Unable to send verification code.")
+        EmailCodeReply(auth.currentUser?.isEmailVerified == true, true, auth.verificationCodeSent, auth.verificationRetryAfterSeconds)
     }
+    override fun verifyCode(code: String): Task<EmailCodeReply> = auth.verifyEmailCode(code).continueWith { task ->
+        if (!task.isSuccessful) throw task.exception ?: IllegalStateException("Unable to verify email.")
+        EmailCodeReply(task.result.isEmailVerified, true, false, 0)
+    }
+    override fun sendLink(): Task<Unit> = auth.resendVerification()
 }

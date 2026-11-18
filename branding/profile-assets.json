@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-05",
+  "assets": [
+    {
+      "path": "branding/profile-design-reference.png",
+      "source": "Original user-supplied Profile composition screenshot",
+      "sha256": "9272c4d6c8b41f6b3fdd9d08cf437715ae2ff17b6339e2c94955e8b8060553f2",
+      "use": "Composition reference only; not shipping artwork or production account data",
+      "aiGenerated": false
+    },
+    {
+      "path": "branding/settings-design-reference.png",
+      "source": "Original user-supplied Settings composition screenshot",
+      "sha256": "eaf09a0b28e75f6600939c4c99fb7778c5ed57c49ffae4bf4fa794ab98f841ef",
+      "use": "Composition reference only; not shipping artwork or production account data",
+      "aiGenerated": false
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/profile_campus.png",
+      "source": "C:/Users/caybi/AppData/Local/Temp/pasted-image-.png",
+      "sourceSha256": "922194de01bb0b3e1e1bf026ec059a9a81e941642b1c6d7731bfd43a712370b0",
+      "assetSha256": "bf2812191a8169458b256dc264c8171622dcda59fef5e54a16f315d21d1b9390",
+      "use": "Profile hero and Settings identity banner; off-main native 90% cover-scale rendering with soft edge fill",
+      "encodedImageDataUnchanged": true,
+      "embeddedOriginMetadata": true,
+      "verification": "build/profile-redesign/asset-provenance-check.json",
+      "aiGenerated": false
+    }
+  ]
+}

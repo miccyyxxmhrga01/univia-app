@@ -54,5 +54,7 @@ data class OrganizationModel(
 
 
     // "open" / "closed" / "full"
-    val recruitmentStatus: String = "open"
+    val recruitmentStatus: String = "open",
+    val organizationCategory: String = "",
+    val description: String = ""
 )

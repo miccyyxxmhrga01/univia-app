@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/student_canvas">
+    <LinearLayout android:id="@+id/profilePageRoot" android:layout_width="0dp" android:layout_height="0dp" android:orientation="vertical" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintWidth_max="840dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+            <ImageView android:id="@+id/profilePageBack" android:layout_width="48dp" android:layout_height="48dp" android:padding="14dp" android:src="@drawable/ic_back_arrow" app:tint="@color/home_ink" android:background="@drawable/profile_soft" android:foreground="?attr/selectableItemBackground" android:contentDescription="@string/back" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/profilePageTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:textAppearance="@style/TextAppearance.Profile.Name" android:accessibilityHeading="true" />
+        </LinearLayout>
+        <androidx.core.widget.NestedScrollView android:id="@+id/profilePageScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:id="@+id/profilePageStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="8dp" android:textAppearance="@style/TextAppearance.Home.Body" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/profilePageRetry" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/student_home_retry" android:visibility="gone" />
+                <LinearLayout android:id="@+id/profilePageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

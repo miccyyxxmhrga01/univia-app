@@ -1,0 +1,43 @@
+Use case: ui-mockup.
+Create one high-fidelity Android app UI design board for Univia, showing the President posting an organization update. Landscape canvas approximately 2400 x 1600, three equally sized straight-on phone screens side by side, each approximately 390 x 844 logical pixels. No perspective, no hands, no glossy hardware marketing renders. Keep all three full screens visible with generous margins. Render sharp, readable typography and precise polished app UI.
+
+Reference image: the supplied organization-workspace-reference.png is a STYLE REFERENCE ONLY. Inherit its lavender glass and soft raised controls, but create these new posting screens; do not reproduce the reference's ten-screen montage. Use the existing brand: Poppins rounded sans serif, deep violet #3B176A headings, dark ink #36204F, readable secondary text #665672, pale lavender #F1ECF8 canvas, recessed input #E7DEF4, milky white glass panels with fine white rims and subtle directional violet shadows. Primary Publish button is action blue #1558BB, with a very subtle blue gradient and white text. Indigo/violet is for identity and secondary accents. Keep the visual hierarchy restrained, legible and task-focused. Native Android status bar, small centered camera dot, navigation gesture indicator. Standard consistent outline icons, not emoji. The backdrop outside phones is very pale neutral lavender.
+
+Board heading at top left: "Posting as President"
+Board subtitle: "Univia / Organization workspace"
+Labels immediately above the screens: "01  Write an update", "02  Add a photo", "03  Published".
+Small note at board bottom: "Design mockup · Fictional sample content".
+
+SCREEN 1 — empty composer:
+Top app bar has a back arrow and title "Create post". No bottom navigation dock during composition.
+An organization identity row near top: a violet circular monogram "CS", organization name "Computer Science Society" wrapping naturally into two lines if needed. Beneath it: "Paolo Cruz · President".
+A small globe icon with clear fixed visibility text "Campus feed · Everyone on Univia". This is informative, not a dropdown.
+One large frosted composer panel with an always-visible label "Your update" and recessed spacious multiline input placeholder "Share an update with your campus…". No separate post title field.
+A secondary raised button with a photo outline icon and label "Add photos". A quiet helper "Photos are optional."
+Plenty of clean writing room.
+Pinned footer clear of Android gesture bar: short helper "Your post will appear on the Campus Feed." followed by a large full-width muted disabled button "Publish post". No extra scheduling, draft, polls, events, documents, audience choice, or formatting toolbar.
+
+SCREEN 2 — ready to publish:
+Identical header, organization identity and visibility row.
+Same clearly labeled "Your update" input, containing exactly:
+"Code, connect, create.
+Join us for our next Code Camp.
+Bring your laptop and your curiosity.
+Everyone is welcome!"
+Below the text show a single photo attachment inside the composer card: realistic candid photo of Filipino university students collaborating with laptops in a bright computer lab; natural daylight and no readable text within the photo. The photograph is an example image, not an illustrated placeholder. A large enough remove-photo X icon button overlays its upper right corner. Beneath it a simple row "1 photo" on left and understated "Add photos" action on right.
+Do not overcrowd the UI. The input and attachment have comfortable spacing.
+Footer repeats "Your post will appear on the Campus Feed." and a prominent full-width blue button with send outline icon and exact label "Publish post". One primary action only.
+
+SCREEN 3 — successfully published organization post:
+Top app bar has back arrow, title "Organization posts", and a secondary plus icon button with accessible visual meaning. Subtitle "Computer Science Society".
+A restrained pale green success snackbar with check icon and exact text "Post published".
+A beautiful white glass post card. Identity row uses the exact same "CS" monogram, "Computer Science Society", and small metadata "Paolo Cruz · President" then "Just now · Campus feed". Small overflow three-dot icon at right.
+Post body repeats exactly:
+"Code, connect, create.
+Join us for our next Code Camp.
+Bring your laptop and your curiosity.
+Everyone is welcome!"
+Use the identical attached computer-lab photograph from screen 2, now comfortably spanning the post card.
+Under the photo, show a fine divider and three equal outline-icon actions with labels "Like", "Comment", "Share". No made-up engagement counts.
+Space below the card remains quiet. This is a full-page organization posts destination with a back arrow; do not add a bottom dock.
+The overall result should look implementable in the existing Android app, with readable labels, consistent 16–24dp gutters, 48dp touch areas, clear post authorship and public visibility, subtle neumorphic depth, no floating decoration, no new unrelated features.

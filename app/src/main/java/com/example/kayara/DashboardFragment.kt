@@ -23,7 +23,7 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.DocumentSnapshot
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
@@ -41,7 +41,7 @@ class DashboardFragment : Fragment() {
     private lateinit var feedAdapter: FeedAdapter
     private lateinit var rvFeed: RecyclerView
 
-    private lateinit var auth: FirebaseAuth
+    private lateinit var auth: SupabaseAuth
     private lateinit var db: SupabaseDatabase
 
     private var postsListener: ListenerRegistration? = null
@@ -96,7 +96,7 @@ class DashboardFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        auth = FirebaseAuth.getInstance()
+        auth = SupabaseAuth.getInstance()
         db = SupabaseDatabase.getInstance()
     }
 
@@ -135,6 +135,22 @@ class DashboardFragment : Fragment() {
 
         rvFeed =
             view.findViewById(R.id.rvFeed)
+
+        // Announcements tool (Coordinator, 2026-11-18): a titled page with a back arrow like every other tool. The old
+        // greeting card repeated Home's greeting under a "COORDINATOR" badge, and the composer said "your organization".
+        view.findViewById<View>(R.id.headerGreetingSection)?.visibility = View.GONE
+        (rvFeed.parent as? LinearLayout)?.let { column ->
+            val c = requireContext()
+            val top = CoordinatorKit.column(c)
+            CoordinatorKit.header(top, "Announcements", "Post updates to the campus feed. Students and organizations see them in Campus updates.",
+                back = { activity?.onBackPressedDispatcher?.onBackPressed() })
+            column.addView(top, 0)
+            (column.getChildAt(column.indexOfChild(rvFeed) - 1) as? TextView)?.apply {
+                text = "Recent posts"; textSize = 15f; setTextColor(c.getColor(R.color.co_deep))
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(c, R.font.poppins_semibold)
+            }
+        }
+        etComposeText.hint = "Write an announcement for the campus…"
 
         photoPreviewContainer.visibility =
             View.GONE

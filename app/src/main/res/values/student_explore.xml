@@ -1,0 +1,47 @@
+<resources>
+    <string name="explore_title">Explore</string>
+    <string name="explore_intro">Updates, announcements, and posts from your organizations and coordinators.</string>
+    <string name="explore_all">All</string>
+    <string name="explore_announcements">Announcements</string>
+    <string name="explore_events">Events</string>
+    <string name="explore_updates">Updates</string>
+    <string name="explore_search">Search campus feed</string>
+    <string name="explore_search_hint">Search posts, events, organizations</string>
+    <string name="explore_close_search">Close search</string>
+    <string name="explore_saved">Saved</string>
+    <string name="explore_save">Save</string>
+    <string name="explore_unsave">Remove from saved</string>
+    <string name="explore_share">Share</string>
+    <string name="explore_copy">Copy text</string>
+    <string name="explore_more">Post options</string>
+    <string name="explore_open_org">View organization</string>
+    <plurals name="explore_like"><item quantity="one">Like, %1$d like</item><item quantity="other">Like, %1$d likes</item></plurals>
+    <plurals name="explore_unlike"><item quantity="one">Unlike, %1$d like</item><item quantity="other">Unlike, %1$d likes</item></plurals>
+    <plurals name="explore_comments"><item quantity="one">Comments, %1$d comment</item><item quantity="other">Comments, %1$d comments</item></plurals>
+    <string name="explore_photo">Post photo %1$d of %2$d. Tap to expand.</string>
+    <string name="explore_photos">Photo %1$d of %2$d</string>
+    <string name="explore_no_results">No matching posts or events.</string>
+    <string name="explore_no_saved">No saved posts or events.</string>
+    <string name="explore_error">Couldn’t load the feed. Check your connection and try again.</string>
+    <string name="explore_retry">Retry</string>
+    <string name="explore_like_error">Couldn’t update your like. Try again.</string>
+    <string name="explore_saved_message">Saved on this device</string>
+    <string name="explore_removed_message">Removed from saved</string>
+    <string name="explore_copied">Text copied</string>
+    <string name="explore_announcement">Announcement</string>
+    <string name="explore_event">Event</string>
+    <string name="explore_update">Update</string>
+    <string name="explore_org_role">Organization Management</string>
+    <string name="explore_coordinator_role">College Coordinator</string>
+    <string name="explore_close">Close</string>
+    <string name="explore_previous_photo">Previous photo</string>
+    <string name="explore_next_photo">Next photo</string>
+    <style name="ExploreFilter" parent="">
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item><item name="android:gravity">center</item>
+        <item name="android:paddingStart">16dp</item><item name="android:paddingEnd">16dp</item>
+        <item name="android:layout_marginEnd">8dp</item><item name="android:drawablePadding">8dp</item>
+        <item name="android:textSize">13sp</item><item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textColor">@color/home_ink</item><item name="android:clickable">true</item><item name="android:focusable">true</item>
+    </style>
+</resources>

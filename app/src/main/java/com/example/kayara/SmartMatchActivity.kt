@@ -12,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -22,7 +21,7 @@ import com.google.android.material.chip.ChipGroup
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -30,7 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
-class SmartMatchActivity : AppCompatActivity() {
+class SmartMatchActivity : StudentNavigationActivity() {
 
     companion object {
         const val RESULT_ORGANIZATION_ID =
@@ -38,12 +37,12 @@ class SmartMatchActivity : AppCompatActivity() {
     }
 
     private val db = SupabaseDatabase.getInstance()
-    private val auth = FirebaseAuth.getInstance()
+    private val auth = SupabaseAuth.getInstance()
 
     private lateinit var interestContainer: LinearLayout
     private lateinit var otherInterest: EditText
     private lateinit var findButton: TextView
-    private lateinit var progressBar: ProgressBar
+    private lateinit var progressBar: UniviaLoadingIndicator
     private lateinit var statusText: TextView
     private lateinit var resultsContainer: LinearLayout
 
@@ -819,8 +818,7 @@ class SmartMatchActivity : AppCompatActivity() {
         findButton.alpha =
             if (loading) 0.6f else 1f
 
-        progressBar.visibility =
-            if (loading) View.VISIBLE else View.GONE
+        progressBar.loading(loading)
     }
 
     // ==========================================

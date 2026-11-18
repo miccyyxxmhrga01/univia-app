@@ -16,13 +16,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.core.widget.doAfterTextChanged
+import androidx.activity.OnBackPressedCallback
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
@@ -97,7 +99,7 @@ class AdminDashboardFragment : Fragment() {
         mutableListOf<FeedPostModel>()
 
     private val auth =
-        FirebaseAuth.getInstance()
+        SupabaseAuth.getInstance()
 
     private val db =
         SupabaseDatabase.getInstance()
@@ -124,6 +126,11 @@ class AdminDashboardFragment : Fragment() {
         Executors.newFixedThreadPool(3)
 
     private var isUploading = false
+    private lateinit var postingUi: PresidentPostsUi
+    private var composing = false
+    /** Every post of the organization; the list shows a filtered, pinned-first view of it. */
+    private var allPosts: List<FeedPostModel> = emptyList()
+    private var pendingPostId: String? = null
 
 
 
@@ -140,8 +147,10 @@ class AdminDashboardFragment : Fragment() {
                 return@registerForActivityResult
             }
 
-            selectedImageUris.clear()
-            selectedImageUris.addAll(uris)
+            uris.forEach { uri ->
+                try { requireContext().contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: SecurityException) { }
+            }
+            selectedImageUris.addAll(uris.filter { it !in selectedImageUris }.take(100 - selectedImageUris.size))
 
             showSelectedPhotos()
 
@@ -159,11 +168,10 @@ class AdminDashboardFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
 
-        return inflater.inflate(
-            R.layout.fragment_admin_dashboard,
-            container,
-            false
-        )
+        postingUi = PresidentPostsUi(requireContext(), arguments?.getString(ARG_ORGANIZATION_NAME).orEmpty(), ::leaveComposer) {
+            composing = true; postingUi.showComposer(true)
+        }
+        return postingUi.root
     }
 
     // ============================================================
@@ -236,10 +244,34 @@ class AdminDashboardFragment : Fragment() {
 
         orgAvatarListener =
             listenToOrgAvatars { avatars ->
+                if (this.view !== view) return@listenToOrgAvatars
                 feedAdapter.setOrgAvatars(avatars)
+                postingUi.setOrganizationAvatar(avatars[organizationId].orEmpty())
             }
 
         setupButtons()
+
+        // Posts opens the organization's posts first; "New post" opens the composer (bug fix 2026-11-17).
+        composing = savedInstanceState?.getBoolean("composing") ?: (activity?.intent?.getBooleanExtra("compose", false) == true)
+        postingUi.onFilter = { showPosts() }
+        pendingPostId = savedInstanceState?.getString("pendingPostId")
+        etComposeText.setText(savedInstanceState?.getString("postDraft").orEmpty())
+        postingUi.restoreCategory(savedInstanceState?.getString("postCategory"))
+        selectedImageUris.clear()
+        selectedImageUris.addAll(savedInstanceState?.getStringArrayList("postPhotos").orEmpty().map(Uri::parse))
+        showSelectedPhotos()
+        etComposeText.doAfterTextChanged { updatePublishButton() }
+        updatePublishButton()
+        postingUi.showComposer(composing)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leaveComposer()
+        })
+        auth.currentUser?.uid?.let { uid ->
+            db.collection("users").document(uid).get().addOnSuccessListener { profile ->
+                if (viewLifecycleOwnerLiveData.value != null) postingUi.author.text =
+                    profile.getString("fullName")?.takeIf { it.isNotBlank() }?.let { "$it · President" } ?: "President"
+            }
+        }
 
         checkRenewalStatus()
 
@@ -397,7 +429,8 @@ class AdminDashboardFragment : Fragment() {
             View.GONE
 
         tvPhotoCount.text =
-            "No photos selected"
+            "Photos are optional"
+        updatePublishButton()
     }
 
     // ============================================================
@@ -437,6 +470,7 @@ class AdminDashboardFragment : Fragment() {
 
         postsListener?.remove()
         postsListener = db.collection("posts")
+            .whereEqualTo("organizationId", organizationId)
             .orderBy(
                 "createdAt",
                 Query.Direction.DESCENDING
@@ -448,6 +482,9 @@ class AdminDashboardFragment : Fragment() {
                 }
 
                 if (error != null) {
+
+                    postingUi.status.text = "Couldn’t load posts. Tap to retry."
+                    postingUi.status.setOnClickListener { listenToPosts() }
 
                     Toast.makeText(
                         requireContext(),
@@ -472,6 +509,12 @@ class AdminDashboardFragment : Fragment() {
 
                             postType =
                                 document.getString("postType") ?: "text",
+
+                            category =
+                                document.getString("category").orEmpty(),
+
+                            pinned =
+                                document.getBoolean("pinned") == true,
 
                             posterName =
                                 document.getString("posterName") ?: "",
@@ -536,9 +579,10 @@ class AdminDashboardFragment : Fragment() {
                         )
                     }
 
-                feedAdapter.updatePosts(
-                    newPosts
-                )
+                allPosts = newPosts
+                showPosts()
+                postingUi.status.text = "BISU Balilihan · " + if (newPosts.isEmpty()) "No posts yet" else "${newPosts.size} post${if (newPosts.size == 1) "" else "s"}"
+                postingUi.status.setOnClickListener(null)
 
                 checkCurrentUserLikes(
                     newPosts
@@ -551,6 +595,8 @@ class AdminDashboardFragment : Fragment() {
     // ============================================================
 
     private fun createPost() {
+        if (isUploading) return
+        postingUi.error.visibility = View.GONE
 
         val text =
             etComposeText.text
@@ -585,6 +631,7 @@ class AdminDashboardFragment : Fragment() {
             return
         }
 
+        setPostingState(true)
         loadUserAndCreatePost(
             uid = currentUser.uid,
             text = text
@@ -622,10 +669,7 @@ class AdminDashboardFragment : Fragment() {
                 val role =
                     "admin"
 
-                val postId =
-                    db.collection("posts")
-                        .document()
-                        .id
+                val postId = pendingPostId ?: db.collection("posts").document().id.also { pendingPostId = it }
 
                 if (selectedImageUris.isNotEmpty()) {
 
@@ -673,6 +717,8 @@ class AdminDashboardFragment : Fragment() {
                     return@addOnFailureListener
                 }
 
+                setPostingState(false)
+                showPublishError("Couldn’t load your profile. Your draft is still here. Try again.")
                 Toast.makeText(
                     requireContext(),
                     "Failed to get user information: ${error.message}",
@@ -781,6 +827,8 @@ class AdminDashboardFragment : Fragment() {
                 "avatarColorStart" to "#3B176A",
                 "avatarColorEnd" to "#7C3AED",
                 "audience" to "everyone",
+                // Post type from the composer; the Student feed filters by it (announcement, event or update).
+                "category" to postingUi.category,
                 "textContent" to text,
                 "caption" to "",
                 "imageUrls" to emptyList<String>(),
@@ -806,13 +854,7 @@ class AdminDashboardFragment : Fragment() {
                     postText = text
                 )
 
-                etComposeText.text.clear()
-
-                Toast.makeText(
-                    requireContext(),
-                    "Post published!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                postPublished()
             }
 
             .addOnFailureListener { error ->
@@ -821,6 +863,8 @@ class AdminDashboardFragment : Fragment() {
                     return@addOnFailureListener
                 }
 
+                setPostingState(false)
+                showPublishError("Couldn’t publish. Your draft is still here. Check your connection and try again.")
                 Toast.makeText(
                     requireContext(),
                     "Failed to publish: ${error.message}",
@@ -1326,6 +1370,8 @@ class AdminDashboardFragment : Fragment() {
                 "avatarColorStart" to "#3B176A",
                 "avatarColorEnd" to "#7C3AED",
                 "audience" to "everyone",
+                // Post type from the composer; the Student feed filters by it (announcement, event or update).
+                "category" to postingUi.category,
                 "textContent" to "",
                 "caption" to caption,
                 "imageUrls" to imageUrls,
@@ -1351,17 +1397,7 @@ class AdminDashboardFragment : Fragment() {
                     postText = caption
                 )
 
-                etComposeText.text.clear()
-
-                clearSelectedPhotos()
-
-                setPostingState(false)
-
-                Toast.makeText(
-                    requireContext(),
-                    "Post published successfully!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                postPublished()
             }
 
             .addOnFailureListener { error ->
@@ -1371,6 +1407,8 @@ class AdminDashboardFragment : Fragment() {
                 }
 
                 setPostingState(false)
+
+                showPublishError("Couldn’t publish. Your text and selected photos are still here. Try again.")
 
                 Toast.makeText(
                     requireContext(),
@@ -1398,6 +1436,7 @@ class AdminDashboardFragment : Fragment() {
 
         tvPhotoCount.text =
             "Upload failed"
+        showPublishError("Couldn’t upload photos. Your draft is still here. Try again or remove a photo.")
 
         Toast.makeText(
             requireContext(),
@@ -1410,93 +1449,92 @@ class AdminDashboardFragment : Fragment() {
     // POSTING STATE
     // ============================================================
 
-    private fun setPostingState(
-        uploading: Boolean
-    ) {
-
-        isUploading =
-            uploading
-
-        btnAddPhoto.isEnabled =
-            !uploading
-
-        btnRemovePhoto.isEnabled =
-            !uploading
-
-        btnSubmitPost.isEnabled =
-            !uploading
-
-        if (btnSubmitPost is TextView) {
-
-            (btnSubmitPost as TextView).text =
-                if (uploading) {
-                    "Uploading..."
-                } else {
-                    "Post"
-                }
-        }
+    private fun setPostingState(uploading: Boolean) {
+        isUploading = uploading
+        updatePublishButton()
     }
 
-    // ============================================================
-    // SHOW SELECTED PHOTOS
-    // ============================================================
+    private fun updatePublishButton() {
+        postingUi.updatePublishingState(selectedImageUris.size, isUploading)
+    }
+
+    private fun showPublishError(message: String) {
+        postingUi.error.text = message
+        postingUi.error.visibility = View.VISIBLE
+        postingUi.editor.post { if (view != null) postingUi.editor.smoothScrollTo(0, postingUi.content.height) }
+    }
 
     private fun showSelectedPhotos() {
-
         photoPreviewList.removeAllViews()
+        photoPreviewContainer.visibility = if (selectedImageUris.isEmpty()) View.GONE else View.VISIBLE
+        tvPhotoCount.text = if (selectedImageUris.isEmpty()) "Photos are optional" else "${selectedImageUris.size} of 100 photos"
+        val thumbnails = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        selectedImageUris.toList().forEachIndexed { index, uri ->
+            val frame = android.widget.FrameLayout(requireContext())
+            val photo = ImageView(requireContext()).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = CoordinatorKit.surface(context, CoordinatorSurface.RECESSED, 18f)
+                clipToOutline = true
+                contentDescription = "Selected photo ${index + 1}"
+            }
+            frame.addView(photo, android.widget.FrameLayout.LayoutParams(-1, dpToPx(if (index == 0) 210 else 92)))
+            Glide.with(this).load(uri).centerCrop().into(photo)
+            val remove = CoordinatorKit.iconButton(requireContext(), R.drawable.co_ic_close, "Remove photo ${index + 1}") {
+                if (!isUploading) { selectedImageUris.remove(uri); showSelectedPhotos() }
+            }
+            frame.addView(remove, android.widget.FrameLayout.LayoutParams(dpToPx(48), dpToPx(48), android.view.Gravity.TOP or android.view.Gravity.END).apply {
+                topMargin = dpToPx(8); marginEnd = dpToPx(8)
+            })
+            if (index == 0) photoPreviewList.addView(frame, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpToPx(12) })
+            else thumbnails.addView(frame, LinearLayout.LayoutParams(dpToPx(92), dpToPx(92)).apply { marginEnd = dpToPx(8) })
+        }
+        if (thumbnails.childCount > 0) photoPreviewList.addView(android.widget.HorizontalScrollView(requireContext()).apply {
+            isHorizontalScrollBarEnabled = false; addView(thumbnails)
+        })
+        updatePublishButton()
+    }
 
-        if (selectedImageUris.isEmpty()) {
+    private fun postPublished() {
+        pendingPostId = null
+        etComposeText.text.clear()
+        clearSelectedPhotos()
+        setPostingState(false)
+        composing = false
+        postingUi.showComposer(false)
+        postingUi.success.visibility = View.VISIBLE
+        postingUi.status.text = "Post published · Visible on the Campus Feed"
+        (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+            .hideSoftInputFromWindow(etComposeText.windowToken, 0)
+        Toast.makeText(requireContext(), "Post published", Toast.LENGTH_SHORT).show()
+    }
 
-            photoPreviewContainer.visibility =
-                View.GONE
-
+    private fun leaveComposer() {
+        if (isUploading) {
+            Toast.makeText(requireContext(), "Please wait while your post is publishing.", Toast.LENGTH_SHORT).show()
             return
         }
-
-        photoPreviewContainer.visibility =
-            View.VISIBLE
-
-        for (uri in selectedImageUris) {
-
-            val imageView =
-                ImageView(requireContext())
-
-            val params =
-                LinearLayout.LayoutParams(
-                    dpToPx(82),
-                    dpToPx(82)
-                )
-
-            params.marginEnd =
-                dpToPx(8)
-
-            imageView.layoutParams =
-                params
-
-            imageView.scaleType =
-                ImageView.ScaleType.CENTER_CROP
-
-            imageView.contentDescription =
-                "Selected photo"
-
-            imageView.background =
-                requireContext()
-                    .getDrawable(
-                        R.drawable.bg_compose_photo_preview
-                    )
-
-            imageView.clipToOutline =
-                true
-
-            Glide.with(this)
-                .load(uri)
-                .centerCrop()
-                .into(imageView)
-
-            photoPreviewList.addView(
-                imageView
-            )
+        if (!composing) { requireActivity().finish(); return }
+        fun close() {
+            postingUi.error.visibility = View.GONE
+            etComposeText.text.clear(); clearSelectedPhotos(); pendingPostId = null
+            composing = false; postingUi.showComposer(false)
+            (requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .hideSoftInputFromWindow(etComposeText.windowToken, 0)
         }
+        if (etComposeText.text.isNotBlank() || selectedImageUris.isNotEmpty()) {
+            AlertDialog.Builder(requireContext()).setTitle("Discard this post?")
+                .setMessage("Your text and selected photos have not been published.")
+                .setNegativeButton("Keep editing", null).setPositiveButton("Discard") { _, _ -> close() }.show()
+        } else close()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::etComposeText.isInitialized) outState.putString("postDraft", etComposeText.text.toString())
+        outState.putStringArrayList("postPhotos", ArrayList(selectedImageUris.map(Uri::toString)))
+        outState.putBoolean("composing", composing)
+        outState.putString("pendingPostId", pendingPostId)
+        if (::postingUi.isInitialized) outState.putString("postCategory", postingUi.category)
+        super.onSaveInstanceState(outState)
     }
 
     // ============================================================
@@ -1565,6 +1603,18 @@ class AdminDashboardFragment : Fragment() {
         }
     }
 
+    /** Applies the chosen type filter, puts pinned posts first and refreshes the chip counts and empty state. */
+    private fun showPosts() {
+        if (view == null) return
+        fun kind(post: FeedPostModel) = StudentExploreFilter.category(post.category, post.posterRole, post.organizationId).name.lowercase()
+        val counts = allPosts.groupingBy(::kind).eachCount()
+        postingUi.drawFilters(allPosts.size, counts)
+        val filter = postingUi.filter
+        val shown = allPosts.filter { filter == "all" || kind(it) == filter }.sortedByDescending { it.pinned }
+        feedAdapter.updatePosts(shown)
+        postingUi.showEmpty(shown.isEmpty(), filtered = allPosts.isNotEmpty())
+    }
+
     // ============================================================
     // CHECK CURRENT USER LIKES
     // ============================================================
@@ -1595,6 +1645,8 @@ class AdminDashboardFragment : Fragment() {
                         feedPosts.indexOfFirst {
                             it.postId == post.postId
                         }
+
+                    allPosts = allPosts.map { if (it.postId == post.postId) it.copy(likedByCurrentUser = document.exists()) else it }
 
                     if (index >= 0) {
 
@@ -1627,11 +1679,11 @@ class AdminDashboardFragment : Fragment() {
             .Builder(requireContext())
 
             .setTitle(
-                "Delete post?"
+                "Delete this post?"
             )
 
             .setMessage(
-                "Are you sure you want to delete this post?"
+                "It will be removed from the Campus feed for everyone, along with its likes and comments. This can't be undone."
             )
 
             .setNegativeButton(
@@ -1822,6 +1874,8 @@ class AdminDashboardFragment : Fragment() {
         postsListener = null
         orgAvatarListener?.remove()
         orgAvatarListener = null
+
+        Glide.with(this).clear(postingUi.avatarPhoto)
 
         Glide.with(this)
             .clear(photoPreviewList)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher only: identical to Theme.Univia except the starting window shows the brand mark. -->
+    <style name="Theme.Univia.Launch" parent="Theme.Univia">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+</resources>

@@ -21,7 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.Query
@@ -494,7 +494,7 @@ object PostInteractions {
         post: FeedPostModel
     ) {
 
-        val auth = FirebaseAuth.getInstance()
+        val auth = SupabaseAuth.getInstance()
         val uid = auth.currentUser?.uid
 
         if (uid == null) {

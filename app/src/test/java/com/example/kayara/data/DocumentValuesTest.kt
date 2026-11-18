@@ -7,6 +7,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DocumentValuesTest {
+    @Test fun mixedServerNotificationTimestampsDecodeWithoutBreakingTheFeed() {
+        val data = DocumentJson.decode(org.json.JSONArray("""[
+            {"title":"Application update","createdAt":{"__type":"timestamp","milliseconds":1794198802061}},
+            {"title":"President access granted","createdAt":{"__type":"timestamp","seconds":1794188042,"nanoseconds":685800000}}
+        ]""")) as List<*>
+        assertEquals(2, data.size)
+        val timestamps = data.map { (it as Map<*, *>)["createdAt"] as Timestamp }
+        assertEquals(1794198802061L, timestamps[0].toDate().time)
+        assertEquals(Timestamp(1794188042, 685800000), timestamps[1])
+    }
+
+    @Test fun millisecondTimestampsKeepEpochAndNegativeDatesAndEncodeCanonically() {
+        for (millis in listOf(0L, -1L, 1794198802061L)) {
+            val value = DocumentJson.decode(JSONObject().put("__type", "timestamp").put("milliseconds", millis)) as Timestamp
+            assertEquals(millis, value.toDate().time)
+            val encoded = DocumentJson.encode(value) as JSONObject
+            assertTrue(encoded.has("seconds")); assertTrue(encoded.has("nanoseconds"))
+            assertFalse(encoded.has("milliseconds"))
+            assertEquals(value, DocumentJson.decode(encoded))
+        }
+    }
+
     @Test fun applicationDocumentsAndPreciseTimestampsSurviveTheDatabaseBoundary() {
         val json = JSONObject("""{
             "uid":"applicant", "fullName":"Test Applicant", "status":"pending",

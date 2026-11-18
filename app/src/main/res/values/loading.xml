@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ThemeOverlay.Univia.Loading" parent="">
+        <item name="circularProgressIndicatorStyle">@style/Widget.Univia.Loading</item>
+    </style>
+    <style name="Widget.Univia.Loading" parent="Widget.MaterialComponents.CircularProgressIndicator">
+        <item name="showDelay">200</item>
+        <item name="minHideDelay">0</item>
+        <item name="showAnimationBehavior">none</item>
+        <item name="hideAnimationBehavior">none</item>
+    </style>
+</resources>

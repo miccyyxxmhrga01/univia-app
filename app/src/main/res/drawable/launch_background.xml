@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting window of the launcher activity. Returning users see the brand mark instead of an
+     empty surface while the process starts and their workspace prepares its first frame. The
+     mark is a 336px copy (3x of 112dp) so the system never decodes the full 1080px logo here. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android" android:opacity="opaque">
+    <item android:drawable="@color/surface" />
+    <item android:gravity="center" android:width="112dp" android:height="112dp">
+        <bitmap android:src="@drawable/univia_launch_mark" android:filter="true" android:antialias="true" />
+    </item>
+</layer-list>

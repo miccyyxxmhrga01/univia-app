@@ -13,7 +13,7 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 
 class RenewalRequestActivity : AppCompatActivity() {
@@ -50,7 +50,7 @@ class RenewalRequestActivity : AppCompatActivity() {
     }
 
     private lateinit var db: SupabaseDatabase
-    private lateinit var auth: FirebaseAuth
+    private lateinit var auth: SupabaseAuth
 
     private var organizationId = ""
     private var organizationName = ""
@@ -133,7 +133,7 @@ class RenewalRequestActivity : AppCompatActivity() {
         setContentView(R.layout.activity_renewal_request)
 
         db = SupabaseDatabase.getInstance()
-        auth = FirebaseAuth.getInstance()
+        auth = SupabaseAuth.getInstance()
 
         /*
          * Cloudinary must be initialized before MediaManager.get()
@@ -168,15 +168,17 @@ class RenewalRequestActivity : AppCompatActivity() {
                 "ORG"
             }
 
+        // Leaving mid-upload would drop the file being sent; ask first (system Back too).
+        val unsaved = UnsavedChangesGuard(this) { if (isUploading) "uploading" else "" }
+        unsaved.markClean()
+        btnBack.contentDescription = getString(R.string.ui_back)
         btnBack.setOnClickListener {
-            finish()
+            unsaved.requestExit()
         }
 
         setupUploadButtons()
 
-        loadOrganization()
-
-        updateSubmitButton()
+        FormSubmissionActivity.openCampus(this,"organization_renewal",organizationId,organizationName){loadOrganization();updateSubmitButton()}
     }
 
     // ============================================================
@@ -454,7 +456,7 @@ class RenewalRequestActivity : AppCompatActivity() {
             getButton(requirementNumber)
 
         button.isEnabled = false
-        button.text = "UPLOADING..."
+        button.text = "Uploading…"
 
         disableOtherUploadButtons(
             requirementNumber
@@ -521,7 +523,7 @@ class RenewalRequestActivity : AppCompatActivity() {
                             runOnUiThread {
 
                                 button.text =
-                                    "UPLOADING..."
+                                    "Uploading…"
 
                             }
                         }
@@ -542,7 +544,7 @@ class RenewalRequestActivity : AppCompatActivity() {
                                 runOnUiThread {
 
                                     button.text =
-                                        "UPLOADING $progress%"
+                                        "Uploading $progress%"
 
                                 }
                             }
@@ -732,7 +734,7 @@ class RenewalRequestActivity : AppCompatActivity() {
                         true
 
                     button.text =
-                        "UPLOADED"
+                        "Uploaded"
 
                     isUploading =
                         false
@@ -756,7 +758,7 @@ class RenewalRequestActivity : AppCompatActivity() {
                         true
 
                     button.text =
-                        "UPLOAD"
+                        "Upload"
 
                     isUploading =
                         false
@@ -904,9 +906,9 @@ class RenewalRequestActivity : AppCompatActivity() {
 
             button.text =
                 if (alreadyUploaded) {
-                    "UPLOADED"
+                    "Uploaded"
                 } else {
-                    "UPLOAD"
+                    "Upload"
                 }
         }
     }
@@ -924,7 +926,7 @@ class RenewalRequestActivity : AppCompatActivity() {
             true
 
         button.text =
-            "UPLOAD"
+            "Upload"
 
         isUploading =
             false
@@ -1125,7 +1127,7 @@ class RenewalRequestActivity : AppCompatActivity() {
                         getButton(number)
 
                     button.text =
-                        "UPLOADED"
+                        "Uploaded"
                 }
 
                 updateSubmitButton()

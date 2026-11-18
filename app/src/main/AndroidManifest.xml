@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Lets the post share sheet list installed apps that accept shared text (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
+
     <application
         android:name=".UniviaApplication"
         android:allowBackup="true"
@@ -17,8 +26,17 @@
         android:theme="@style/Theme.Univia"
         android:usesCleartextTraffic="true">
 
+        <activity android:name=".OrganizationPostsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SharedPostActivity" android:exported="false" />
+        <activity android:name=".DocumentSignatureInboxActivity" android:exported="false" />
+        <activity android:name=".CoordinatorDocumentActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FormsActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FormSubmissionActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".OrganizationApplicationActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".WelcomeActivity"
+            android:theme="@style/Theme.Univia.Launch"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
 
@@ -30,126 +48,148 @@
 
         </activity>
 
-        <activity android:name=".OnboardingActivity" android:exported="false" />
-        <activity android:name=".VerifyEmailActivity" android:exported="false" />
-        <activity android:name=".EmailSenderActivity" android:exported="false" />
+        <activity android:name=".OnboardingActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".StudentProfilePageActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".VerifyEmailActivity" android:screenOrientation="portrait" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PasswordRecoveryActivity" android:screenOrientation="portrait" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ResetPasswordActivity" android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AuthCallbackActivity" android:screenOrientation="portrait" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="univia" android:host="auth" android:path="/callback" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".SuperAdminLoginActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AdminLoginActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".StudentLoginActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AdminSignUpActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".StudentSignUpActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".SuperAdminDashboardActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".AdminDashboardActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".StudentDashboardActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".PostAnnouncementActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ReviewDocumentsActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".ManageAdminsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".NotificationsActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".SuperAdminProfileActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".AdminNotificationsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".AdminProfileActivity"
+            android:screenOrientation="portrait"
+            android:launchMode="singleTop"
             android:exported="false" />
 
         <activity
             android:name=".EditOrgProfileActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".FolderDocumentsActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".EditStudentProfileActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".OrganizationProfileActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
-            android:name=".AdminResubmitActivity"
+            android:name=".RenewalRequestActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".RenewalRequestActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".RenewalReviewActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".ChatActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".EventsActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
 
         <activity
             android:name=".CreateEventActivity"
-            android:exported="false" />
+            android:screenOrientation="portrait"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
 
         <activity
             android:name=".SmartMatchActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:theme="@style/Theme.SmartMatchSheet" />
 
 
+        <activity android:name=".OfficerWorkspaceActivity" android:exported="false" />
+
+        <!-- Signup "Take a photo": the camera app writes into this app's cache through a temporary grant. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.registrationphotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/registration_photo_paths" />
+        </provider>
     </application>
 
 </manifest>

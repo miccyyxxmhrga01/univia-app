@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/homeCampusFeedHeading" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="12dp" android:paddingBottom="4dp">
+    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_marginEnd="8dp" android:src="@drawable/home_megaphone" android:contentDescription="@null" />
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/student_home_updates"
+        android:textAppearance="@style/TextAppearance.Home.Section" android:fontFamily="@font/poppins_bold" android:textStyle="bold" android:accessibilityHeading="true" />
+    <TextView android:id="@+id/homeCampusFeedSeeAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingStart="8dp"
+        android:gravity="center" android:text="@string/home_view_all" android:textAppearance="@style/TextAppearance.Home.Action" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackground" />
+</LinearLayout>

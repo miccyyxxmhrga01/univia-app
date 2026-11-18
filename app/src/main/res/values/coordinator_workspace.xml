@@ -1,0 +1,35 @@
+<resources>
+ <string name="co_requests">Requests</string><string name="co_reports">Reports</string>
+ <string name="co_requests_compact">Reqs</string><string name="co_reports_compact">Stats</string>
+ <item name="coordinatorPage" type="id"/><item name="coordinatorBody" type="id"/><item name="coordinatorQuery" type="id"/>
+ <item name="coordinatorChart" type="id"/><item name="coordinatorSignaturePad" type="id"/>
+<item name="coRenewalProgressText" type="id"/><item name="coRenewalProgress" type="id"/>
+ <item name="coDecisionBar" type="id"/><item name="coDockSuppressed" type="id"/><item name="coRenewalSummary" type="id"/>
+ <item name="coReasonField" type="id"/><item name="coZoomLabel" type="id"/>
+ <item name="coMissingNote" type="id"/><item name="coSignatureMeta" type="id"/>
+ <!-- Students request new organizations; the Coordinator approves (2026-11-13). -->
+ <string name="organization_request_submit">Send to Coordinator</string>
+ <string name="organization_request_intro">Request a new campus organization. The Coordinator reviews it. If approved, you become its President.</string>
+ <string name="organization_request_resubmit">Resubmit request</string>
+ <string name="organization_request_sent">Request sent. The Coordinator will review it; if approved, you become its President.</string>
+ <string name="organization_request_row">New organization</string>
+    <string name="organization_request_start">Start a new organization</string>
+    <string name="organization_request_tool">Start an organization</string>
+ <string name="organization_request_row_body">Send a request to the Coordinator. If approved, you become its President.</string>
+
+ <!-- Coordinator redesign tokens (DESIGN.md palette). Text pairs keep at least 4.5:1 on their fills. -->
+ <color name="co_deep">#3B176A</color>
+ <color name="co_ink">#36204F</color>
+ <color name="co_ink_secondary">#665672</color>
+ <color name="co_violet">#6D28D9</color>
+ <color name="co_violet_selected">#5B21B6</color>
+ <color name="co_line">#E6DCF2</color>
+ <color name="co_recess">#E7DEF4</color>
+ <color name="co_chevron">#9A8AAF</color>
+ <color name="co_badge">#C2410C</color>
+ <color name="co_ok">#276653</color><color name="co_ok_bg">#DCEFE5</color>
+ <color name="co_warn">#9A3412</color><color name="co_warn_bg">#FFEAD9</color>
+ <color name="co_bad">#AC3C4E</color><color name="co_bad_bg">#FBE4EA</color>
+ <color name="co_muted">#55496A</color><color name="co_muted_bg">#ECE7F2</color>
+ <color name="co_selected_bg">#EFE7FD</color>
+</resources>

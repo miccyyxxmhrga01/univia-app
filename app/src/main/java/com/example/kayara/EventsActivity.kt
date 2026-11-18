@@ -11,17 +11,17 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
 
-class EventsActivity : AppCompatActivity() {
+class EventsActivity : StudentNavigationActivity() {
 
     private val db =
         SupabaseDatabase.getInstance()
 
     private val auth =
-        FirebaseAuth.getInstance()
+        SupabaseAuth.getInstance()
 
     private lateinit var rvEvents: RecyclerView
 
@@ -37,10 +37,6 @@ class EventsActivity : AppCompatActivity() {
 
     private var eventsListener:
             ListenerRegistration? = null
-
-    private var currentRole = ""
-
-    private var currentUserOrganizationId = ""
 
     private var canManageEvents = false
 
@@ -59,6 +55,9 @@ class EventsActivity : AppCompatActivity() {
             R.layout.activity_events
         )
 
+        // Glass in every role (user request 2026-11-18).
+        UniviaGlass.events(this)
+
         organizationId =
             intent.getStringExtra(
                 "organizationId"
@@ -76,10 +75,19 @@ class EventsActivity : AppCompatActivity() {
         // TITLE
         // =====================================================
 
+        // Same name as the "Activities" tool that opens this page (it used to read "<Organization> Events" and
+        // wrap onto two large lines); the organization becomes a smaller second line.
         findViewById<TextView>(
             R.id.tvEventsTitle
         ).text =
-            "$organizationName Events"
+            android.text.SpannableStringBuilder("Activities").apply {
+                if (organizationName.isNotBlank()) {
+                    val start = length
+                    append("\n").append(organizationName)
+                    setSpan(android.text.style.RelativeSizeSpan(.62f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.co_ink_secondary)), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
 
 
         // =====================================================
@@ -170,53 +178,24 @@ class EventsActivity : AppCompatActivity() {
             return
         }
 
-        db.collection("users")
-            .document(uid)
-            .get()
-            .addOnSuccessListener { document ->
+        // Current server-checked access (2026-11-18), replacing the legacy users.role == "admin" field, which
+        // Presidents no longer have: the organization's President creates and deletes its events; the Coordinator
+        // can view and delete them. The server applies the same rule (bbco_private.manages) to every event write.
+        db.accountAccess()
+            .addOnSuccessListener(this) { access ->
 
-                currentRole =
-                    document.getString("role")
-                        ?.trim()
-                        ?.lowercase()
-                        ?: ""
+                if (auth.currentUser?.uid != uid) return@addOnSuccessListener
 
-                currentUserOrganizationId =
-                    document.getString(
-                        "organizationId"
-                    )
-                        ?.trim()
-                        ?: ""
-
-
-                // =================================================
-                // ADMIN = own organization only
-                // SUPER ADMIN = all organizations
-                // =================================================
+                val president =
+                    organizationId.isNotBlank() &&
+                            access.organizations.any { it.id == organizationId }
 
                 canManageEvents =
-                    currentRole == "superadmin" ||
-                            currentRole == "super_admin" ||
-                            (
-                                    currentRole == "admin" &&
-                                            currentUserOrganizationId.isNotBlank() &&
-                                            currentUserOrganizationId ==
-                                            organizationId
-                                    )
+                    president || access.coordinator
 
-
-                // =================================================
-                // CREATE BUTTON
-                //
-                // Only ADMIN creates events.
-                // Super Admin can view/delete.
-                // =================================================
-
+                // Only the President creates events; the Coordinator can view and delete.
                 val canCreate =
-                    currentRole == "admin" &&
-                            currentUserOrganizationId.isNotBlank() &&
-                            currentUserOrganizationId ==
-                            organizationId
+                    president
 
 
                 fabAddEvent.visibility =
@@ -225,6 +204,10 @@ class EventsActivity : AppCompatActivity() {
                     } else {
                         View.GONE
                     }
+
+                // Events may have loaded first: add the "Tap +" hint to an already-shown empty state.
+                if (canCreate && tvEmpty.visibility == View.VISIBLE && tvEmpty.text.toString() == "No activities yet.")
+                    tvEmpty.text = "No activities yet.\nTap + to plan the first one."
 
 
                 if (canCreate) {
@@ -404,6 +387,11 @@ class EventsActivity : AppCompatActivity() {
                         } else {
                             View.GONE
                         }
+
+                    // Tell the President how to start; other viewers just see that nothing is planned.
+                    tvEmpty.text =
+                        if (fabAddEvent.visibility == View.VISIBLE) "No activities yet.\nTap + to plan the first one."
+                        else "No activities yet."
 
 
                     rvEvents.visibility =

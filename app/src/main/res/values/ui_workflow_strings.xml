@@ -1,0 +1,6 @@
+<resources>
+    <string name="ui_create_event">Create event</string>
+    <item type="id" name="uiRenewalRevision" />
+    <item type="id" name="uiDocumentRoot" />
+    <item type="id" name="uiDocumentTab" />
+</resources>

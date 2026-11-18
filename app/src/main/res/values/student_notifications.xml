@@ -1,0 +1,30 @@
+<resources>
+    <item name="studentAlertsMarkAll" type="id" /><item name="studentAlertDockMode" type="id" />
+    <string name="alerts_title">Notifications</string>
+    <string name="alerts_all">All</string><string name="alerts_announcements">Announcements</string>
+    <string name="alerts_messages">Messages</string><string name="alerts_updates">Updates</string>
+    <string name="alerts_today">Today</string><string name="alerts_yesterday">Yesterday</string><string name="alerts_earlier">Earlier</string>
+    <string name="alerts_mark_read">Mark all as read</string><string name="alerts_marking_read">Marking as read…</string>
+    <string name="alerts_read_failed">Couldn’t mark notifications as read. Try again.</string>
+    <string name="alerts_dismiss_failed">Couldn’t remove notifications. Try again.</string>
+    <string name="alerts_refresh_failed">Couldn’t refresh. Your saved notifications are still shown.</string>
+    <string name="alerts_filter_empty">No notifications in this filter</string>
+    <string name="alerts_filter_empty_body">Try another category to see your other notifications.</string>
+    <string name="alerts_read">Read</string><string name="alerts_unread">Unread</string><string name="alerts_selected">Selected</string>
+    <string name="alerts_just_now">Just now</string><string name="alerts_minutes_ago">%1$d min ago</string><string name="alerts_hours_ago">%1$d hr ago</string>
+    <string name="alerts_yesterday_time">Yesterday, %1$s</string>
+    <string name="alerts_close">Close</string><string name="alerts_delete">Delete notification</string><string name="alerts_clear">Clear all notifications</string>
+    <string name="alerts_options">Notification options</string><string name="alerts_delete_question">Delete notification?</string>
+    <string name="alerts_delete_body">This removes the notification from your list only.</string>
+    <string name="alerts_clear_question">Clear all notifications?</string><string name="alerts_clear_body">Original posts, messages and events will stay available.</string>
+    <style name="Widget.Univia.AlertFilter" parent="">
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item><item name="android:minWidth">48dp</item>
+        <item name="android:paddingLeft">4dp</item><item name="android:paddingRight">4dp</item>
+        <item name="android:paddingTop">10dp</item><item name="android:paddingBottom">10dp</item>
+        <item name="android:gravity">center</item><item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item><item name="android:textColor">@color/home_ink</item>
+        <item name="android:drawablePadding">4dp</item><item name="android:singleLine">true</item>
+        <item name="android:clickable">true</item><item name="android:focusable">true</item>
+    </style>
+</resources>

@@ -14,7 +14,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 
@@ -30,7 +30,7 @@ class MembersFragment : Fragment() {
         SupabaseDatabase.getInstance()
 
     private val auth =
-        FirebaseAuth.getInstance()
+        SupabaseAuth.getInstance()
 
     private val members =
         mutableListOf<MemberModel>()
@@ -1604,363 +1604,30 @@ class MembersFragment : Fragment() {
     // APPROVE MEMBER
     // =========================================================
 
-    private fun approveMember(
-        member: MemberModel
-    ) {
+    private fun approveMember(member: MemberModel) = reviewMember(member, "approved")
 
-        val membershipId =
-            member.membershipId
+    private fun rejectMember(member: MemberModel) = reviewMember(member, "rejected")
 
-        if (
-            membershipId.isBlank()
-        ) {
-
-            Toast.makeText(
-                requireContext(),
-                "Invalid membership record.",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            return
+    private fun reviewMember(member: MemberModel, decision: String) {
+        if (!isAdded || member.membershipId.isBlank()) return
+        val remarks=FormRenderer.textInput(requireContext(),FormFieldType.PARAGRAPH).apply {
+            hint=if(decision=="approved")"Remarks (optional)" else "Reason for rejection (required)"
+            contentDescription=hint
+            filters=arrayOf(android.text.InputFilter.LengthFilter(2000))
         }
-
-        val membershipRef =
-            db.collection(
-                "memberships"
-            )
-                .document(
-                    membershipId
-                )
-
-        membershipRef
-            .get()
-            .addOnSuccessListener { membershipDoc ->
-
-                if (
-                    !membershipDoc.exists()
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Membership record not found.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                val studentId =
-                    membershipDoc.getString(
-                        "studentId"
-                    )
-
-                val membershipOrganizationId =
-                    membershipDoc.getString(
-                        "organizationId"
-                    )
-
-                val organizationName =
-                    membershipDoc.getString(
-                        "organizationName"
-                    )
-                        ?: member.organizationName
-
-                if (
-                    membershipOrganizationId !=
-                    organizationId
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "You can only manage members of your organization.",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                if (
-                    studentId.isNullOrBlank()
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Student information is missing.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                // =================================================
-                // MAXIMUM 3 ORGANIZATIONS
-                // =================================================
-
-                db.collection(
-                    "memberships"
-                )
-                    .whereEqualTo(
-                        "studentId",
-                        studentId
-                    )
-                    .get()
-                    .addOnSuccessListener { result ->
-
-                        val approvedCount =
-                            result.documents.count { document ->
-
-                                document.getString(
-                                    "status"
-                                ) == "approved"
-                            }
-
-                        if (
-                            approvedCount >= 3
-                        ) {
-
-                            Toast.makeText(
-                                requireContext(),
-                                "Cannot approve. This student already belongs to 3 organizations.",
-                                Toast.LENGTH_LONG
-                            ).show()
-
-                            return@addOnSuccessListener
-                        }
-
-                        membershipRef
-                            .update(
-                                mapOf(
-                                    "status" to
-                                            "approved",
-
-                                    "approvedAt" to
-                                            FieldValue.serverTimestamp()
-                                )
-                            )
-                            .addOnSuccessListener {
-
-                                StudentNotificationHelper.create(
-                                    studentId = studentId,
-
-                                    title =
-                                        "Organization Membership Approved",
-
-                                    message =
-                                        "Your membership request for $organizationName has been approved.",
-
-                                    type =
-                                        "membership_approved",
-
-                                    organizationId =
-                                        organizationId,
-
-                                    organizationName =
-                                        organizationName,
-
-                                    referenceId =
-                                        membershipId
-                                )
-
-                                createAdminNotification(
-                                    title =
-                                        "Member Approved",
-
-                                    message =
-                                        "$organizationName approved a membership request.",
-
-                                    type =
-                                        "signup"
-                                )
-
-                                Toast.makeText(
-                                    requireContext(),
-                                    "Member approved.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
-                                loadMembers()
-                            }
-                            .addOnFailureListener { error ->
-
-                                Toast.makeText(
-                                    requireContext(),
-                                    "Failed to approve member: ${error.message}",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                    }
-                    .addOnFailureListener { error ->
-
-                        Toast.makeText(
-                            requireContext(),
-                            "Failed to check memberships: ${error.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-            }
-            .addOnFailureListener { error ->
-
-                Toast.makeText(
-                    requireContext(),
-                    "Failed to load membership: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-    }
-
-    // =========================================================
-    // REJECT
-    // =========================================================
-
-    private fun rejectMember(
-        member: MemberModel
-    ) {
-
-        if (
-            member.membershipId.isBlank()
-        ) {
-
-            Toast.makeText(
-                requireContext(),
-                "Membership record not found.",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            return
-        }
-
-        val membershipRef =
-            db.collection(
-                "memberships"
-            )
-                .document(
-                    member.membershipId
-                )
-
-        membershipRef
-            .get()
-            .addOnSuccessListener { membershipDocument ->
-
-                val studentId =
-                    membershipDocument.getString(
-                        "studentId"
-                    )
-
-                val membershipOrganizationId =
-                    membershipDocument.getString(
-                        "organizationId"
-                    )
-
-                val organizationName =
-                    membershipDocument.getString(
-                        "organizationName"
-                    )
-                        ?: member.organizationName
-
-                if (
-                    membershipOrganizationId !=
-                    organizationId
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "You can only manage members of your organization.",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                if (
-                    studentId.isNullOrBlank()
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Student ID not found.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                if (
-                    membershipDocument.getString("status") == "rejected"
-                ) {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "This application is already rejected.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    return@addOnSuccessListener
-                }
-
-                membershipRef
-                    .update(
-                        "status",
-                        "rejected"
-                    )
-                    .addOnSuccessListener {
-                        StudentNotificationHelper.create(
-                            studentId = studentId,
-
-                            title =
-                                "Membership Application Update",
-
-                            message =
-                                "Your application to $organizationName was not approved.",
-
-                            type =
-                                "membership_rejected",
-
-                            organizationId =
-                                organizationId,
-
-                            organizationName =
-                                organizationName,
-
-                            referenceId =
-                                member.membershipId
-                        )
-
-                        createAdminNotification(
-                            title =
-                                "Membership Application Rejected",
-
-                            message =
-                                "${member.fullName}'s membership application was rejected.",
-
-                            type =
-                                "info"
-                        )
-
-                        Toast.makeText(
-                            requireContext(),
-                            "${member.fullName}'s application rejected.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
-                        loadMembers()
-                    }
-                    .addOnFailureListener { error ->
-
-                        Toast.makeText(
-                            requireContext(),
-                            "Failed to reject: ${error.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-            }
-            .addOnFailureListener { error ->
-
-                Toast.makeText(
-                    requireContext(),
-                    "Failed to get membership: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle(if(decision=="approved")"Approve application?" else "Reject application?")
+            .setMessage("${member.fullName} will receive your decision. Applications requiring Coordinator approval remain pending until their final decision.")
+            .setView(remarks).setNegativeButton("Cancel",null).setPositiveButton("Save Decision",null).create()
+        dialog.setOnShowListener {dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val message=remarks.text.toString().trim()
+            if(decision!="approved"&&message.isBlank()){remarks.error="Include a reason.";remarks.requestFocus();return@setOnClickListener}
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled=false
+            db.organizationWorkflow(org.json.JSONObject().put("command","review_application").put("membershipId",member.membershipId).put("decision",decision).put("remarks",message))
+                .addOnSuccessListener {if(isAdded){dialog.dismiss();Toast.makeText(requireContext(),"Decision saved.",Toast.LENGTH_SHORT).show()}}
+                .addOnFailureListener {if(isAdded){dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).isEnabled=true;remarks.error=it.message?:"Could not save the decision. Try again."}}
+        }}
+        dialog.show()
     }
 
     // =========================================================

@@ -1,0 +1,28 @@
+<resources>
+    <string name="chats_title">Organization\nChats</string>
+    <string name="chats_intro">Conversations from the organizations you\'ve joined.</string>
+    <string name="chats_search">Search conversations</string>
+    <string name="chats_filter">Filter organization chats</string>
+    <string name="chats_all">All chats</string>
+    <string name="chats_unread">Unread chats</string>
+    <string name="chats_type">Organization Chat</string>
+    <string name="chats_notice">Only the organizations you\'ve joined are shown here.</string>
+    <string name="chats_no_messages">No messages yet. Start the conversation.</string>
+    <string name="chats_preview_error">Message preview unavailable</string>
+    <string name="chats_loading">Loading your organization chats…</string>
+    <string name="chats_empty">Your campus conversations start here</string>
+    <string name="chats_empty_body">Chats appear after your organization membership is approved.</string>
+    <string name="chats_no_results">No matching chats</string>
+    <string name="chats_no_results_body">Try another organization name or choose All chats.</string>
+    <string name="chats_error">Couldn\'t load your chats</string>
+    <string name="chats_error_body">Check your connection and try again.</string>
+    <string name="chats_retry">Try again</string>
+    <string name="chats_new">New</string>
+    <string name="chats_member">Member</string>
+    <string name="chats_yesterday">Yesterday</string>
+    <string name="chats_open">Open %1$s organization chat</string>
+    <string name="chats_unread_description">Unread messages on this device</string>
+    <string name="chats_preview">%1$s: %2$s</string>
+    <item name="chatsFilterAll" type="id" />
+    <item name="chatsFilterUnread" type="id" />
+</resources>

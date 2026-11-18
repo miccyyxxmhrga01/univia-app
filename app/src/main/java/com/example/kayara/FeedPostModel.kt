@@ -23,5 +23,11 @@ data class FeedPostModel(
 
     // NEW
     val commentCount: Int = 0,
-    val edited: Boolean = false
+    val edited: Boolean = false,
+
+    // Post type chosen in Create post: announcement, event or update (blank on older posts)
+    val category: String = "",
+
+    // Pinned by its organization: shown first in the organization's posts
+    val pinned: Boolean = false
 )

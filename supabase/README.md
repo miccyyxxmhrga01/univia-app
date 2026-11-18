@@ -1,218 +1,233 @@
-# Univia Supabase database
+# Univia Supabase database and authentication
 
-Univia uses project `cwruxuwcoxldpyseavbb` at
-`https://cwruxuwcoxldpyseavbb.supabase.co`. Complete the existing project by
-applying all checked-in migrations and deploying the matching API function.
-Existing Supabase records are preserved. Historical Firestore records have not
-been imported or deleted.
+The Android source uses Supabase Auth for registration, password sign-in, email
+confirmation, session refresh, logout and password recovery. Firebase AI and App
+Check remain for the existing AI features; Cloudinary still stores files.
 
-`project_id = "Univia"` names the local Supabase environment. The cloud project's
-display name is managed separately in Project Settings > General. Supabase's
-managed PostgreSQL database retains its standard `postgres` connection name.
+## Deployment status
 
-Firebase Authentication still handles passwords and sign-in. Firebase AI and
-Cloudinary uploads remain in place. The Firestore and unused Firebase Storage
-dependencies have been removed.
+Organization migrations `20261107101128_organization_workspace_workflow.sql`
+and `20261107111327_protect_officer_application_fields.sql`
+and current `bbco-data` were deployed on 2026-11-07. The service-only `org_workflow`
+RPC supports application decisions/revisions, officer assignments/history, protected
+signature requests/attestations and document archiving. Private officer chats use
+current approved memberships/terms. Applicant forms cannot select officer roles
+or forge review fields before approval. Existing data and Auth settings were preserved.
+Sixteen live read-only API boundary checks pass. See
+[organization workspace](../design/organization-workspace.md) and its rollback SQL
+checks in `tests/organization-workspace.sql`. This introduces no new email template.
 
-## Data and access
+The four-step student onboarding update was deployed on 2026-11-06: migration
+20261105162658, current bbco-data, six-digit signup OTP, minimum password length
+8, signup confirmation template with {{ .Token }}, and the native callback
+allowlist. Existing data, SMTP and Google settings were preserved. Fourteen
+read-only live smoke checks pass, and the phone's returning session opens its
+Student Dashboard. See [REGISTRATION.md](REGISTRATION.md) for configuration,
+security findings and real-email/OAuth/Storage verification still needed.
 
-`public.bbco_documents` stores the app's document paths, JSONB data, monotonically
-increasing versions, and update times. Keeping the existing IDs, nested
-collections, and record shapes preserves the screens' existing workflows.
-The following **views** make the top-level collections accessible for SQL reports
-and inspection in the Supabase dashboard:
+A fresh start was deployed to cwruxuwcoxldpyseavbb on 2026-11-03 at the user's
+request. The live bbco-data API is version 3 and validates native Supabase Auth
+sessions. App documents and write receipts were cleared after saving a local
+backup. No legacy Auth accounts or passwords were imported. New accounts
+register through native Supabase Auth.
 
-| View | Application collection |
-| --- | --- |
-| `users` | `users` |
-| `organizations` | `organizations` |
-| `admin_applications` | `adminApplications` |
-| `memberships` | `memberships` |
-| `posts` | `posts` |
-| `events` | `events` |
-| `settings` | `settings` |
-| `notifications` | `notifications` |
-| `organization_folders` | `organizationFolders` |
-| `organization_documents` | `organizationDocuments` |
-| `organization_renewals` | `organizationRenewals` |
-| `renewal_requirements` | `renewalRequirements` |
-| `post_comments` | `posts/{postId}/comments` |
-| `post_likes` | `posts/{postId}/likes` |
-| `chat_messages` | `chats/{chatId}/messages` |
-| `chat_rooms` | Rooms summarized from stored chat messages |
-| `notification_dismissals` | `notificationDismissals/{userId}/items` |
+The temporary importer is closed (HTTP 410), and the temporary http extension
+has been removed. The original deployment passed all 11 live smoke checks.
+The email-code update passed 80 JVM tests and 3 Realme UI checks with zero lint
+errors; its evidence is in build/supabase-email-code/STATUS.md.
+See build/supabase-auth-migration/STATUS.md for the checkpoint, backup
+location, migration history, APK hash and remaining phone verification.
 
-Likes, comments, chat messages, and notification dismissals use their existing
-nested paths in `bbco_documents`. Timestamps retain seconds and nanoseconds.
+Live Auth settings confirm email and signup enabled, with
+mailer_autoconfirm=false. The user confirmed custom SMTP, redirect allowlist and
+email templates are configured. Actual inbox delivery and same-phone links still
+need a controlled BISU test.
 
-The Android data layer calls the `bbco-data` Edge Function using the publishable
-key and the current user's Firebase ID token. The function verifies Google's
-RS256 signature, token expiry, and the Firebase project `bbco-3c6ca` before
-constructing the database actor. It uses a server-side Supabase key to call
-`bbco_read`, `bbco_commit`, and `bbco_access`. That key is never included in the APK.
+The matching debug APK is app/build/outputs/apk/debug/app-debug.apk. It was
+installed and launched successfully on the Realme RMX2180 at the sign-in screen.
 
-The RPCs enforce ownership and organization permissions in Postgres. Anonymous
-and authenticated mobile database roles cannot call them directly or access the
-underlying tables/views. RLS is enabled on all three storage/configuration tables.
-The only public operation is a single exact username/email lookup needed by the
-existing organization sign-in and registration screens; it returns a restricted
-identity projection, never application attachments.
+## Identity and access
 
-Atomic batches, optimistic transaction retries, server timestamps, increments,
-merge writes, and field deletion are supported. Post/comment counts are derived
-from the stored likes/comments. Duplicate registration cannot overwrite an
-existing profile. Write receipts prevent the same request from being applied twice.
+Coordinator-only organization creation was deployed with migration
+`20261108161714_coordinator_only_organization_creation.sql`. Students, Presidents
+and Officers cannot create organizations, create/resubmit `adminApplications`, or
+use the configured campus registration submission route. Existing organizations,
+President editing/assignment, membership applications and request history are
+preserved. The mobile creation form opens President assignment after saving.
+The focused SQL regression runs inside BEGIN/ROLLBACK; no fixtures are committed.
+This deployment applies only this policy migration, without pending UI/UX migrations.
 
-## First use
+Application records use public.bbco_documents. Collection names, nested paths,
+versions, reporting views, SQL authorization and RLS remain intact. Mobile roles
+cannot directly access tables or protected RPCs. The bbco-data Edge Function
+holds its server key internally and validates each signed-in user against this
+project's /auth/v1/user endpoint before constructing an actor.
 
-- The existing Firebase account `superadmin@gmail.com` remains the coordinator
-  login. No password was created or changed. Its Firebase UID is bound to the
-  private coordinator allowlist on its first successful database write.
-- Set the academic year through the coordinator screen, then approve organization
-  applications as usual.
-- New users create Student profiles through registration. Signed-in users submit organization
-  applications from their profile. Coordinators assign managers separately after approval. Existing Firebase users must use their **current
-  Firebase password** when registering a profile in this fresh database.
-- Previous organizations, profiles, memberships, posts, and documents are still
-  in Firestore and do not appear in this new database automatically.
+The Android application contains only the project URL and publishable client
+key. New users receive native Supabase UUIDs. Compatibility for a server-owned
+app_metadata.univia_uid remains in the source, but no legacy identity links were
+created for this fresh start. User-editable metadata cannot choose identities,
+verification state, roles or organization assignments.
 
-## Live updates and offline behavior
+## Coordinator setup
 
-Snapshot listeners refresh every three seconds while the app is in the foreground
-and emit only changed snapshots. They stop refreshing in the background and stop
-delivering data when the signed-in user changes. This is HTTP polling, rather than
-a Supabase Realtime subscription. The data layer has no persistent offline cache;
-database reads and writes require a connection.
+Coordinator authorization uses the existing private allowlist, bound to the
+native Supabase Auth user ID. On 2026-11-07, the user-authorized Coordinator
+account was created through Auth administration with its email confirmed and
+without sending a confirmation code or invitation. Password sign-in and the
+live app's verified Coordinator access response were checked successfully;
+the temporary test session was signed out. Student email confirmation remains
+enabled. Credentials were delivered privately and are not stored in the project.
+The earlier legacy allowlist entry was preserved.
 
-## Configuration and deployment
+## Registration codes and recovery links
 
-The project URL and **publishable** key are in `app/build.gradle.kts` and become
-BuildConfig fields. Only public client configuration belongs there.
-The Edge Function reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from its
-Supabase runtime. `FIREBASE_PROJECT_ID` optionally overrides `bbco-3c6ca`.
+Public Student registration uses configurable campus email and Student ID rules,
+currently preserving the existing BISU format. Password signup is followed by
+email verification, required student information and optional personalization.
+The app creates no profile before email ownership is confirmed; afterward the
+user can create only their own Student profile. Backend completion gates access
+to protected features for new accounts.
 
-`verify_jwt = false` in `config.toml` is intentional: the function verifies Firebase
-tokens itself, rather than expecting Supabase Auth tokens at the gateway.
+Signup emails display a Supabase-generated numeric code. The user enters it on
+Univia's Verify email screen. Hosted Auth and the app now use six digits,
+resend with type=signup, and verify with type=email before validating
+the returned user and creating a profile. Codes are never saved in app state.
+Supabase enforces expiry and single use; the app persists the resend timestamp
+to avoid duplicate requests after a restart. See templates/README.md.
 
-Apply the checked-in migrations in order and deploy
-`functions/bbco-data/{index.ts,handler.ts,deno.json}` together. There are no external
-runtime package dependencies in the Edge Function. Database schema and API code
-must be deployed together: the Android sign-in flow needs the `bbco_access` RPC
-and the API's `access` action.
+All six branded Auth email templates are prepared in templates/ and configured
+locally in config.toml: confirmation, invite, magic_link, email_change, recovery
+and reauthentication. Run python supabase/scripts/prepare-email-templates.py
+to validate and package their HTML, subjects and Management API settings.
+Preparation alone does not update hosted settings. The signup confirmation
+subject/content was selectively applied and read back on 2026-11-06; other
+hosted templates were retained. See templates/README.md for the dashboard mapping.
 
-The five migrations create the document store, private authorization tables,
-indexes, permissions, all three RPCs, and 17 module views. Keep the `bbco_*`
-internal identifiers: they are the Android app's existing API contract.
+Password recovery links use PKCE, a random state and the requested email. The
+callback is univia://auth/callback. The same phone must exchange the recovery
+code. Unrequested links, stale state, token fragments and mismatched emails are
+rejected.
 
-To prepare SQL bundles and the function source for review or dashboard deployment:
+Password recovery uses a separate temporary session. The user enters and
+confirms the new password, and the app then clears recovery credentials and
+returns to sign-in. Passwords are never persisted. Sessions and PKCE verifiers
+use Android Keystore encryption in the no-backup directory.
 
-```powershell
-python supabase/scripts/prepare-deployment.py
-```
+Keep Confirm email enabled, configure custom SMTP, allow
+univia://auth/callback** for recovery, and use {{ .Token }} in the Confirm signup
+template. Keep {{ .ConfirmationURL }} in Password Recovery. The user confirmed
+saving templates/confirmation-code.html in the hosted project's Confirm signup
+template on 2026-11-04.
 
-The output is `build/univia-database/deployment/`. `Univia-full.sql` targets a
-fresh database. `Univia-upgrade.sql` targets the existing configured project
-with only its first two migrations applied. Each bundle runs atomically and
-records its migration versions. Use the bundle matching the database's state;
-do not run the full bundle over an existing installation.
+## Preparation and verification
 
-Write receipts are kept in `bbco_private.write_receipts`. A database administrator
-may periodically remove receipts older than the application's retry window
-(for example, seven days); retain recent receipts so retries stay idempotent.
+    python supabase/scripts/prepare-auth-deployment.py
 
-## Verification
+This prepares API files locally and makes no cloud changes. The optional legacy
+account-import workflow is retained for other migration scenarios and is not
+used by this fresh deployment. Do not run the retired account-import artifacts.
 
-- Android: `gradlew.bat :app:testDebugUnitTest :app:assembleDebug`
-- Edge authentication tests (Node 24+):
-  `node --test supabase/functions/bbco-data/handler.test.ts`
-- Edge type checking:
-  `npx --yes deno@2.9.6 check supabase/functions/bbco-data/index.ts`
-- Deployed, read-only API checks: `python supabase/tests/smoke.py`
-- Postgres behavior/permission tests: apply the migrations to a fresh isolated
-  Postgres database, then run `psql -v ON_ERROR_STOP=1 -f supabase/tests/database.sql`.
-  A standalone Postgres test cluster needs the `anon`, `authenticated`, and
-  `service_role` roles, with `service_role` set to `BYPASSRLS`, as in Supabase.
-  The test fixtures are rolled back.
+Local checks:
 
-The build produces `app/build/outputs/apk/debug/app-debug.apk`.
-No real user credentials were used for automated tests; signed-in device testing
-with the campus's actual accounts remains a useful final acceptance check.
-Run the SQL suites against an isolated test database. They roll back their
-fixtures and must not replace real application data. Run the deployed API smoke
-checks after deploying both the migrations and function. A successful local
-verification does not mean the cloud deployment has been updated.
+- Android: :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+- API/import tests: node --test supabase/functions/bbco-data/handler.test.ts supabase/migration-tools/auth-import/handler.test.ts
+- Deno: deno check supabase/functions/bbco-data/index.ts supabase/migration-tools/auth-import/handler.ts
+- Live API: python supabase/tests/smoke.py
 
+The smoke test verifies the native provider header, confirmation requirement,
+restricted public lookup and unauthorized-access boundaries. A controlled phone
+test is still required for signup, email confirmation, login and recovery.
 
-## Coordinator-assigned access
+Earlier Firebase deployment notes are retained in history/firebase-auth-deployment.md.
+Do not apply the obsolete email-OTP migration for this native Auth setup.
 
-All public registration creates `role = student`. The existing organization
-`adminUid` is the authoritative manager assignment. Assignment, replacement and
-revocation leave the Student profile and credentials intact. Existing legacy
-`admin` profiles remain compatible when they are assigned to an organization.
-An old `admin` role alone does not grant management access.
+## Officer workspace setup
 
-The shared sign-in calls the authenticated `access` action. It returns coordinator
-status from the private coordinator allowlist, profile availability, and the
-organizations the caller actually manages. It accepts no caller-supplied roles.
-The coordinator uses Organizations > Manage organization access to find an
-existing account by school ID or email and assign it. The screen checks document
-versions before saving so a stale dialog cannot silently replace a newer manager.
+Applied and recorded on `cwruxuwcoxldpyseavbb` on 2026-11-07, in this order:
 
-Students enter management through Profile > Manage organization. That entry and
-privileged screens refresh permissions every three seconds in the foreground,
-and privileged controls are blocked while access cannot be verified. Every server
-write checks the current organization assignment, including writes from a screen
-opened before revocation. Student view remains available from the manager header.
+1. `migrations/20261107114811_officer_workspace_reviews.sql`
+2. `migrations/20261107122514_officer_workflow_command_validation.sql`
 
-Organization applications use the signed-in account and retain all five required
-documents, review, rejection reasons and resubmission. Approval creates the
-organization with no manager assigned. It does not overwrite the applicant's
-profile or grant manager access. Public organization-manager account signup is
-removed. Coordinator accounts are provisioned privately.
+For another environment, first apply the existing onboarding and organization
+workflow migrations, including `20261107101128_organization_workspace_workflow.sql`
+and `20261107111327_protect_officer_application_fields.sql`, then apply only the
+two Officer migrations above in order and record their migration history. Do not
+run a broad database push over unrelated pending migrations. The second migration
+retains the missing-command guard so an absent command cannot assign reviews.
 
-Additional verification:
+Keep the existing authenticated `bbco-data` `org_workflow` gateway. It verifies
+native Supabase Auth and supplies the server actor to `public.bbco_org_workflow`.
+The workflow RPC and its protected helpers remain service-only; do not grant
+`anon` or `authenticated` direct RPC/table access or put a server key in Android.
+The deployed gateway already routes this action, so Officer setup required no
+Edge redeployment. Existing JSON documents are reused; no duplicate tables,
+Auth/email changes, accounts or production assignments were created.
 
-- `psql -v ON_ERROR_STOP=1 -f supabase/tests/account-access.sql` after all migrations.
-- `psql -v ON_ERROR_STOP=1 -f supabase/tests/account-access-multi-org.sql` checks independent assignments, private reads after revocation, stale coordinator changes, and approval without assignment. Run against an isolated test database; all fixtures roll back.
-- `psql -v ON_ERROR_STOP=1 -f supabase/tests/univia-catalog.sql` checks all 17 module views, nested parent IDs, chat summaries, and direct-access isolation. Run against an isolated test database; all fixtures roll back.
-- `AccountAccessTest` checks access response handling and profile retention.
-- `AccountAccessUiTest` renders shared sign-in, assignment and application layouts
-  without signing in or changing any real accounts.
+Sign in normally as the legitimate manager, open **Officers → Assign Officer**,
+and select an approved member, officer position and current academic-year term.
+The member uses the same sign-in, then **Profile → Settings → Password & Security
+→ Officer Workspace** or **Organization Details → Open Officer Workspace**.
+Multiple current assignments can be switched inside the workspace. Membership,
+position and term determine access; user-editable role flags do not. Revocation
+or an expired assignment removes access, including restricted chat and signing.
 
+Managers/Coordinators request real reviews/signatures. The server validates own
+assignment, current role/term, request/file binding and server time, requires a
+reason for rejection and completion of the signer's required review, preserves
+immutable decisions/history and supports idempotent retries. The existing six
+renewal requirements remain. Signatures are application attestations; existing
+Cloudinary public URLs retain their public-link behavior.
 
-## BISU email verification
-
-Public registration accepts only the exact `@bisu.edu.ph` domain. The existing
-Android format `bal_<schoolID>@bisu.edu.ph` must still match the entered Student ID.
-A pending Student profile can be saved before verification so registration is
-recoverable. Firebase then sends an email verification link. The verification
-screen supports opening an email app, resend with a 60-second cooldown, status
-refresh, and returning to sign-in. Verification must reload the Firebase user and
-force-refresh the ID token before the app opens a dashboard.
-
-The Edge Function forwards `email_verified` exclusively from the Google-signed
-Firebase token. Missing, string-valued and numeric flags all count as unverified.
-Database wrappers allow an unverified user to create/read only their own pending
-profile. They block all other app data and writes, and the access response returns
-no organization assignments. A client profile flag cannot activate the account.
-The private coordinator allowlist remains compatible; it is separate from public
-account registration. Existing legacy profiles can verify their existing email;
-new public profiles require the BISU domain.
-
-Deploy all migrations, including `20261103003124_bisu_email_verification.sql`, and
-the current `bbco-data` function together before distributing the updated APK.
-`supabase/tests/email-verification.sql` tests pending profiles, fake domains,
-forged flags, verification activation and blocked management access. Verification
-emails are sent only by Firebase in response to registration or a resend action;
-automated tests never send email to a real mailbox.
+`tests/officer-workspace.sql` and `tests/organization-workspace.sql` passed on the
+deployed database inside BEGIN/ROLLBACK; zero committed fixtures and both migration
+history entries were verified. Thirteen Deno tests and 16 live API smoke checks
+passed. Live assigned-Officer upload/review/signing and multi-account chat remain
+unverified; the connected Student has no real Officer assignment. See
+[Officer workspace](../design/officer-workspace.md) and
+`build/officer-workspace/STATUS.md` for the precise evidence scope.
 
 
-Deployment status (2026-11-03): coordinator-assigned access and BISU email
-verification are live in project `cwruxuwcoxldpyseavbb`; `bbco-data` is version 2.
-Read-only live probes confirmed domain rejection, fail-closed verification, and
-service-only core RPC privileges. The security advisor returned no findings.
-The `20261103005448_univia_database_catalog` migration is also live, completing
-all 17 module views. All ten deployed API smoke checks passed, including the
-private chat view check. The existing user record was preserved. Deployment
-verification is retained in `build/univia-database/deployment-verification.md`;
-the earlier authentication checks are retained in `build/email-verification-review`.
+## Campus templates and process names (2026-11-09)
+
+`migrations/20261109014546_form_templates_and_process_names.sql` is deployed and
+recorded. In another environment, apply it after the existing forms, form-submission,
+private-document-storage and Coordinator-only organization-creation migrations.
+Apply this migration alone; other pending migrations are separate work.
+
+It extends the existing schema validator, summary and service-only process/storage
+RPCs. Campus templates use the existing private bucket under
+`campus_template/campus/<coordinator-uid>/<uuid>.<extension>` and a registered
+`campus_template` storage purpose. Only a verified Coordinator can issue uploads or
+attach these resources. A finished uploaded object must exist before saving a
+resource. Ordinary readers receive only an active published campus snapshot and
+short-lived download links for its referenced files. All direct mobile RPC/table
+permissions stay revoked. Existing membership uploads retain their authorization.
+
+No new Edge deployment, table or Auth/email configuration is required for the linked
+project. Run `tests/forms-requirements.sql`, `tests/private-documents.sql` and
+`tests/form-templates.sql` together inside BEGIN/ROLLBACK. The final linked-database
+run passed with no committed fixtures. See [Forms & Requirements](../design/forms-requirements.md)
+and `build/forms-authoring/STATUS.md` for UI access and test limits.
+
+
+## Google membership form links (2026-11-09)
+
+`migrations/20261109031007_google_membership_forms.sql` is deployed/history-recorded.
+Apply it after the existing form-submission, private-storage and
+`20261109014546_form_templates_and_process_names.sql` migrations in another environment.
+Apply only this targeted migration; unrelated pending migrations are separate work.
+
+It allows a validated `googleFormUrl` in the versioned schema only for organization
+membership applications authored by that organization's President. An automatically
+included required CONSENT field records the applicant's declaration. Existing
+server validation rejects missing/false declarations and creates pending requests
+only. The server copies the published link into application metadata; clients
+cannot choose a different link, role or approved status. Direct mobile RPC/table
+access remains revoked. No tables, Auth/email settings, Google API credentials or
+Edge deployment are added. Google responses are reviewed manually, not imported.
+
+`tests/google-membership-forms.sql` passes with the existing forms, membership,
+private-document and template suites inside BEGIN/ROLLBACK; no fixtures remain.
+See [Google membership forms](../design/google-membership-forms.md) and
+`build/google-membership/STATUS.md` for the exact validation scope.

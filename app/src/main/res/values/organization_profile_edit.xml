@@ -1,0 +1,18 @@
+<resources>
+    <string name="org_applicant_add_title">Add for applicants</string>
+    <string name="org_applicant_add_resource">+ Add file or Google Form</string>
+    <string name="org_applicant_upload_file">Upload file</string>
+    <string name="org_applicant_google_form">Google Form</string>
+    <string name="org_applicant_resources_help">Attach documents, or add a Google Form link. Google Forms are saved and published in the membership form editor.</string>
+    <string name="org_change_logo">Change organization logo</string>
+    <string name="org_image_saving">Uploading and saving photo…</string>
+    <string name="org_image_saved">Organization photo saved.</string>
+    <string name="org_image_failed">Photo wasn’t saved. Check your connection and President access, then try again.</string>
+    <string name="alerts_president_access_ended">You no longer have President access to this organization. Your Student account is still available.</string>
+    <string name="alerts_access_failed">Couldn’t check your current access. Check your connection and tap the notification to retry.</string>
+    <string name="alerts_checking_access">Checking your President access…</string>
+    <plurals name="alerts_unread_count">
+        <item quantity="one">Notifications, %d unread</item>
+        <item quantity="other">Notifications, %d unread</item>
+    </plurals>
+</resources>

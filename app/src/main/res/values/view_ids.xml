@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  View ids that code assigns to views it builds itself (renewal review, President renewal banner) or that tests
+  check are absent. They used to be declared inside old XML layouts that nothing inflated, which were removed.
+-->
+<resources>
+    <item name="renewalBanner" type="id" />
+    <item name="tvRenewalAcademicYear" type="id" />
+    <item name="btnRenewNow" type="id" />
+    <item name="layoutRenewalRequirements" type="id" />
+    <item name="etRejectionReason" type="id" />
+    <item name="tvPreviousAcademicYear" type="id" />
+    <item name="applicationDocumentButtons" type="id" />
+    <item name="etEmail" type="id" />
+</resources>

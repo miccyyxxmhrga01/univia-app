@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/studentAssistantTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/home_ask" android:fontFamily="@font/poppins_bold" android:textSize="22sp" android:textColor="@color/home_ink" />
+            <ImageButton android:id="@+id/studentAssistantClose" android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/explore_close" app:tint="@color/home_ink" android:contentDescription="@string/explore_close" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_assistant_prompt" android:textColor="@color/home_secondary" android:textSize="14sp" android:fontFamily="@font/poppins_regular" android:layout_marginBottom="4dp" />
+        <TextView android:id="@+id/studentAssistantMatch" style="@style/StudentAssistantAction" android:text="@string/home_assistant_match" />
+        <TextView android:id="@+id/studentAssistantOrganizations" style="@style/StudentAssistantAction" android:text="@string/student_assistant_organizations" />
+        <TextView android:id="@+id/studentAssistantMembership" style="@style/StudentAssistantAction" android:text="@string/home_assistant_membership" />
+        <TextView android:id="@+id/studentAssistantUpdates" style="@style/StudentAssistantAction" android:text="@string/home_assistant_updates" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

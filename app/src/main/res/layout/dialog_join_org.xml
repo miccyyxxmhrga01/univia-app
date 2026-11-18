@@ -225,6 +225,20 @@
 
     </ScrollView>
 
+    <!-- Inline, announced feedback; replaces transient Toasts for this form. -->
+    <TextView
+        android:id="@+id/tvJoinError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_search"
+        android:padding="12dp"
+        android:textColor="@color/error"
+        android:textSize="13sp"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone" />
+
     <!-- BUTTONS -->
 
     <LinearLayout

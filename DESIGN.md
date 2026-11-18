@@ -1,6 +1,43 @@
 # Univia App campus glass interface
 
-Native Android Views. The supplied login reference, preserved in `branding/login-design-reference.png`, governs layout and materials. Violet/orange accents and lavender glass remain; the latest request uses blue gradients for primary buttons. Combine frosted glass, soft neumorphic depth and restrained composition. Preserve the existing BISU and Univia App artwork and native workflows.
+The organization management reference is `branding/organization-workspace-reference.png`.
+Its scoped native workspace uses Home, Applications, Documents, Officers and
+Messages, with profile/workspace switching in the header. It shares the existing
+lavender/Poppins surfaces and displays actual review, officer, renewal and signature
+states. See [organization workspace](design/organization-workspace.md).
+
+The current Coordinator direction is the approved montage at
+`branding/coordinator-workspace-reference.png`: compact Poppins, lavender glass,
+white panels, violet/blue actions, real organization/review data and five labeled
+tabs (Home, Orgs, Requests, Reports, Profile). It extends the existing native
+system within the Coordinator workspace. See [Coordinator workspace](design/coordinator-workspace.md)
+for all ten screens, staff-tool integration and current validation limits.
+
+Cached student navigation preserves tab content and scroll position, restores account-scoped display snapshots before background refresh, and delays first-fetch progress by 200ms. Returning verified student screens do not replay a blocking access cover; privileged controls retain fresh access checks. See [loading and cached navigation](design/loading-cache.md).
+
+The student shell uses a shared floating dock with five labeled destinations: Home, Orgs, Applications, Messages and Profile. Student full-page tools reuse this order. Home's organization actions open Orgs; Campus Updates and Announcements open Campus Feed. Ask Univia is available through Help. The current contract is [student showcase](design/student-showcase.md); [floating student navigation](design/student-floating-navigation.md) records the preceding dock revision.
+
+Press feedback uses explicit surface masks to keep held highlights inside rounded controls. Student application tools retain the established native surface and press behavior. See [press feedback and tool cards](design/press-feedback.md) for the original component revision.
+
+Native Android Views. Preserve the original campus-photo authentication layout and materials, including the earlier reference preserved in `branding/login-design-reference.png`. Violet/orange accents, lavender glass, Poppins, recessed fields and blue gradient primary buttons remain. The current registration reference supplies login action order only: Sign In, OR, Continue with Google, Create a student account. It does not supply replacement styling. Combine frosted glass, soft neumorphic depth and restrained composition. Preserve the existing BISU and Univia App artwork and native workflows.
+
+## Current student direction
+
+The user-approved eight-screen reference is `branding/student-showcase-reference.png`: Home, Explore Organizations, Organization Details, Applications, Campus Feed, Messages, Notifications and Profile. This student extension uses lavender glass, white translucent panels, fine rims, violet/blue actions and compact Poppins. Shared student resources in `student_premium.xml`, `student_home_reference.xml` and `student_showcase.xml`, plus the existing native surface classes, remain authoritative. Authentication and staff design/history are preserved. See [student showcase](design/student-showcase.md).
+
+The floating dock now has five visible icon-and-label targets in this order: Home, Orgs, Applications, Messages and Profile. `StudentTabs` keeps shell and full-page destinations aligned. Campus Feed uses Home selection; Notifications clears dock selection. The dock uses the existing glass and cached selection treatment, retains scalable labels and hides for the keyboard. Content receives clearance above it. Ask Univia is reached through Help rather than a center dock orb.
+
+The signup password helper is now a lavender Password Requirements card beneath Confirm Password. It retains Poppins, a shield icon and four read-only status circles: minimum eight characters, uppercase, lowercase and number. Circles fill blue with a white check as typing satisfies each rule and clear on deletion. Submit validation shares the same evaluator, retains stronger configured requirements, and stores no password. See [registration onboarding](design/registration-onboarding.md).
+
+Profile now uses a compact identity panel, photo action, joined-organization strip and Student Information / My Applications / Settings / Help & Support / About rows. The current student's saved profile supplies its contents. Settings retains account, device-preference and session routes; Account Security provides Student ID, QR and Saved. Student ID remains a native popup, and Log out retains its Settings confirmation. Earlier [student Profile](design/student-profile.md) notes retain the prior composition and account-route history.
+
+Home retains the campus greeting photo, joined-organization strip, community photo and three Forms / Membership / Announcements tools, followed by real campus updates. Orgs presents a searchable published directory with category/status filtering and compact organization cards. Organization Details shows published identity/contact information, an available upcoming activity and membership-dependent actions. Applications adds a dedicated tab for the current student's existing membership and organization requests, with explicit All/Pending/Approved/Denied status filters. Reference names, counts and records are never seeded.
+
+Campus Feed remains available through Campus Updates and Announcements, with All / BISU Updates / Organization Posts source choices, type filtering, search, saved items and existing interactions. Messages presents joined-organization conversations from approved memberships and saved messages; existing chat screens remain in use. The notification bell opens the current account's Notifications, with its category filter in the page menu. No example feed, chat or notification records or presence claims are introduced.
+
+The showcase implementation retains existing Auth, document APIs, account scoping, membership checks and server authorization. Loading, empty and error states remain distinct. The current source and offscreen layout captures are available under `build/student-showcase`; final build/test/review validation is ongoing, so earlier student-surface pass records are not approval of this revision.
+
+Older [student visual direction](design/student-premium.md), [minimal navigation](design/student-navigation.md), [homepage reference](design/student-home-reference.md), [student chats](design/student-chats.md), [student Explore](design/student-explore.md) and [student Notifications](design/student-notifications.md) documents record earlier scoped revisions. Where their old tab order, icon-only navigation, photo headers or assistant placement differ, the current showcase contract takes precedence. This documentation does not regenerate the native token system or alter authentication/staff history.
 
 ## Palette
 
@@ -38,13 +75,17 @@ Locally bundled Poppins regular, semibold and bold supply the reference's rounde
 
 ## Launch and onboarding
 
-`WelcomeActivity` now shows the Univia App logo on a raised circular surface with the BISU seal and campus attribution. Alpha and GPU transforms reveal the raised base, lift the logo to a subtle 1.025 scale, and settle it to its natural size. Text and BISU attribution enter in sequence. A 700ms entrance, 200ms settle, and 300ms hold make a 1.2-second introduction at normal system speed. Android crossfades to the destination once its window is ready, keeping the logo visible while sign-in initializes. Navigation follows animation completion rather than an unrelated timer. Disabled system animation skips motion and delay. Backgrounding cancels the animation without navigation; resuming continues directly, and recreation does not replay it.
+`WelcomeActivity` shows the original Univia App artwork on a dimensional circular medallion, with the BISU seal and campus attribution below. `Logo3DView` composes a lavender face, violet beveled edge, independent artwork and light reflection over a stationary soft shadow. Native perspective rotation, small parallax offsets and scale produce a 520ms turn followed by a 200ms settle; text and BISU attribution enter in sequence. A 300ms hold makes the introduction 1.02 seconds at normal system speed. Only transforms and opacity animate; the artwork has a temporary hardware layer and no bitmap blur or layout runs per frame. Playback waits for the first committed GPU frame on Android 10 and newer, with a two-frame scheduling fallback on older or software-rendered devices, so initial texture uploads do not consume the turn. Android crossfades to the destination once its window is ready. Navigation follows animation completion. Disabled system animation skips motion and delay. Backgrounding cancels the animation without navigation; resuming continues directly, and recreation does not replay it. Returning users continue to skip the introduction and onboarding.
+
+Shared sign-in uses the same dimensional Univia medallion beside the unchanged BISU seal, within the existing 90dp logo space. A smaller 400ms turn and 200ms settle run once per sign-in Activity, without delaying or disabling the form. Backgrounding cancels playback and restores the resting pose; returning or recreating the Activity does not replay it. Android's disabled-animation setting keeps the raised logo static. The original artwork and accessible logo description remain intact.
+
+Logo motion verification (2026-11-03): debug and instrumentation APK builds pass, lint reports zero errors, and all five `BrandUiSmokeTest` checks pass on the realme RMX2180 (API 30). Native welcome and sign-in screenshots were reviewed, and the final APK is installed. A warm sign-in transition sample has a 12ms median frame time; initial window rendering still contains slower frames, so this is not a guarantee of uninterrupted 60fps. The first-frame commit gate keeps initial texture submission outside the animation clock. The phone denies adb changes to system animation settings and has no screenrecord binary; disabled-motion behavior was reviewed in source rather than toggled on hardware. Screenshots, frame timing samples, test results and build logs are retained under `build/logo-3d/` and `build/logo-3d-final-build.log`.
 
 First use continues to `OnboardingActivity`: organization discovery, membership applications, and community announcements/events/chat. The same campus photograph, centered BISU/Univia App logo discs, orange/violet swoosh and translucent material carry through from login. One rounded glass panel contains the swipeable content and a fixed footer with progress and a blue-gradient Next/Get started pill. The page illustrations use the shared raised surfaces, violet icons and small orange accents; headings and copy are centered Poppins. Skip stays in the header. Native ViewPager2 supports swipe, Next, Skip and Get started. There is no visible Back button; Android system Back returns to the preceding page. Content scrolls independently of the footer on compact screens and with larger fonts. Height-specific resources resize the brand header and artwork. Page state survives recreation. Completion persists locally; later launches go to sign-in. Debug builds expose only the onboarding Activity for preview without clearing completion preferences; release routing is unchanged.
 
 The confirmed app/project name is Univia App and the sign-in masthead reads Univia. One shared email-or-username/password form routes authenticated accounts according to their server permissions. The launch role chooser and Organization team access link are absent. Assigned organization management remains available after sign-in. The existing application ID, Firebase configuration, deployed API name and local onboarding preference key remain compatible with installed accounts.
 
-The shared sign-in uses a full-bleed campus photo, centered BISU and Univia logo discs, white Univia wordmark, orange/violet swoosh and university attribution. The logo row begins 12dp lower, and the university line has an extra 6dp top gap. The wordmark is 24sp Poppins semibold throughout. A rounded frosted card contains the heading, subtitle, accent rule, credentials, password visibility, validation, blue-gradient sign-in pill and student registration link. The older role-specific login activities redirect to this form. There are no visible Back buttons; native system Back remains available. Height-specific spacing keeps the composition on compact and taller phones. The form scrolls above the keyboard and with larger fonts.
+The shared sign-in uses a full-bleed campus photo, centered BISU and Univia logo discs, white Univia wordmark, orange/violet swoosh and university attribution. The logo row now starts 20dp below the safe top edge, 8dp lower than before; the university line retains its 6dp top gap. The wordmark is 24sp Poppins semibold. A rounded frosted card contains the heading, subtitle, accent rule, credentials, password visibility and validation. Its actions follow Sign In, OR, Continue with Google, then plain “Don't have an account? Create account.” Only “Create account” is linked. Signup uses plain “Already have an account? Sign in.” with only “Sign in” linked. Both use native accessible clickable spans. The Google action includes the official multicolor G at 20dp. Normal spacing uses 4dp label-to-field gaps, 8dp action gaps, 52dp fields/Google action and a 48dp minimum registration-link target. The page has no scrolling container. `LoginPageLayout` measures the available height, compacts decorative branding and excess padding before reducing content space, and keeps text at the system font size. Large Sign in text receives additional button height. The keyboard temporarily hides decorative branding and alternate actions, leaving the credentials, recovery and submit controls above the IME; dismissal restores the full page. Original materials, colors, type and authentication remain. Native system Back remains available.
 
 `CampusBackdropDrawable` reads the original campus image from `drawable/login_bg.jpg` without density rescaling. The photo fills the full scene, with a wider upper crop blended over it to keep the photographed BISU seal visible above the form. The caption is cropped. At the user's request, the white background fade is confined to the bottom 20% of the screen, beginning at 80% of its height. There is no full-screen color wash above that boundary. The fade reaches white at the top of an opaque system navigation bar, which continues white to the screen bottom; it must not finish hidden underneath that bar. Background and frosted caches share the same inset-adjusted endpoint. `CampusGlassCard` samples a more strongly blurred version of the backdrop at its current window position and clips its children to the rounded silhouette. `CampusLoginCard` is a compatibility subclass for existing login layouts. The lavender-white glaze uses 32–44% opacity with a subtle 13% reflection, a white perimeter and violet/orange waves. Dark supporting ink maintains readability. The sampled backdrop follows scrolling and keyboard changes; text and controls stay sharp. Both scene and frost are cached, with the frost scene at half resolution to reduce memory use. No blur runs per frame.
 
@@ -54,15 +95,25 @@ Glass visibility correction: the full-height photographic layer and reduced tint
 
 ## Registration flow
 
-Student registration has five steps: Profile, Account, Interests, Review and Verify email. Organization registration has Organization, Account, Documents and Review. A numbered tracker and explicit step label stay above the scrollable fields. Current, completed and upcoming steps have distinct states; completed form steps can be tapped to edit. Continue validates only the current step. The final review action saves a pending profile and opens email verification immediately. Registration is complete only after the server confirms the profile and verified email; the app then signs out and returns to sign-in with the email filled in and a completion message. An interrupted registration can resume its final verification step from sign-in. No account or document upload is initiated by the intermediate Continue buttons.
+The current native Profile step places the optional circular photo selector above student details, with confirmation, change/remove actions and a default-avatar recovery after upload failure. College and Program choices use full names and the linked three-college catalog described in [profile setup](design/profile-setup.md). These details supersede earlier photo-placement and manual-college descriptions below.
 
-Both flows use the same campus photograph, paired centered logos, lavender frosted card, recessed labeled inputs and blue gradient actions. The review summarizes the entered details and document labels without exposing passwords. Android Back and the visible back arrow return to the previous step. The primary action stays below the scrolling fields. Compact height and the keyboard hide the decorative header, subtitle and sign-in link to leave room for editing.
+Student registration follows Account → Verify → Profile → Personalize → Success → Student Dashboard. Four non-clickable progress steps distinguish completed checks, the current blue gradient circle and upcoming steps, with an explicit caption and percentage. Account creates credentials; Verify confirms the six-digit Supabase email code; Profile collects required campus information; Personalize offers an optional photo, interests and notification preferences. Complete Registration and Skip Optional Personalization both require server confirmation before Success. Continue to Dashboard keeps the authenticated session. Returning sessions resume from verified Auth and server-owned completion rather than a locally selected step. Local profile flags cannot skip required work.
 
-Ordinary fields and the current step survive recreation; passwords survive rotation in a memory-only ViewModel and are excluded from saved state. After process loss, a later step returns to Account to re-enter credentials. Organization files use the native OpenDocument picker with persisted read access when supported; selected URIs, labels and the current picker slot survive recreation. The existing Cloudinary upload begins only on final submission. Navigation is disabled while the existing submission request is busy.
+The student flow preserves the campus photograph, full-height `CampusGlassCard`, lavender frost, recessed labeled inputs, compact back/title row, Poppins and blue gradient footer actions. Verify uses this same scene and card. Account contains university email, password and confirmation, with native hints “Enter your BISU email”, “Create a password” and “Re-enter your password”; Username is omitted. Its Google action matches sign-in: the existing official 20dp PNG, a 10dp gap, 14sp Poppins label and 52dp minimum target, shown only at Account with the existing callback/busy behavior. The hints are placeholders, never prefilled credentials. Profile requires first/last name, Student ID, college/department, program/course and year; middle name is optional. Native forms scroll above the keyboard and with larger text. Keyboard editing compacts the decorative heading and progress row while retaining the step caption and actions. The new reference changes contents and order only.
+
+Passwords and OTPs are excluded from instance state, preferences, logs and profile records. The encrypted pending Auth request and resend deadline survive process loss; permitted profile draft fields are scoped to the authenticated UID and excluded from Android backup. Authentication and server access reload before routing. Busy requests disable repeated submission; connection failures retain a recovery path. Photo upload re-encodes a JPEG and uses an owner-scoped Supabase Storage path. Interests do not create organization memberships, and essential security notifications remain enabled.
+
+Account-creation redesign (2026-11-17): student registration is now Create account → Verify email → About you → Your studies → Profile photo → Interests → Review → Welcome, one topic per screen inside the same campus glass card. A back button sits beside a seven-segment progress bar ("Step 3 of 7 · About you"), with a phase eyebrow (Create your account / Set up your profile / Make it yours) above each title. About you collects first, middle (optional) and last name, gender chips and an optional mobile number (`contactNumber`). Your studies shows the Student ID read-only when the university email template fixes it, college and program as radio cards (programs follow the college) and year-level chips; Save and continue writes the required profile, so Student ID conflicts surface there. Profile photo shows a large circular preview with the student's name and initials fallback, Choose from gallery or Take a photo (FileProvider camera capture, no permission), a confirmation preview and Remove; the photo uploads (centre-square JPEG) when the student continues, with Retry or Continue without photo on failure, and replaced uploads are deleted best effort. Interests uses multi-select chips with a live count plus the four notification switches. Review lists every section with Edit links that return to Review (Back discards unsaved edits); Finish setup uploads any pending photo and calls complete_registration. Welcome shows the animated check, "Welcome, <first name>!" and a profile card. Back from About you offers to finish later (sign out); the step, interests, notification choices and uploaded photo survive process death. See `RegistrationStep`, `RegistrationViews` and `RegistrationFlowTest`.
+
+Organization registration retains Organization, Account, Documents and Review, its paired centered logos and inset card, and completed-step editing. Review summarizes details and document labels without exposing passwords. Android Back and the visible arrow return through its steps. Organization files use the native OpenDocument picker with persisted read access when supported; selected URIs, labels and the current picker slot survive recreation. The existing Cloudinary upload begins only on final submission, with navigation disabled while busy.
+
+This ordinary extension reuses the existing native token system; no new visual system or sidecar is introduced. Current implementation, evidence and pending hosted work are recorded in [registration onboarding](design/registration-onboarding.md) and [the implementation report](design/registration-implementation.md). Dated validation records elsewhere in this file describe their original revisions.
+
+Registration onboarding validation (2026-11-06): final app/test APK builds, 98 unit tests, 12 Edge tests and the latest isolated SQL migration/state/security chain pass. Lint reports 0 errors and 1,661 project warnings. All seven native checks pass in each of two unlocked-phone runs at the actual normal 360×800dp/font scale 1.0 configuration. The phone rejected size/font-scale/screen-timeout changes, so compact-height and 130% text checks remain unverified and no settings changed. Final captures under `build/registration-onboarding/final-phone` and `final-phone-verification` show the original campus glass, six-digit cells and keyboard behavior. Independent review returned a 4/4 ship disposition for OTP rendering, material preservation, error contrast and button semantics at this normal configuration only; hosted-flow approval is outside that scope. Hosted integration and a successful advisor scan remain outstanding. See the implementation report for exact logs and limitations.
 
 ## Insets and accessibility
 
-Shared inset handling keeps content clear of system bars and the keyboard. Login has transparent status bars and white icons over the photo; other screens use dark icons on the light surface. Floating dialogs retain native window behavior. Labels accompany credentials, password controls remain accessible, errors use a live region, onboarding progress announces the current page and illustration views are decorative. System animation settings are honored.
+Shared inset handling keeps content clear of system bars and the keyboard. Login preserves its full viewport and card/field dimensions while typing, using native focus panning only when a field would be covered; keyboard Done dismisses the IME before showing validation. Login has transparent status bars and white icons over the photo; other screens use dark icons on the light surface. Both login and signup open Google's native account chooser through Credential Manager and verify its ID token and nonce with Supabase. Floating dialogs retain native window behavior. Labels accompany credentials, password controls remain accessible, errors use a live region, onboarding progress announces the current page and illustration views are decorative. System animation settings are honored.
 
 ## Asset provenance
 
@@ -77,6 +128,16 @@ The established Poppins, violet/orange identity, lavender surfaces, blue action 
 The three dashboard shells measure their masthead and bottom navigation from content with an 80dp minimum, then constrain content between them. Navigation labels can wrap with larger text without relying on a fixed 98dp content spacer. In windows shorter than 480dp, the noninteractive student greeting yields its space to task content; normal-height windows retain it. Each destination exposes one complete accessible label, selected tab/position semantics and native interaction feedback. Organization filters scroll horizontally on compact screens, keep 48dp targets and dark readable labels on pale selected surfaces. The Smart Match card stacks supporting copy and its action below the title so larger text retains a useful measure. Profile actions also have 48dp minimum targets. Sign-in exposes its button role, visible busy label, password visibility state and keyboard Done action while keeping the existing authentication path.
 
 Current refinement verification: final debug and test APK builds passed; all 8 unit tests and all 13 native UI tests passed on API 37. Lint has zero errors and 1,450 project warnings. Exact scope, evidence and outstanding limits are recorded in `design/ui-refinement.md`; older verification paragraphs below describe earlier revisions.
+
+## Student home and navigation (November 2026)
+
+Student Home places My organizations and Applications before Campus updates. The compact Univia masthead has a chat action and a labeled profile-avatar target. A plain greeting replaces the large role/greeting card. Phone navigation is Home, Explore, Alerts and Profile; windows at least 600dp wide use a scrolling navigation rail. Operational content stays within an 840dp measure. Larger text wraps organization names instead of truncating them to tiny avatar captions.
+
+Joined organizations and pending/rejected applications are full-width, tappable rows. Status is written explicitly as Member, Under review, Not approved or Check status, and color is supplementary. Rows open the existing organization profile. Explore remains available even at the membership limit; the existing application checks enforce the limit. Empty membership lists teach the next action through Explore organizations. Errors offer Try again and retain previously loaded rows; a loading response cannot become a false empty state.
+
+`StudentDashboardFragment` keeps the existing student-scoped membership query used by discovery and includes all statuses so applications can appear on Home. No permission or schema changes are introduced. A single RecyclerView combines `StudentHomeContent`, the existing FeedAdapter and an optional feed-state footer. This removes the nested scrolling feed while retaining like/comment/share behavior. View adapters and data listeners are released when leaving Home. Tab selection survives recreation; Back returns through organization details and student tabs, while Home delegates normal exit behavior to Android.
+
+The established Poppins, lavender surfaces, soft depth, violet identity and blue primary action remain. Authentication, organization management and coordinator interfaces were preserved. Scope, renders and verification are recorded in `design/student-home.md`.
 
 ## Verification and limits
 
@@ -118,25 +179,75 @@ assignments are scoped to one organization; a person may manage several through
 the same account. Privileged controls wait for server confirmation and close when
 access is revoked. No local role preference can grant permission.
 
-Organization applications are submitted from the signed-in Student profile.
-The native form retains the five document requirements, status history, rejection
-reasons and revision. Upload work and selected files survive rotation. Approval
-creates an unassigned organization and leaves the Student profile intact. The
-coordinator assigns its manager separately. No new image assets were introduced.
+Since 2026-11-13 students request new organizations (Requests → New organization) and the
+Coordinator approves or rejects them; the Coordinator has no create action. Approval makes
+the applicant President automatically. The Coordinator workspace now follows the approved
+redesign mockup (`design/mockups/coordinator-redesign/`); see
+[Coordinator workspace](design/coordinator-workspace.md#redesign-2026-11-13).
+Presidents keep management access to assigned organizations.
 
 
 ## Email verification
 
-Public Student registration retains the exact BISU domain and Student ID match.
-The account step and final review explain that email verification is required.
-Verification is the fifth Student registration step, before the first completed sign-in.
-The screen labels this as finishing registration. A successful Firebase email send
-is converted to a non-null completion result so the callback cannot crash on
-Firebase's empty success value. Verification codes remain supported when available;
-Firebase links work with the existing deployed API.
-The verification screen uses the existing native typography, pale surface,
-outlined mail icon and Material controls. It displays the signed-in email address,
-a clear inbox instruction, send/check status, verification check, email-app entry,
-resend cooldown and sign-out. The form scrolls with larger text. Verification
-refreshes after returning from email, and resend requests survive rotation without
-duplicating sends. No new image assets were introduced.
+Password recovery is available from shared sign-in. Student registration has no
+password recovery controls; existing-account errors direct users to sign-in for recovery.
+Recovery opens a native scrolling form using
+the shared Poppins type, lavender surface and Material controls.
+The email is prefilled when known. Opening recovery never sends a request;
+the user explicitly chooses Send reset link. The form shows busy, invalid-email,
+network, rate-limit and generic completion states, with a 60-second resend limit.
+Back returns to the preceding form and retains its draft. Supabase sends a PKCE
+reset link that opens this app on the same phone. A separate temporary recovery
+session opens the native password form; saving explicitly returns to sign-in.
+Unknown email addresses receive the same completion wording as existing ones.
+
+The campus registration configuration currently enforces the BISU domain and
+Student ID/email match. Verify is step 2 of 4, between Account and Profile. One
+native numeric EditText draws six cells while retaining Android typing, selection,
+paste, deletion, keyboard Done and accessible field semantics. OTP text does not
+enter instance state or autofill storage. Supabase `/verify` uses `type=email`,
+then `/user` must confirm the matching verified identity; resend uses
+`type=signup` without creating another account. A verified session proceeds to
+the required profile or its server-authorized destination.
+
+The verification screen retains the original campus scene, full-height
+`CampusGlassCard`, Poppins, lavender material and blue gradient action. It shows
+a masked email address, inbox instruction, six-cell entry, status, Verify Email,
+email-app entry, resend countdown and Change Email / Back. That explicit exit
+abandons the pending verification and returns to sign-in. The form scrolls with
+larger text and compacts its heading/progress row for the keyboard. Returning from
+email refreshes verification; persisted resend deadlines survive process restarts
+and avoid duplicate initial signup sends. Invalid, expired and rate-limited codes
+have distinct recovery instructions. No new raster identity assets were introduced.
+
+
+Historical validation records for the earlier student signup revisions follow.
+
+Student signup space refinement: the student form now fills the available screen, and Account and Password each have two text fields. Interests are configured later through Profile > Edit Profile. Native signup flow checks (validation, review privacy, completed-step editing and recreation) passed on the connected realme RMX2180 at 360dp with normal text. Actual keyboard captures show both Account and Password fields plus Continue above the keyboard without manual scrolling. All 37 unit tests passed, and the isolated lint rerun completed with zero errors after an initial internal lint-tool crash. The phone blocks adb font-scale changes, so 130% text was not verified in this revision; no emulator executable was available at the configured SDK path. Captures and logs are under `build/signup-fullscreen/` and `build/signup-fullscreen-*.log`.
+
+Final shared-workspace validation: the app and test APKs assemble successfully. The final unit run includes concurrently added password-recovery/authentication tests: 47 of 52 pass; five RegistrationAuthenticationTest cases fail because TaskExecutors initializes the unmocked Android main looper. These separate authentication changes and tests were preserved. Signup keyboard evidence and the successful lint result remain as recorded above.
+
+The isolated student signup check passed again against the latest installed APK (validation, password step, review, recreation and Back). The first combined rerun was interrupted while concurrent device tests were also active; no new app exception appeared in the device crash log.
+
+Supabase Auth migration validation (2026-11-03): the current source builds the app
+and instrumentation APKs, all 71 JVM tests pass, all 17 API/import tests pass, Deno
+type checks pass, and Android lint completes with no errors. The older test counts
+above describe previous revisions. This authentication migration is prepared
+locally; the live API and existing account links still need deployment through a
+working authenticated project connection. The new APK has not been installed on
+the Realme, which is currently disconnected. Email delivery and the complete
+signup/recovery flow still require the live sender and a controlled BISU inbox.
+
+Home now includes a compact Campus Feed preview directly after Campus Updates, with up to three real posts, post actions, Read more, See All and an Explore Campus Feed action. See [Home Campus Feed](design/home-campus-feed.md).
+
+## Officer workspace extension
+
+The approved `branding/officer-workspace-reference.png` extends the existing native
+lavender glass, Poppins, campus photography, white-rimmed panels and violet/blue
+actions. Its five labeled destinations are Home, Tasks, Documents, Messages and
+Profile. Phones use the glass dock; widths of at least 600dp reserve a scrollable
+glass rail beside bounded content. Large-text badges retain whole words; custom
+actions retain 48dp targets, native semantics, ripple and visible focus. Document
+preview and the drawn-signature editor remain separate. This ordinary
+extension preserves the existing visual system and token resources. See
+[Officer workspace](design/officer-workspace.md) for its scoped contract and evidence.

@@ -1,0 +1,37 @@
+<resources>
+    <string name="student_home_brand">Univia</string>
+    <string name="profile_section_activity">Activity</string>
+    <string name="profile_section_account">Account &amp; app</string>
+    <string name="profile_campus_feed_body">Campus and organization posts</string>
+    <string name="student_home_greeting">Hi, %1$s.</string>
+    <string name="student_home_intro">Your campus, at a glance.</string>
+    <string name="student_home_organizations">My organizations</string>
+    <string name="student_home_explore">Explore</string>
+    <string name="student_home_alerts">Alerts</string>
+    <string name="student_home_explore_action">Explore organizations</string>
+    <string name="student_home_applications">Requests</string>
+    <string name="student_home_updates">Campus updates</string>
+    <string name="student_home_empty_title">Find your community</string>
+    <string name="student_home_empty_body">Join a campus organization.</string>
+    <string name="student_home_no_applications">No applications yet.</string>
+    <string name="student_home_loading">Loading your organizations…</string>
+    <string name="student_home_load_error">Your organizations couldn’t be loaded. Check your connection and try again.</string>
+    <string name="student_home_retry">Try again</string>
+    <string name="student_home_member">Member</string>
+    <string name="student_home_pending">Under review</string>
+    <string name="student_home_rejected">Not approved</string>
+    <string name="student_home_unknown_status">Check status</string>
+    <string name="student_home_pending_help">Your application is waiting for the organization’s review.</string>
+    <string name="student_home_rejected_help">Open the organization to check your options.</string>
+    <string name="student_home_open_organization">Open %1$s · %2$s</string>
+    <string name="student_home_loading_updates">Loading campus updates…</string>
+    <string name="student_home_empty_updates">No updates yet.</string>
+    <string name="student_home_empty_updates_body">New campus and organization posts will appear here.</string>
+    <string name="student_home_updates_error">Campus updates couldn’t be loaded</string>
+    <string name="student_home_updates_error_body">Check your connection, then try again.</string>
+    <string name="student_home_profile">Open your profile</string>
+    <string name="student_home_chat">Open organization chat</string>
+    <string name="student_home_notifications">Open notifications</string>
+    <string name="student_home_messages">Messages</string>
+    <string name="home_coming_up">Coming up</string>
+</resources>

@@ -44,20 +44,22 @@ class RenewalReviewActivity : AppCompatActivity() {
     private var renewingAcademicYear: String = ""
     private var organizationName: String = ""
     private var organizationCode: String = ""
+    private val previewIds = mutableMapOf<String,String>()
 
     // ============================================================
     // ON CREATE
     // ============================================================
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(saved: Bundle?) {
 
+        val savedInstanceState = SessionRestore.state(this, saved) // Review remarks survive a restart.
         super.onCreate(savedInstanceState)
 
-        setContentView(
-            R.layout.activity_renewal_review
-        )
+        setContentView(CoordinatorReviewUi.build(this))
+        AccountAccessGuard.attach(this) { it.coordinator }
 
         initializeViews()
+        savedInstanceState?.getString("reviewDraft")?.let {etRejectionReason.setText(it)}
 
         getRenewalId()
 
@@ -84,6 +86,15 @@ class RenewalReviewActivity : AppCompatActivity() {
     // ============================================================
     // INITIALIZE VIEWS
     // ============================================================
+
+    override fun onSaveInstanceState(outState:Bundle){outState.putString("reviewDraft",etRejectionReason.text.toString());super.onSaveInstanceState(outState)}
+
+    override fun onResume() {
+        super.onResume()
+        if(organizationId.isNotBlank()&&renewingAcademicYear.isNotBlank())loadRenewalRequirements(organizationId,renewingAcademicYear)
+    }
+
+    private var submittedSchema:FormSchema?=null
 
     private fun initializeViews() {
 
@@ -174,12 +185,28 @@ class RenewalReviewActivity : AppCompatActivity() {
 
         btnApprove.setOnClickListener {
 
-            approveRenewal()
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Approve this renewal?")
+                .setMessage("The renewal decision and document archive will be saved. Confirm that the submitted documents and requested signatures are complete.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Approve"){_,_->approveRenewal()}.show()
         }
 
+        // The reason sheet is the confirmation: its required field feeds the existing revision update.
+        findViewById<View>(R.id.uiRenewalRevision).setOnClickListener {button->
+            CoordinatorKit.reasonSheet(this,"Request a revision?","The President receives your requested changes and can resubmit the packet.",
+                "Requested changes","List what needs to change","Shared with the organization.","Send revision request",false,etRejectionReason.text.toString()) {reason->
+                etRejectionReason.setText(reason)
+                button.isEnabled=false
+                db.collection("organizationRenewals").document(renewalId).update(mapOf("status" to "revision","rejectionReason" to reason,"reviewedBy" to getCurrentUserId(),"reviewedAt" to FieldValue.serverTimestamp()))
+                    .addOnSuccessListener {loadRenewalDetails();Toast.makeText(this,"Revision requested.",Toast.LENGTH_SHORT).show()}
+                    .addOnFailureListener {error->button.isEnabled=true;Toast.makeText(this,error.message?:"Could not save the request. Your reason is kept; try again.",Toast.LENGTH_LONG).show()}
+            }
+        }
         btnReject.setOnClickListener {
-
-            rejectRenewal()
+            CoordinatorKit.reasonSheet(this,"Reject this renewal?","${organizationName.ifBlank {"The organization"}} is notified with your reason and stays For renewal.",
+                "Reason for rejection","Explain why this renewal is rejected","Shared with the organization.","Reject renewal",true,etRejectionReason.text.toString()) {reason->
+                etRejectionReason.setText(reason)
+                rejectRenewal()
+            }
         }
     }
 
@@ -213,6 +240,9 @@ class RenewalReviewActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
+                val submittedForm=document.get("form") as? Map<*,*>
+                submittedSchema=(submittedForm?.get("schema") as? Map<*,*>)?.let {FormSchema.fromJson(org.json.JSONObject(it))}
+                findViewById<View>(R.id.uiRenewalRevision).apply {visibility=if(submittedSchema?.settings?.allowRevisions!=false)View.VISIBLE else View.GONE;isEnabled=document.getString("status")=="pending"}
                 organizationId =
                     document.getString(
                         "organizationId"
@@ -436,6 +466,7 @@ class RenewalReviewActivity : AppCompatActivity() {
             .addOnSuccessListener { documents ->
 
                 layoutRenewalRequirements.removeAllViews()
+                previewIds.clear()
 
                 val matchingDocuments =
                     documents.documents.filter { document ->
@@ -445,17 +476,19 @@ class RenewalReviewActivity : AppCompatActivity() {
                                 "academicYear"
                             ) ?: ""
 
-                        savedAcademicYear.trim()
+                        document.getBoolean("archived")!=true && savedAcademicYear.trim()
                             .equals(
                                 academicYear.trim(),
                                 ignoreCase = true
                             )
                     }
 
+                CoordinatorReviewUi.signatures(this, matchingDocuments.map { CoordinatorEntry(it.id,it.data.orEmpty()) })
                 if (
                     matchingDocuments.isEmpty()
                 ) {
 
+                    CoordinatorReviewUi.progress(this, 0,submittedSchema?.documents?.size?:6)
                     showNoRequirements(
                         "No renewal files uploaded yet."
                     )
@@ -463,6 +496,11 @@ class RenewalReviewActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
+                val uploaded = CoordinatorModel.submittedCount(matchingDocuments.map { file ->
+                    CoordinatorEntry(file.id, file.data.orEmpty() + ("requirementNumber" to file.getLong("requirementNumber")))
+                })
+                CoordinatorReviewUi.progress(this, if(submittedSchema==null)uploaded else matchingDocuments.size,submittedSchema?.documents?.size?:6)
+                matchingDocuments.forEach { file -> file.getString("fileUrl")?.let { previewIds[it] = file.id } }
                 val sortedDocuments =
                     matchingDocuments.sortedBy {
 
@@ -509,6 +547,7 @@ class RenewalReviewActivity : AppCompatActivity() {
             }
             .addOnFailureListener { error ->
 
+                findViewById<TextView>(R.id.coRenewalProgressText).text = "Submission progress unavailable"
                 showNoRequirements(
                     "Failed to load renewal files."
                 )
@@ -525,311 +564,9 @@ class RenewalReviewActivity : AppCompatActivity() {
     // ADD REQUIREMENT CARD
     // ============================================================
 
-    private fun addRequirementCard(
-        requirementNumber: Int,
-        requirementName: String,
-        fileUrl: String
-    ) {
-
-        val adminBlue =
-            getColor(R.color.admin_end)
-
-        val darkBlue =
-            Color.parseColor("#3B176A")
-
-        val softBlue =
-            Color.parseColor("#F1ECF8")
-
-        val grayText =
-            Color.parseColor("#6B5C7B")
-
-        val strokeBlue =
-            Color.parseColor("#E1E8F2")
-
-
-        // ========================================================
-        // CARD
-        // ========================================================
-
-        val card =
-            CardView(this)
-
-        val cardParams =
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-        cardParams.setMargins(
-            0,
-            dp(6),
-            0,
-            dp(6)
-        )
-
-        card.layoutParams =
-            cardParams
-
-        card.radius =
-            dp(18).toFloat()
-
-        card.cardElevation =
-            dp(2).toFloat()
-
-        card.setCardBackgroundColor(
-            Color.WHITE
-        )
-
-
-        // ========================================================
-        // MAIN CONTAINER
-        // ========================================================
-
-        val container =
-            LinearLayout(this)
-
-        container.orientation =
-            LinearLayout.HORIZONTAL
-
-        container.gravity =
-            Gravity.CENTER_VERTICAL
-
-        container.setPadding(
-            dp(14),
-            dp(13),
-            dp(12),
-            dp(13)
-        )
-
-
-        // ========================================================
-        // NUMBER BADGE
-        // ========================================================
-
-        val numberView =
-            TextView(this)
-
-        numberView.text =
-            requirementNumber.toString()
-
-        numberView.textSize =
-            14f
-
-        numberView.setTextColor(
-            Color.WHITE
-        )
-
-        numberView.gravity =
-            Gravity.CENTER
-
-        val numberSize =
-            dp(38)
-
-        val numberParams =
-            LinearLayout.LayoutParams(
-                numberSize,
-                numberSize
-            )
-
-        numberParams.setMargins(
-            0,
-            0,
-            dp(12),
-            0
-        )
-
-        numberView.layoutParams =
-            numberParams
-
-        // ADMIN COLOR
-        numberView.background =
-            createRoundedBackground(
-                adminBlue,
-                dp(12).toFloat()
-            )
-
-        container.addView(
-            numberView
-        )
-
-
-        // ========================================================
-        // REQUIREMENT TEXT
-        // ========================================================
-
-        val textContainer =
-            LinearLayout(this)
-
-        textContainer.orientation =
-            LinearLayout.VERTICAL
-
-        val textParams =
-            LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-
-        textContainer.layoutParams =
-            textParams
-
-
-        val title =
-            TextView(this)
-
-        title.text =
-            requirementName
-
-        title.textSize =
-            13.5f
-
-        title.setTextColor(
-            darkBlue
-        )
-
-        title.setTypeface(
-            null,
-            android.graphics.Typeface.BOLD
-        )
-
-        textContainer.addView(
-            title
-        )
-
-
-        val uploadedText =
-            TextView(this)
-
-        uploadedText.text =
-            if (
-                fileUrl.isNotBlank()
-            ) {
-                "File uploaded"
-            } else {
-                "File unavailable"
-            }
-
-        uploadedText.textSize =
-            11.5f
-
-        uploadedText.setTextColor(
-            grayText
-        )
-
-        val uploadedParams =
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-
-        uploadedParams.topMargin =
-            dp(3)
-
-        uploadedText.layoutParams =
-            uploadedParams
-
-        textContainer.addView(
-            uploadedText
-        )
-
-        container.addView(
-            textContainer
-        )
-
-
-        // ========================================================
-        // VIEW BUTTON
-        // ========================================================
-
-        val viewButton =
-            Button(this)
-
-        viewButton.text =
-            "VIEW"
-
-        viewButton.textSize =
-            10.5f
-
-        viewButton.setTextColor(
-            Color.WHITE
-        )
-
-        viewButton.isAllCaps =
-            false
-
-        viewButton.setPadding(
-            dp(8),
-            0,
-            dp(8),
-            0
-        )
-
-        // ADMIN COLOR
-        viewButton.background =
-            createRoundedBackground(
-                adminBlue,
-                dp(12).toFloat()
-            )
-
-        val buttonParams =
-            LinearLayout.LayoutParams(
-                dp(72),
-                dp(40)
-            )
-
-        buttonParams.setMargins(
-            dp(8),
-            0,
-            0,
-            0
-        )
-
-        viewButton.layoutParams =
-            buttonParams
-
-        viewButton.isEnabled =
-            fileUrl.isNotBlank()
-
-        viewButton.alpha =
-            if (
-                fileUrl.isNotBlank()
-            ) {
-                1f
-            } else {
-                0.45f
-            }
-
-        viewButton.setOnClickListener {
-
-            if (
-                fileUrl.isBlank()
-            ) {
-
-                Toast.makeText(
-                    this,
-                    "File URL is unavailable.",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                return@setOnClickListener
-            }
-
-            openFile(
-                fileUrl
-            )
-        }
-
-        container.addView(
-            viewButton
-        )
-
-        card.addView(
-            container
-        )
-
-        layoutRenewalRequirements.addView(
-            card
-        )
+    private fun addRequirementCard(requirementNumber: Int, requirementName: String, fileUrl: String) {
+        val title = requirementName.ifBlank { "Requirement $requirementNumber" }
+        CoordinatorReviewUi.requirement(layoutRenewalRequirements, title, fileUrl.isNotBlank(), if(fileUrl.isBlank()) null else { { openFile(fileUrl) } })
     }
 
     // ============================================================
@@ -878,9 +615,11 @@ class RenewalReviewActivity : AppCompatActivity() {
     // OPEN FILE
     // ============================================================
 
-    private fun openFile(
-        fileUrl: String
-    ) {
+    private fun openFile(fileUrl: String) {
+        previewIds[fileUrl]?.let { id ->
+            startActivity(CoordinatorDocumentActivity.intent(this, "renewalRequirements", id))
+            return
+        }
 
         try {
 
@@ -1129,7 +868,7 @@ class RenewalReviewActivity : AppCompatActivity() {
                                 "academicYear"
                             ) ?: ""
 
-                        academicYear.trim()
+                        document.getBoolean("archived")!=true && academicYear.trim()
                             .equals(
                                 renewingAcademicYear.trim(),
                                 ignoreCase = true
@@ -1137,7 +876,7 @@ class RenewalReviewActivity : AppCompatActivity() {
                     }
 
                 if (
-                    requirements.isEmpty()
+                    requirements.isEmpty() && (submittedSchema==null||submittedSchema!!.documents.any {it.required})
                 ) {
 
                     Toast.makeText(
@@ -1599,38 +1338,8 @@ class RenewalReviewActivity : AppCompatActivity() {
     private fun updateStatusAppearance(
         status: String
     ) {
-
-        when (
-            status.lowercase()
-        ) {
-
-            "approved" -> {
-
-                tvStatus.setTextColor(
-                    Color.parseColor(
-                        "#276653"
-                    )
-                )
-            }
-
-            "rejected" -> {
-
-                tvStatus.setTextColor(
-                    Color.parseColor(
-                        "#AC3C4E"
-                    )
-                )
-            }
-
-            else -> {
-
-                tvStatus.setTextColor(
-                    getColor(
-                        R.color.admin_end
-                    )
-                )
-            }
-        }
+        // Redesign: a labelled status pill; decided renewals no longer show the decision bar.
+        CoordinatorReviewUi.status(this, status)
     }
 
     // ============================================================
@@ -1653,7 +1362,7 @@ class RenewalReviewActivity : AppCompatActivity() {
     private fun getCurrentUserId(): String {
 
         val currentUser =
-            com.google.firebase.auth.FirebaseAuth
+            com.example.kayara.auth.SupabaseAuth
                 .getInstance()
                 .currentUser
 

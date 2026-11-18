@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Univia · Profile photo setup</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="preview.js" defer></script>
+  <script src="preview.test.js" defer></script>
+</head>
+<body>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m12 5 7 7-7 7M19 12H5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M8 6 9.5 3h5L16 6h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.1"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <a class="brand" href="index.html" aria-label="Univia design preview home"><img src="../../../app/src/main/res/drawable-nodpi/univia_launch_mark.png" alt=""><span>Univia<span class="brand-period">.</span></span></a>
+    <span class="review-label">REGISTRATION / DESIGN PREVIEW</span>
+  </header>
+  <main class="board">
+    <aside class="direction">
+      <p class="eyebrow"><span></span> A SMALL, PERSONAL WELCOME</p>
+      <h1>A little <br>more <em>you.</em></h1>
+      <p class="intro">One optional photo. A familiar face in your campus community.</p>
+      <ol class="flow" aria-label="Existing registration flow">
+        <li><span class="flow-dot">✓</span><div>Account &amp; verification<small>Your university email comes first.</small></div></li>
+        <li class="current"><span class="flow-dot">3</span><div>Profile setup<small>Add a photo above your student details.</small></div></li>
+        <li><span class="flow-dot">4</span><div>Personalize<small>Interests, notifications, then completion.</small></div></li>
+      </ol>
+      <p class="design-note">Same campus glass. Same Poppins.<br>A photo picker that feels like Univia.</p>
+    </aside>
+
+    <section class="preview-column" aria-label="Interactive mobile mockup">
+      <div class="phone" id="phone">
+        <div class="status-bar" aria-hidden="true"><span>9:41</span><span class="status-icons">▴▴▴ &nbsp; ▰</span></div>
+        <section class="glass">
+          <header class="app-header"><button class="icon-button" id="back" aria-label="Back"><svg><use href="#i-back"/></svg></button><span>Create a student account</span><img src="../../../app/src/main/res/drawable-nodpi/univia_launch_mark.png" alt="Univia"></header>
+          <div class="progress" aria-label="Step 3 of 4: Profile">
+            <div class="step complete"><span><svg><use href="#i-check"/></svg></span>Account</div><i></i>
+            <div class="step complete"><span><svg><use href="#i-check"/></svg></span>Verify</div><i></i>
+            <div class="step active" aria-current="step"><span>3</span>Profile</div><i class="pending"></i>
+            <div class="step"><span>4</span>Personalize</div>
+          </div>
+          <div class="screen-heading"><p>STEP 3 OF 4</p><h2>Set up your profile</h2><span>Your campus community starts with you.</span></div>
+          <div class="screen-scroll" id="screen-scroll">
+            <section class="photo-section" aria-labelledby="photo-label">
+              <button class="avatar-button" id="avatar-button" aria-label="Add profile photo" aria-describedby="visibility-note">
+                <span class="avatar"><svg class="person"><use href="#i-person"/></svg><img id="photo" alt="Selected profile photo" hidden></span>
+                <span class="camera-badge"><svg><use href="#i-camera"/></svg></span>
+              </button>
+              <div class="photo-title"><h3 id="photo-label">Profile photo</h3><span class="optional">Optional</span></div>
+              <p id="photo-help">Let your campus get to know you.</p>
+              <div class="photo-actions"><button class="soft-button" id="choose"><svg><use href="#i-image"/></svg><span id="choose-label">Add photo</span></button><button class="text-button" id="remove" hidden>Remove</button></div>
+              <p class="visibility-note" id="visibility-note">Visible to your campus community.<br>You can change it later in Profile.</p>
+              <p class="inline-error" id="photo-error" role="alert" hidden></p>
+              <span class="sr-only" id="photo-status" role="status"></span>
+            </section>
+            <form id="student-form">
+              <div class="details-heading"><h3>Student details</h3><span>Required fields *</span></div>
+              <label>First name *<input name="firstName" autocomplete="given-name" placeholder="Your first name" required maxlength="160"></label>
+              <label>Middle name <span>(optional)</span><input name="middleName" autocomplete="additional-name" placeholder="Your middle name" maxlength="160"></label>
+              <label>Last name *<input name="lastName" autocomplete="family-name" placeholder="Your last name" required maxlength="160"></label>
+              <label>Student ID number *<input name="studentId" inputmode="numeric" pattern="[0-9]+" placeholder="Your university Student ID" required maxlength="160"></label>
+              <label>Gender *<select name="gender" required><option value="">Choose an option</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
+              <label>College / Department *<input name="college" placeholder="Your college or department" required maxlength="160"></label>
+              <label>Program / Course *<input name="course" placeholder="Your program or course" required maxlength="160"></label>
+              <label>Year level *<select name="yearLevel" required><option value="">Choose your year level</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></label>
+            </form>
+          </div>
+          <footer class="app-footer"><p>No photo? You can still continue.</p><button type="submit" form="student-form" class="primary" id="continue"><span>Continue</span><svg><use href="#i-arrow"/></svg></button></footer>
+        </section>
+        <div class="home-indicator" aria-hidden="true"></div>
+      </div>
+      <p class="preview-caption">Interactive mockup · photos stay in this browser</p>
+    </section>
+
+    <aside class="review">
+      <p class="eyebrow">EXPLORE THE DESIGN</p>
+      <div class="state-controls" aria-label="Preview states">
+        <button data-state="empty" aria-pressed="true"><span>01</span><div>Start with the default<small>Photo stays optional</small></div><svg><use href="#i-arrow"/></svg></button>
+        <button data-state="selected" aria-pressed="false"><span>02</span><div>A photo, selected<small>Try a sample campus image</small></div><svg><use href="#i-arrow"/></svg></button>
+        <button data-state="error" aria-pressed="false"><span>03</span><div>A way to recover<small>Preview an upload failure</small></div><svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="decision"><svg><use href="#i-camera"/></svg><h3>Photo first. Details next.</h3><p>Choose a photo, check its circular preview, then use it. Changing or removing it keeps the student details intact.</p></div>
+      <div class="review-disclosure"><svg><use href="#i-info"/></svg><p>This is a design preview. No sign-up, upload, or account changes are made.</p></div>
+      <p id="review-feedback" role="status"></p>
+    </aside>
+  </main>
+
+  <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <dialog id="photo-dialog" aria-labelledby="dialog-title">
+    <div class="sheet-handle" aria-hidden="true"></div><button id="close-dialog" class="icon-button close" aria-label="Cancel photo preview"><svg><use href="#i-close"/></svg></button>
+    <p class="eyebrow">YOUR PROFILE PHOTO</p><h2 id="dialog-title">Looking like you.</h2><p class="dialog-copy">This is how your photo will appear.</p>
+    <div class="preview-photo"><img id="candidate" alt="Circular preview of your chosen photo"></div>
+    <p class="dialog-visibility">Visible to your campus community.</p>
+    <p class="inline-error" id="dialog-error" role="alert" hidden></p>
+    <button class="primary" id="use-photo"><svg><use href="#i-check"/></svg>Use this photo</button>
+    <button class="text-button" id="choose-another">Choose another</button>
+  </dialog>
+  <dialog id="error-dialog" aria-labelledby="error-title">
+    <div class="sheet-handle" aria-hidden="true"></div><p class="eyebrow">PHOTO UPLOAD</p><h2 id="error-title">Your photo couldn’t upload.</h2><p class="dialog-copy">Your student details are safe. Try again, or use the default avatar for now.</p>
+    <div class="error-illustration"><svg><use href="#i-image"/></svg><span>!</span></div>
+    <button class="primary" id="retry">Retry upload</button><button class="text-button" id="without-photo">Continue without photo</button><button class="text-button" id="dismiss-error">Back to profile</button>
+  </dialog>
+</body>
+</html>

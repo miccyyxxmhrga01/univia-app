@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="20dp">
+    <com.example.kayara.UniviaLoadingIndicator android:id="@+id/studentHomeFeedProgress"
+        android:layout_width="32dp" android:layout_height="32dp" android:layout_marginBottom="8dp" android:visibility="gone" />
+    <TextView android:id="@+id/studentHomeFeedStateTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.StudentPremium.Action" android:textColor="@color/student_ink" android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/studentHomeFeedStateBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textAppearance="@style/TextAppearance.StudentPremium.Body" android:textColor="@color/student_secondary" />
+    <TextView android:id="@+id/studentHomeFeedRetry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:padding="12dp" android:gravity="center" android:text="@string/student_home_retry" android:textAppearance="@style/TextAppearance.StudentPremium.Action"
+        android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" />
+</LinearLayout>

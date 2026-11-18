@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy added by the 2026-11-09 UI/UX remediation. Keep wording plain and action-specific. -->
+<resources>
+    <!-- View tag keys -->
+    <item name="navLabelFitted" type="id" />
+
+    <!-- Labelled icon actions -->
+    <string name="ui_remove_file">Remove file</string>
+    <string name="ui_remove_named_file">Remove %1$s</string>
+    <string name="ui_remove_requirement">Remove requirement</string>
+    <string name="ui_remove_named_requirement">Remove requirement: %1$s</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_close">Close</string>
+    <string name="ui_clear_search">Clear search</string>
+
+    <!-- Navigation: one noun per destination; dock label = page title = accessible name -->
+    <string name="nav_requests">Requests</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_documents_full">Documents</string>
+    <string name="nav_officers">Officers</string>
+    <string name="student_requests_intro">Your membership applications and new-organization requests.</string>
+    <string name="student_requests_list">Your requests</string>
+    <string name="president_requests_intro">Review membership applications from students.</string>
+    <string name="home_quick_tools">Tools</string>
+    <string name="home_see_all_organizations">See all my organizations</string>
+
+    <!-- Unsaved changes -->
+    <string name="ui_unsaved_title">Discard your changes?</string>
+    <string name="ui_unsaved_message">You have edits that haven\'t been saved. If you leave now, they will be lost.</string>
+    <string name="ui_unsaved_keep">Keep editing</string>
+    <string name="ui_unsaved_discard">Discard</string>
+    <string name="ui_verify_leave_title">Stop verifying this email?</string>
+    <string name="ui_verify_leave_message">You\'ll return to sign-in. You can sign in again later to finish verifying %1$s.</string>
+    <string name="ui_verify_leave_confirm">Return to sign-in</string>
+
+    <!-- Membership eligibility and join dialog -->
+    <string name="join_limit_title">Organization limit reached</string>
+    <string name="join_limit_message">You can be a member of, or have requests under review with, up to %1$d organizations. Withdraw or wait for a decision on an existing request before applying to another.</string>
+    <string name="join_limit_inline">You already have %1$d active organizations or requests (the limit is %2$d). Your message and files are still here.</string>
+    <string name="join_checking">Checking whether you can apply…</string>
+    <string name="join_check_failed">We couldn\'t check your current memberships. Check your connection and try again.</string>
+    <string name="join_details_failed">Recruitment details couldn\'t load, so required documents can\'t be shown. Try again before applying.</string>
+    <string name="join_try_again">Try again</string>
+    <string name="join_missing_document">Upload the required documents: %1$s</string>
+    <string name="join_required_missing_slot">Required — choose a file</string>
+    <string name="join_upload_failed">A file couldn\'t be uploaded (%1$s). Check your connection and send again — your message and files are still selected.</string>
+    <string name="join_discard_title">Discard this application?</string>
+    <string name="join_discard_message">Your message and selected files will be removed.</string>
+    <string name="join_already_member">You\'re already a member of %1$s.</string>
+    <string name="join_already_pending">Your request to %1$s is still under review.</string>
+    <string name="join_sent">Request sent to %1$s. You\'ll be notified when it\'s reviewed.</string>
+    <string name="join_view_requests">View my requests</string>
+    <string name="join_send_failed">Your request wasn\'t sent. Check your connection and try again — your message and files are still here.</string>
+
+    <!-- Decision confirmations -->
+    <string name="decision_approve_title">Approve %1$s\'s application?</string>
+    <string name="decision_reject_title">Reject %1$s\'s application?</string>
+    <string name="decision_revision_title">Ask %1$s to revise the application?</string>
+    <string name="decision_message_title">Send these remarks to %1$s?</string>
+    <string name="decision_approve_action">Approve</string>
+    <string name="decision_reject_action">Reject</string>
+    <string name="decision_revision_action">Request revision</string>
+    <string name="decision_message_action">Send remarks</string>
+    <string name="decision_notify_message">The student will see this decision and an in-app notification.</string>
+    <string name="decision_remarks_preview">Remarks: \"%1$s\"</string>
+    <string name="decision_applicant_fallback">this student</string>
+
+    <!-- Notifications -->
+    <string name="ui_notification_unread">Unread</string>
+    <string name="ui_notification_read">Read</string>
+    <string name="ui_new_badge">New</string>
+
+    <!-- Create event: inline field errors -->
+    <string name="event_error_title">Enter an event title.</string>
+    <string name="event_error_date">Select a date.</string>
+    <string name="event_error_time">Select a time.</string>
+    <string name="event_error_venue">Enter the venue.</string>
+    <string name="event_error_save">The event wasn\'t created. Check your connection and try again.</string>
+</resources>

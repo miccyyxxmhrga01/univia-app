@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.example.kayara.StudentHomeGlassCard xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="96dp" android:padding="8dp" android:orientation="horizontal" android:gravity="center_vertical" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+    <com.google.android.material.imageview.ShapeableImageView android:id="@+id/homeUpdatePhoto" android:layout_width="104dp" android:layout_height="80dp" android:layout_marginEnd="10dp" android:scaleType="centerCrop" android:contentDescription="@null" app:shapeAppearanceOverlay="@style/ShapeAppearance.Home.Update" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:importantForAccessibility="noHideDescendants">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/home_announcement_badge" android:textAppearance="@style/TextAppearance.Home.Meta" android:textColor="#A84013" android:background="#FFF0D8" android:paddingStart="6dp" android:paddingEnd="6dp" />
+        <TextView android:id="@+id/homeUpdateTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textAppearance="@style/TextAppearance.Home.Section" android:textSize="14sp" android:maxLines="3" android:ellipsize="end" android:fontFamily="@font/poppins_bold" android:textStyle="bold" />
+        <TextView android:id="@+id/homeUpdateDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textAppearance="@style/TextAppearance.Home.Meta" />
+    </LinearLayout>
+    <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_marginStart="4dp" android:src="@drawable/ic_arrow_right" app:tint="@color/home_violet" android:contentDescription="@null" />
+</com.example.kayara.StudentHomeGlassCard>

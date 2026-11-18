@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared Profile and Settings rows (AccountScreens.kt), the same in every role. -->
+<resources>
+    <item name="accountEditProfile" type="id" />
+    <item name="accountSettings" type="id" />
+    <item name="accountHelp" type="id" />
+    <item name="accountSignOut" type="id" />
+    <item name="accountNotifications" type="id" />
+    <item name="accountPassword" type="id" />
+    <item name="accountAppPermissions" type="id" />
+    <item name="accountStudentId" type="id" />
+    <item name="accountSaved" type="id" />
+    <item name="accountSwitchWorkspace" type="id" />
+    <item name="accountOrganizations" type="id" />
+    <item name="studentProfilePage" type="id" />
+    <item name="memberProfilePage" type="id" />
+    <item name="profileShowStudentId" type="id" />
+    <item name="profileOpenQr" type="id" />
+    <item name="accountChangePhoto" type="id" />
+    <item name="accountChangeCover" type="id" />
+    <!-- Organization profile (OrganizationProfileUi), its editor (EditOrgProfileActivity) and the Coordinator's public profile. -->
+    <item name="organizationProfilePage" type="id" />
+    <item name="organizationProfileHost" type="id" />
+    <item name="organizationProfilePosts" type="id" />
+    <item name="coordinatorProfilePage" type="id" />
+    <item name="orgEditorPage" type="id" />
+</resources>

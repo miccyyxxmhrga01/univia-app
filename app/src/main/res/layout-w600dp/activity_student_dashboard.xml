@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/rootDashboard" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/student_canvas">
+    <LinearLayout android:id="@+id/headerLayout" android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="horizontal" android:minHeight="64dp" android:paddingStart="20dp" android:paddingEnd="16dp" android:gravity="center_vertical" app:layout_constraintWidth_max="840dp" app:layout_constraintTop_toTopOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@id/customBottomNav">
+        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/univia_logo" android:contentDescription="@string/univia_logo_description" />
+        <LinearLayout android:id="@+id/studentHeaderTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
+            <TextView android:id="@+id/studentHeaderBrand" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/student_home_brand" android:textAppearance="@style/TextAppearance.Univia.Title" android:textSize="20sp" android:includeFontPadding="false" android:fontFamily="@font/poppins_bold" android:textColor="@color/home_ink" android:accessibilityHeading="true" />
+            <TextView android:id="@+id/studentHeaderRole" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/student_premium_student" android:textSize="12sp" android:fontFamily="@font/poppins_semibold" android:textColor="@color/home_secondary" />
+        </LinearLayout>
+        <FrameLayout android:id="@+id/studentSearchButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="8dp" android:visibility="gone" android:contentDescription="@string/explore_search" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/studentSearchIcon" android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/ic_search" app:tint="@color/home_ink" android:contentDescription="@null" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/studentNotificationsButton" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/student_home_notifications" android:clickable="true" android:focusable="true">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:id="@+id/studentNotificationIcon" android:src="@drawable/ic_bell" app:tint="@color/student_ink" android:contentDescription="@null" />
+            <TextView android:id="@+id/studentNotificationsBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="18dp" android:minHeight="18dp" android:layout_gravity="top|end" android:layout_marginTop="3dp" android:layout_marginEnd="2dp" android:paddingHorizontal="4dp" android:gravity="center" android:textColor="@android:color/white" android:textSize="11sp" android:fontFamily="@font/poppins_bold" android:importantForAccessibility="no" android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+    <FrameLayout android:id="@+id/mainContentSurface" android:layout_width="0dp" android:layout_height="0dp" app:layout_constraintTop_toBottomOf="@id/headerLayout" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintWidth_max="840dp" app:layout_constraintStart_toEndOf="@id/customBottomNav" android:layout_marginHorizontal="14dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+            <FrameLayout android:id="@+id/fragmentContainer" android:layout_width="match_parent" android:layout_height="match_parent" />
+        </LinearLayout>
+    </FrameLayout>
+    <include android:id="@+id/customBottomNav" layout="@layout/view_student_rail" android:layout_width="104dp" android:layout_height="0dp" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" android:layout_marginStart="14dp" android:layout_marginTop="14dp" android:layout_marginBottom="14dp" app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

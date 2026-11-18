@@ -1,0 +1,646 @@
+Source,Screen / file,Element id,Type,Label / text / hint,Declared size,inputType,Static flags,Result,Evidence
+XML,layout-w600dp/activity_reset_password.xml,resetPassword,EditText,Enter a new password,None x None,textPassword,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_reset_password.xml,resetConfirmation,EditText,Re-enter your password,None x None,textPassword,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_reset_password.xml,resetShowPasswords,CheckBox,Show passwords,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_reset_password.xml,resetRetry,MaterialButton,Try again,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_reset_password.xml,resetSave,MaterialButton,Save new password,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_reset_password.xml,resetBack,MaterialButton,Back to sign in,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_student_dashboard.xml,studentSearchButton,FrameLayout,Search campus feed,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_student_dashboard.xml,studentSearchIcon,ImageView,@null,24dp x 24dp,,"target w=24dp<48dp; target h=24dp<48dp; action-like id, no direct listener found (may be bound via adapter/parent)",NEEDS IMPROVEMENT,Static inspection only
+XML,layout-w600dp/activity_student_dashboard.xml,studentNotificationsButton,FrameLayout,Open notifications,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_student_dashboard.xml,studentProfileSettingsButton,FrameLayout,Account settings,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_student_profile_page.xml,profilePageBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/activity_student_profile_page.xml,profilePageRetry,MaterialButton,Try again,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,customBottomNav,FrameLayout,,104dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,offNavHome,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,offNavTasks,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,offNavDocuments,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,offNavMessages,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout-w600dp/view_officer_navigation.xml,offNavProfile,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_admin_login.xml,etUsername,EditText,Enter your BISU email,match_parent x @dimen/login_field_height,textEmailAddress,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_login.xml,etPassword,EditText,Enter your password,0dp x match_parent,textPassword,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_login.xml,btnTogglePassword,ImageView,Show or hide password,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_login.xml,btnLogin,LinearLayout,,match_parent x @dimen/login_action_height,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_login.xml,btnEditResubmit,TextView,Edit & resubmit application,match_parent x @dimen/login_registration_height,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_login.xml,tvGoToSignUp,TextView,Register your organization,match_parent x @dimen/login_registration_height,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_profile.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_profile.xml,btnLogout,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_resubmit.xml,btnBack,TextView,‹,45dp x 48dp,,target w=45dp<48dp; text-glyph icon without contentDescription,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_resubmit.xml,btnChooseDocument1,Button,Replace Document 1,match_parent x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_resubmit.xml,btnChooseDocument2,Button,Replace Document 2,match_parent x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_resubmit.xml,btnChooseDocument3,Button,Replace Document 3,match_parent x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_resubmit.xml,btnSubmitResubmit,Button,Submit Application Again,match_parent x 55dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,btnBack,ImageView,Back to sign in,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etFullName,EditText,Enter your full name,None x None,textCapWords,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etOrgName,EditText,Enter your organization’s name,None x None,textCapWords,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etDescription,EditText,Briefly describe your organization,None x None,textCapSentences|textMultiLine,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etEmail,EditText,Enter your email address,None x None,textEmailAddress,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etUsername,EditText,Choose a username,None x None,text,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etPassword,EditText,At least 6 characters,None x None,textPassword,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,btnTogglePassword,ImageView,Show or hide password,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,etConfirmPassword,EditText,Re-enter your password,None x None,textPassword,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,btnToggleConfirmPassword,ImageView,Show or hide confirmation password,48dp x 48dp,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,uploadCard1,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,uploadCard2,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,uploadCard3,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,uploadCard4,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,uploadCard5,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,registrationNext,TextView,Continue,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,btnSignUp,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_admin_sign_up.xml,tvGoToLogin,TextView,Already have an account? Sign in,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_auth_callback.xml,authCallbackStatus,TextView,Completing secure sign-in...,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_auth_callback.xml,authCallbackBack,MaterialButton,Back to sign in,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_chat.xml,btnChatBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_chat.xml,etChatMessage,EditText,Message your organization...,0dp x wrap_content,textCapSentences|textMultiLine,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_chat.xml,btnChatSend,ImageView,Send,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_event.xml,btnBackCreateEvent,FrameLayout,,40dp x 48dp,,target w=40dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_create_event.xml,btnBackEvents,ImageView,Back,38dp x 38dp,,"target w=38dp<48dp; target h=38dp<48dp; action-like id, no direct listener found (may be bound via adapter/parent)",NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_create_event.xml,etEventTitle,TextInputEditText,Enter event title,match_parent x 54dp,textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_event.xml,etEventDate,TextInputEditText,Select date,match_parent x 54dp,,no inputType,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_create_event.xml,etEventTime,TextInputEditText,Select time,match_parent x 54dp,,no inputType,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_create_event.xml,etEventVenue,TextInputEditText,Enter venue,match_parent x 54dp,textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_event.xml,etEventDescription,TextInputEditText,Describe the event...,match_parent x 120dp,textCapSentences|textMultiLine,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_event.xml,btnSaveEvent,MaterialButton,Create Event,match_parent x 56dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_organization.xml,btnBack,MaterialButton,Back,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_organization.xml,etOrgName,EditText,Enter the organization name,None x None,textCapWords,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_organization.xml,etDescription,EditText,Describe the organization and its purpose,None x None,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_create_organization.xml,btnSignUp,MaterialButton,Create organization,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgName,EditText,e.g. Red Cross Youth,match_parent x 48dp,textCapWords,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgCategory,EditText,e.g. Service / Academic / Arts,match_parent x 48dp,textCapWords,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgFounded,EditText,e.g. 2015,match_parent x 48dp,number,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgAdviser1,EditText,Enter primary adviser,match_parent x 48dp,textPersonName|textCapWords,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgAdviser2,EditText,Enter second adviser if applicable,match_parent x 48dp,textPersonName|textCapWords,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditOrgDescription,EditText,Tell students what your organization is about...,match_parent x 100dp,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etRecruitmentLimit,EditText,e.g. 50 (leave blank for no limit),match_parent x 46dp,number,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,etEditRecruitmentInfo,EditText,"e.g. Fill out the application form, then upload your COR and",match_parent x 100dp,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,tvUploadStatus,TextView,Uploading...,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,btnAddRecruitFile,TextView,+ Add file or Google Form,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,btnAddRequirement,TextView,+  Add requirement,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,btnSaveProfile,LinearLayout,,match_parent x 50dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_org_profile.xml,tvSaveLabel,TextView,Save changes,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_edit_student_profile.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_edit_student_profile.xml,etEditFullName,EditText,Krystal Lim,0dp x wrap_content,textPersonName,no hint/label in XML,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_edit_student_profile.xml,etEditContact,EditText,0912 345 6789,0dp x wrap_content,phone,no hint/label in XML,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_edit_student_profile.xml,spinnerEditYearLevel,Spinner,,0dp x match_parent,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_edit_student_profile.xml,btnSaveStudentProfile,LinearLayout,,match_parent x 54dp,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_email_sender.xml,btnBack,MaterialButton,Back,wrap_content x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_email_sender.xml,senderEmail,EditText,organizationapp1102@gmail.com,None x None,textEmailAddress,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_email_sender.xml,senderPassword,EditText,Enter the Gmail app password,None x None,textPassword,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_email_sender.xml,senderStatus,TextView,Connect an email account to start sending verification codes,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_email_sender.xml,connectSender,MaterialButton,Connect email,match_parent x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_events.xml,btnBackEvents,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_events.xml,fabAddEvent,FloatingActionButton,Create event,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_folder_documents.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_folder_documents.xml,fabAddDocument,ImageView,Add Document,56dp x 56dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_admins.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_manage_org_access.xml,btnBack,MaterialButton,Back,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,organizationSpinner,Spinner,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,btnRemoveManager,MaterialButton,Remove access,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,managerSearch,EditText,Student school ID or email,None x None,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,btnFindManager,MaterialButton,Find student,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,btnAssignManager,MaterialButton,Assign manager,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_manage_org_access.xml,btnRetryAccess,MaterialButton,Retry loading access,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_notifications.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_onboarding.xml,onboardingSkip,TextView,Skip,64dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_onboarding.xml,onboardingNext,TextView,Next,match_parent x 60dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_organization_application.xml,btnBack,MaterialButton,Back,wrap_content x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_organization_application.xml,etOrgName,EditText,Organization name,None x None,textCapWords,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_organization_application.xml,etDescription,EditText,Describe the organization and its purpose,None x None,textMultiLine|textCapSentences,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_organization_application.xml,applicationDocumentButtons,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_organization_application.xml,btnSignUp,MaterialButton,Submit organization application,match_parent x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_organization_profile.xml,backButton,TextView,‹,45dp x 48dp,,target w=45dp<48dp; text-glyph icon without contentDescription,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_password_recovery.xml,recoveryEmail,EditText,Enter the email used for your account,None x None,textEmailAddress,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_password_recovery.xml,recoverySend,MaterialButton,Send reset link,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_password_recovery.xml,recoveryOpenEmail,MaterialButton,Open email app,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_password_recovery.xml,recoveryBack,MaterialButton,Back,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_post_announcement.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,etTitle,EditText,e.g. General Assembly – September 5,0dp x wrap_content,text,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,etMessage,EditText,Write your announcement details here...,0dp x 110dp,textMultiLine|textCapSentences,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,chipAllOrgs,TextView,All Organizations,wrap_content x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,chipSpecificOrg,TextView,Specific Organization,wrap_content x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,btnAddPhoto,LinearLayout,,0dp x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,btnAddDocument,LinearLayout,,0dp x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,etSchedule,EditText,Post immediately,0dp x wrap_content,,no inputType,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_post_announcement.xml,btnPost,LinearLayout,,match_parent x 54dp,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_renewal_request.xml,btnBack,ImageView,Back,match_parent x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_renewal_request.xml,btnUpload1,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnUpload2,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnUpload3,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnUpload4,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnUpload5,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnUpload6,Button,UPLOAD,84dp x 38dp,,target h=38dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_renewal_request.xml,btnSubmitRenewal,Button,UPLOAD ALL REQUIREMENTS,match_parent x 54dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_renewal_review.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_renewal_review.xml,etRejectionReason,EditText,Enter rejection reason...,match_parent x 105dp,,no inputType,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_renewal_review.xml,btnReject,Button,REJECT,0dp x 54dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_renewal_review.xml,btnApprove,Button,APPROVE,0dp x 54dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_reset_password.xml,resetPassword,EditText,Enter a new password,None x None,textPassword,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_reset_password.xml,resetConfirmation,EditText,Re-enter your password,None x None,textPassword,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_reset_password.xml,resetShowPasswords,CheckBox,Show passwords,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_reset_password.xml,resetRetry,MaterialButton,Try again,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_reset_password.xml,resetSave,MaterialButton,Save new password,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_reset_password.xml,resetBack,MaterialButton,Back to sign in,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_review_documents.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_smart_match.xml,smartmatchBack,TextView,Close,42dp x 48dp,,target w=42dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_smart_match.xml,smartmatchOtherInterest,EditText,Tell us what you enjoy doing...,match_parent x 90dp,textCapSentences|textMultiLine,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_smart_match.xml,smartmatchFindButton,TextView,✦  Find My Match,match_parent x 52dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_dashboard.xml,studentSearchButton,FrameLayout,Search campus feed,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_dashboard.xml,studentSearchIcon,ImageView,@null,24dp x 24dp,,"target w=24dp<48dp; target h=24dp<48dp; action-like id, no direct listener found (may be bound via adapter/parent)",NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_student_dashboard.xml,studentNotificationsButton,FrameLayout,Open notifications,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_dashboard.xml,studentProfileSettingsButton,FrameLayout,Account settings,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,etUsername,EditText,Enter your email or username,match_parent x @dimen/login_field_height,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,etPassword,EditText,Enter your password,0dp x match_parent,textPassword,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,btnTogglePassword,ImageView,Show or hide password,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,forgotPassword,TextView,Forgot password?,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,btnLogin,LinearLayout,,match_parent x @dimen/login_action_height,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,loginGoogle,LinearLayout,Continue with Google,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_login.xml,tvGoToSignUp,TextView,Don\'t have an account? Create account.,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_profile_page.xml,profilePageBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_profile_page.xml,profilePageRetry,MaterialButton,Try again,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_sign_up.xml,signupBack,ImageView,Back to sign in,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_sign_up.xml,signupContinue,TextView,Continue,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_sign_up.xml,signupGoogle,LinearLayout,Continue with Google,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_sign_up.xml,signupSecondary,TextView,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_student_sign_up.xml,signupLogin,TextView,Already have an account? Sign in.,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_super_admin_login.xml,etUsername,EditText,Enter your coordinator username,match_parent x @dimen/login_field_height,text,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_super_admin_login.xml,etPassword,EditText,Enter your password,0dp x match_parent,textPassword,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_super_admin_login.xml,btnTogglePassword,ImageView,Show or hide password,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_super_admin_login.xml,btnLogin,LinearLayout,,match_parent x @dimen/login_action_height,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/activity_super_admin_profile.xml,btnBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_super_admin_profile.xml,btnEditAccount,TextView,Edit,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_super_admin_profile.xml,btnChangeProfilePhoto,FrameLayout,,96dp x 96dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_super_admin_profile.xml,btnEditAccountDetails,TextView,Edit details,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_super_admin_profile.xml,btnLogout,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_verify_email.xml,verificationBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_verify_email.xml,verificationCode,EmailCodeInput,,match_parent x 64dp,number,no hint/label in XML,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/activity_verify_email.xml,checkVerification,TextView,Verify Email,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_verify_email.xml,openVerificationEmail,TextView,Open email app,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_verify_email.xml,resendVerification,TextView,Send another code,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/activity_verify_email.xml,verificationSignOut,TextView,Change Email / Back,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_add_choice.xml,optionNewFolder,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_add_choice.xml,optionNewFile,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_add_choice.xml,btnCancelAdd,TextView,Cancel,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_applicant_details.xml,btnApplicantReject,TextView,Reject,0dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_applicant_details.xml,btnApplicantApprove,TextView,Approve,0dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_applicant_details.xml,btnApplicantClose,TextView,Close,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,closedNotice,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,tvClosedTitle,TextView,Recruitment is closed,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,tvClosedMessage,TextView,This organization is not accepting new members right now.,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,uploadSection,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,requirementUploadContainer,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,etJoinMessage,EditText,Tell the admin why you want to join...,match_parent x 88dp,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,btnCancelJoin,TextView,Cancel,0dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_join_org.xml,btnSubmitJoin,TextView,Send Request,0dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_student_assistant.xml,studentAssistantClose,ImageButton,Close,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_student_explore_photos.xml,exploreViewerClose,ImageButton,Close,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_student_explore_photos.xml,exploreViewerPrevious,ImageButton,Previous photo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/dialog_student_explore_photos.xml,exploreViewerNext,ImageButton,Next photo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_academic_year.xml,etAcademicYear,EditText,Example: 2027-2028,match_parent x 50dp,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_academic_year.xml,etStartDate,EditText,"Example: August 1, 2027",match_parent x 50dp,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_academic_year.xml,etEndDate,EditText,"Example: July 31, 2028",match_parent x 50dp,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_academic_year.xml,btnSaveAcademicYear,TextView,SAVE ACADEMIC YEAR,match_parent x 52dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_admin_announcements.xml,toggleFromSuperAdmin,TextView,From Coordinator,0dp x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_admin_announcements.xml,toggleMyPosts,TextView,My Org Posts,0dp x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_admin_announcements.xml,composeCard,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_admin_dashboard.xml,btnRenewNow,TextView,RENEW NOW,wrap_content x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_admin_dashboard.xml,etComposeText,EditText,Share an update or announcement...,match_parent x 84dp,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_admin_dashboard.xml,btnRemovePhoto,TextView,Remove all,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_admin_dashboard.xml,btnAddPhoto,LinearLayout,,wrap_content x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_admin_dashboard.xml,btnSubmitPost,TextView,Post,78dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_announcements.xml,composeCard,LinearLayout,,match_parent x wrap_content,,id not referenced in Kotlin,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_browse_orgs.xml,showcaseDirectoryBell,ImageButton,Notifications,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_browse_orgs.xml,etSearchOrgStudent,EditText,Search organizations...,0dp x wrap_content,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_browse_orgs.xml,showcaseOrganizationFilter,ImageButton,Filter organizations,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_browse_orgs.xml,btnSmartMatch,TextView,Find an organization for me →,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_browse_orgs.xml,studentExploreRetry,TextView,Try again,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_dashboard.xml,etComposeText,EditText,Write something for your organization...,match_parent x 84dp,textMultiLine|textCapSentences,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_dashboard.xml,btnRemovePhoto,TextView,Remove all,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_dashboard.xml,btnAddPhoto,LinearLayout,,wrap_content x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_dashboard.xml,btnSubmitPost,TextView,Post,92dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_documents.xml,btnAcademicYear,NeoCardView,,0dp x 70dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_members.xml,etSearchMember,EditText,Search members...,0dp x wrap_content,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_members.xml,chipAllMembers,TextView,All (98),wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_members.xml,chipOfficers,TextView,Officers (8),wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_members.xml,chipPendingMembers,TextView,Pending (2),wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,btnChangeCover,FrameLayout,Change cover photo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,avatarClickArea,FrameLayout,,88dp x 88dp,,id not referenced in Kotlin,UNVERIFIED,Static inspection only
+XML,layout/fragment_organization_profile.xml,btnChangeAvatar,FrameLayout,Change organization logo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,btnEditProfile,LinearLayout,,wrap_content x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,layoutStatEvents,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,profileTabs,LinearLayout,,match_parent x 52dp,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/fragment_organization_profile.xml,tabPosts,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,tvTabPosts,TextView,Posts,wrap_content x 0dp,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/fragment_organization_profile.xml,tabAbout,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,tvTabAbout,TextView,About,wrap_content x 0dp,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/fragment_organization_profile.xml,tabMembers,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organization_profile.xml,tvTabMembers,TextView,Members,wrap_content x 0dp,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/fragment_organization_profile.xml,contentAbout,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_organizations.xml,btnManageOrganizationAccess,MaterialButton,Manage organization access,match_parent x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_organizations.xml,etSearchOrg,EditText,Search organizations...,0dp x match_parent,text,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_organizations.xml,chipAll,TextView,All (0),wrap_content x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_organizations.xml,chipNewRequests,TextView,New Requests (0),wrap_content x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_organizations.xml,chipRenewalDue,TextView,Renewal Due (0),wrap_content x wrap_content,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/fragment_profile.xml,btnChangePhoto,LinearLayout,Change photo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,studentProfileQuickActions,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,btnEditProfile,LinearLayout,Edit profile,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,btnProfileStudentId,LinearLayout,Student ID,0dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,btnProfileQr,LinearLayout,My QR,0dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,studentProfileEmailRow,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,studentProfileContactRow,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,studentProfileYearRow,LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,btnManageOrganization,MaterialButton,Manage organization,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_profile.xml,btnOrganizationApplication,MaterialButton,Organization applications,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_requirements.xml,fabAddFolder,ImageView,Add Organization Folder,56dp x 56dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertsBack,ImageView,Back,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertsFilterMenu,ImageView,Filter notifications,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertFilterAll,TextView,All,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertFilterAnnouncements,TextView,Announcements,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertFilterMessages,TextView,Messages,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertFilterUpdates,TextView,Updates,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertsNotice,TextView,Couldn’t refresh. Your saved notifications are still shown.,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_notifications.xml,studentAlertsRetry,TextView,Retry,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,showcaseProfileSettings,ImageButton,Settings,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnChangePhoto,LinearLayout,Change profile photo,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,tvProfileStudentId,TextView,View Student ID,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileMemberships,TextView,See All →,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileApplications,LinearLayout,,None x None,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileHelp,LinearLayout,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileTools,LinearLayout,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,studentProfileQuickActions,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnEditProfile,LinearLayout,,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileStudentId,LinearLayout,,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileQr,LinearLayout,,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnProfileSaved,TextView,,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnManageOrganization,MaterialButton,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_student_showcase_profile.xml,btnOrganizationApplication,MaterialButton,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnBack,TextView,‹,40dp x 48dp,,target w=40dp<48dp; text-glyph icon without contentDescription,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/fragment_super_admin_application_review.xml,btnViewDocument1,TextView,View Police Clearance,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnViewDocument2,TextView,View Constitution & By-Laws,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnViewDocument3,TextView,View List of Members,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnViewDocument4,TextView,View Adviser Nominees,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnViewDocument5,TextView,View Annual Work Plan,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnApprove,TextView,Approve Application,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/fragment_super_admin_application_review.xml,btnReject,TextView,Reject Application,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_browse_org.xml,(no id),StudentHomeGlassCard,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_browse_org.xml,tvBrowseStatus,TextView,,wrap_content x wrap_content,,text 10sp<12sp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_chat_other.xml,tvChatSender,TextView,Name,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_document_review.xml,docActionRow,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_document_review.xml,btnReject,TextView,Reject,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_document_review.xml,btnApprove,TextView,Approve,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,btnPostMenu,ImageView,Post menu,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,tvSeeMore,TextView,See more,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,btnLike,LinearLayout,,0dp x match_parent,,id not referenced in Kotlin,UNVERIFIED,Static inspection only
+XML,layout/item_feed_photo_post.xml,tvLikeCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,btnComment,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,tvCommentCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,btnShare,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_photo_post.xml,imgShare,ImageView,Share,24dp x 24dp,,"target w=24dp<48dp; target h=24dp<48dp; action-like id, no direct listener found (may be bound via adapter/parent)",NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_feed_photo_post.xml,tvShareCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/item_feed_text_post.xml,btnPostMenu,ImageView,Post menu,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,tvSeeMore,TextView,See more,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,btnLike,LinearLayout,,0dp x match_parent,,id not referenced in Kotlin,UNVERIFIED,Static inspection only
+XML,layout/item_feed_text_post.xml,tvLikeCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,btnComment,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,tvCommentCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,btnShare,LinearLayout,,0dp x match_parent,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_feed_text_post.xml,imgShare,ImageView,Share,24dp x 24dp,,"target w=24dp<48dp; target h=24dp<48dp; action-like id, no direct listener found (may be bound via adapter/parent)",NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_feed_text_post.xml,tvShareCount,TextView,0,wrap_content x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only
+XML,layout/item_file_chip.xml,btnRemoveFile,ImageView,Remove file,48dp x 48dp,,,UNVERIFIED,Unreachable/dormant layout (no inbound navigation)
+XML,layout/item_folder_row.xml,(no id),LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_member.xml,tvMemberDocs,TextView,📎 Documents · View,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_member.xml,btnRejectMember,ImageView,Reject member,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_member.xml,btnApproveMember,ImageView,Approve member,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_member.xml,btnMemberMenu,ImageView,Member options,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_organization.xml,(no id),NeoCardView,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_pending_admin.xml,adminActionRow,LinearLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_pending_admin.xml,btnRejectAdmin,TextView,Reject,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_pending_admin.xml,btnApproveAdmin,TextView,Approve,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_pending_application.xml,btnViewApplication,TextView,View Application,match_parent x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_photo_thumb.xml,btnRemovePhoto,ImageView,Remove photo,20dp x 20dp,,target w=20dp<48dp; target h=20dp<48dp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_recruit_file.xml,(no id),LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_recruit_file.xml,btnRemoveFile,TextView,✕,28dp x 48dp,,target w=28dp<48dp; text-glyph icon without contentDescription,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_recruite_requirement.xml,tvReqRequired,TextView,REQUIRED,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_recruite_requirement.xml,btnRemoveReq,TextView,✕,28dp x 48dp,,target w=28dp<48dp; text-glyph icon without contentDescription,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_recruite_upload.xml,btnReqUpload,TextView,Upload,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_chat_room.xml,(no id),StudentHomeGlassCard,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_student_explore_post.xml,exploreAuthorLink,LinearLayout,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_explore_post.xml,exploreMore,ImageButton,Post options,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_explore_post.xml,exploreLike,TextView,,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_explore_post.xml,exploreComment,TextView,,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_explore_post.xml,exploreShare,ImageButton,Share,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_explore_post.xml,exploreBookmark,ImageButton,Save,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_home_feed_post.xml,exploreAuthorLink,LinearLayout,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_home_feed_post.xml,exploreMore,ImageButton,Post options,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_home_feed_post.xml,homeFeedReadMore,TextView,Read more,wrap_content x wrap_content,,text 10sp<12sp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_student_home_feed_post.xml,exploreLike,TextView,,wrap_content x wrap_content,,text 10sp<12sp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_student_home_feed_post.xml,exploreComment,TextView,,wrap_content x wrap_content,,text 10sp<12sp,NEEDS IMPROVEMENT,Static inspection only
+XML,layout/item_student_home_feed_post.xml,exploreShare,ImageButton,Share,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_home_feed_post.xml,exploreBookmark,ImageButton,Save,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/item_student_home_organization.xml,(no id),NeoCardView,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_student_home_update.xml,(no id),StudentHomeGlassCard,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_student_notification.xml,(no id),StudentProfilePanel,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/item_subfolder.xml,(no id),LinearLayout,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only
+XML,layout/view_coordinator_navigation.xml,customBottomNav,FrameLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_navigation.xml,coNavHome,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_navigation.xml,coNavOrgs,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_navigation.xml,coNavRequests,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_navigation.xml,coNavReports,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_navigation.xml,coNavProfile,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,customBottomNav,FrameLayout,,104dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,coNavHome,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,coNavOrgs,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,coNavRequests,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,coNavReports,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_coordinator_rail.xml,coNavProfile,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,customBottomNav,FrameLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,offNavHome,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,offNavTasks,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,offNavDocuments,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,offNavMessages,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_officer_navigation.xml,offNavProfile,StudentNavItem,,0dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_navigation.xml,customBottomNav,FrameLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_navigation.xml,mgrNavHome,StudentNavItem,,0dp x wrap_content,,,PASS,"Runtime: opens Home, selected state shown"
+XML,layout/view_organization_navigation.xml,mgrNavApplications,StudentNavItem,,0dp x wrap_content,,,NEEDS IMPROVEMENT,Runtime: opens Applications; visible label 'Apps' is ambiguous
+XML,layout/view_organization_navigation.xml,mgrNavDocuments,StudentNavItem,,0dp x wrap_content,,,PASS,Runtime: opens Documents
+XML,layout/view_organization_navigation.xml,mgrNavOfficers,StudentNavItem,,0dp x wrap_content,,,NEEDS IMPROVEMENT,Runtime: opens Officers; visible label 'Team' differs from page/accessible name 'Officers'
+XML,layout/view_organization_navigation.xml,mgrNavMessages,StudentNavItem,,0dp x wrap_content,,,NEEDS IMPROVEMENT,Runtime: opens Messages; visible label 'Chat' differs from page title 'Messages'
+XML,layout/view_organization_rail.xml,customBottomNav,FrameLayout,,104dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_rail.xml,mgrNavHome,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_rail.xml,mgrNavApplications,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_rail.xml,mgrNavDocuments,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_rail.xml,mgrNavOfficers,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_organization_rail.xml,mgrNavMessages,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_chats_header.xml,studentChatsQuery,EditText,Search your organizations…,0dp x wrap_content,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_chats_header.xml,studentChatsFilter,ImageButton,Filter organization chats,52dp x 52dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_chats_header.xml,studentChatsRetry,TextView,Try again,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,showcaseFeedSearch,ImageButton,Search campus feed,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreQuery,EditText,"Search posts, events, organizations",0dp x wrap_content,text,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreCloseSearch,ImageButton,Close search,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreSavedFilter,TextView,Saved,None x None,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,feedTypeFilter,ImageButton,Filter post types,48dp x 48dp,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreFilterAll,TextView,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreFilterAnnouncements,TextView,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreFilterEvents,TextView,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_explore_header.xml,exploreFilterUpdates,TextView,,None x None,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_floating_navigation.xml,customBottomNav,FrameLayout,,match_parent x wrap_content,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_floating_navigation.xml,navHome,StudentNavItem,,0dp x wrap_content,,,PASS,Runtime: opens Home
+XML,layout/view_student_floating_navigation.xml,navOrgs,StudentNavItem,,0dp x wrap_content,,,PASS,Runtime: opens Explore Organizations
+XML,layout/view_student_floating_navigation.xml,navApplications,StudentNavItem,,0dp x wrap_content,,,NEEDS IMPROVEMENT,Runtime: opens Applications; label 'Apps'
+XML,layout/view_student_floating_navigation.xml,navMessages,StudentNavItem,,0dp x wrap_content,,,NEEDS IMPROVEMENT,Runtime: opens Messages; label alternates 'Messages'/'Chat' between screens
+XML,layout/view_student_floating_navigation.xml,navProfile,StudentNavItem,,0dp x wrap_content,,,PASS,Runtime: opens Profile
+XML,layout/view_student_home_campus_feed_footer.xml,homeCampusFeedOpen,TextView,Explore Campus Feed,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_campus_feed_header.xml,homeCampusFeedSeeAll,TextView,See All →,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_feed_state.xml,studentHomeFeedRetry,TextView,Try again,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,btnJoinOrgShortcut,TextView,See All →,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,studentHomeRetryOrganizations,TextView,Try again,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,studentHomeJoinMore,LinearLayout,Join more,72dp x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,studentHomeJoinMoreFace,FrameLayout,,48dp x 48dp,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,studentHomeExploreEmpty,FrameLayout,Explore organizations,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_home_header.xml,studentHomeViewUpdates,TextView,See All →,wrap_content x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,customBottomNav,FrameLayout,,104dp x match_parent,,"action-like id, no direct listener found (may be bound via adapter/parent)",UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,navHome,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,navOrgs,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,navApplications,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,navMessages,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+XML,layout/view_student_rail.xml,navProfile,StudentNavItem,,match_parent x wrap_content,,,UNVERIFIED,Static inspection only; handler wiring traced
+Kotlin,ApplicantDetailsDialog.kt:194,(programmatic),row,Open Application Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,ApplicantDetailsDialog.kt:195,(programmatic),row,Manage Google Forms,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:134,(programmatic),button,Request Signatures,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:137,(programmatic),button,Cancel Signature Request,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:139,(programmatic),button,Archive Document,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:144,(programmatic),row,getString(R.string.document_purpose,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:151,(programmatic),row,Refresh Signature Status,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:178,(programmatic),button,Retry Document Access,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:223,(programmatic),button,Assign Document Review,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentActivity.kt:224,(programmatic),button,Cancel Review Request,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:16,(programmatic),field,R.id.officerReviewRemarks,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:22,(programmatic),button,Mark Reviewed,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:23,(programmatic),button,Reject Review,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:32,(programmatic),row,s.position+if(mine,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:40,(programmatic),row,r.position+if(r.userId==uid,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:55,(programmatic),button,Proceed to Sign,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:59,(programmatic),choices,if(officer,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:76,(programmatic),icon,ic_chat_back,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:78,(programmatic),icon,ic_arrow_right,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:83,(programmatic),button,Review Decisions & Signatures,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:84,(programmatic),button,Sign Selected Page,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:87,(programmatic),row,Back to Document,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:93,(programmatic),button,Sign Document,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:96,(programmatic),button,Save Signed Copy,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorDocumentUi.kt:97,(programmatic),button,Open Original,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorReviewUi.kt:17,(programmatic),icon,ic_chat_back,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorReviewUi.kt:48,(programmatic),button,Request Revision,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorReviewUi.kt:66,(programmatic),row,"file.text(""requirementName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:37,(programmatic),button,Workspace data couldn't load. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:103,(programmatic),row,${d.pendingRenewals.size} renewal packets for review,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:104,(programmatic),row,${d.pendingMemberships.size} membership applications awaiting your dec,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:106,(programmatic),row,$officerPending officer lists for review,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:107,(programmatic),row,${d.pendingApplications.size} pending organization applications,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:121,(programmatic),row,Campus Announcements,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:122,(programmatic),row,Messages,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:128,(programmatic),row,org.name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:132,(programmatic),row,Forms & Requirements,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:133,(programmatic),button,p.context.getString(R.string.create_organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:138,(programmatic),row,org.name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:142,(programmatic),row,Members,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:143,(programmatic),row,Registered,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:145,(programmatic),row,Last Renewal,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:146,(programmatic),row,Status,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:151,(programmatic),button,View Documents,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:158,(programmatic),row,"it.text(""title",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:161,(programmatic),row,Manage President Access,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:162,(programmatic),row,Organization Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:163,(programmatic),row,Officers & Management,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:168,(programmatic),row,"member.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:181,(programmatic),row,title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:187,(programmatic),row,Officer Documents,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:191,(programmatic),row,"d.organization(file.text(""organizationId",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:222,(programmatic),button,Generate Report,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:225,(programmatic),row,Organization Managers,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:227,(programmatic),row,org.name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:237,(programmatic),button,Edit Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:239,(programmatic),row,Coordinator Tools,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:240,(programmatic),row,Signature & Security,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:241,(programmatic),row,Reports & Exports,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:242,(programmatic),row,Messages,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:244,(programmatic),row,Notification Preferences,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:245,(programmatic),row,App Settings,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:246,(programmatic),row,Help & Support,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:247,(programmatic),button,Sign Out,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:252,(programmatic),row,"file.text(""fileName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:255,(programmatic),button,Open Organization Folders,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:259,(programmatic),row,Notification Preferences,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:262,(programmatic),row,Edit Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:263,(programmatic),row,Signature & Security,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorScreens.kt:267,(programmatic),button,Sign Out,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorWorkspaceFragment.kt:44,(programmatic),icon,ic_bell,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorWorkspaceFragment.kt:45,(programmatic),icon,ic_profile_person,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,CoordinatorWorkspaceFragment.kt:75,(programmatic),choices,!!,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,DocumentAssignmentDialog.kt:27,(programmatic),field,R.id.orgWorkspaceRemarks,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,DocumentAssignmentDialog.kt:29,(programmatic),button,Set Due Date (Optional,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,DocumentAssignmentDialog.kt:37,(programmatic),row,Clear Due Date,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,DocumentSignatureInboxActivity.kt:38,(programmatic),button,Documents couldn't load. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,DocumentSignatureInboxActivity.kt:41,(programmatic),row,"file.entry.text(""fileName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormRenderer.kt:103,(programmatic),button,Open Google Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormRenderer.kt:110,(programmatic),row,file.fileName,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormRenderer.kt:138,(programmatic),button,if (preview,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormRenderer.kt:177,(programmatic),button,Choose date,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormRenderer.kt:190,(programmatic),button,Choose an option,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormSubmissionActivity.kt:204,(programmatic),button,Try Again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormSubmissionActivity.kt:212,(programmatic),button,Back,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormSubmissionActivity.kt:217,(programmatic),field,android.view.View.generateViewId(,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormSubmissionActivity.kt:218,(programmatic),field,android.view.View.generateViewId(,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormSubmissionActivity.kt:245,(programmatic),button,"if (status == ""revision",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:224,(programmatic),button,Try Again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:229,(programmatic),button,Create New Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:230,(programmatic),row,Upload Documents,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:231,(programmatic),row,Add Google Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:233,(programmatic),choices,FILTERS.map { it.first },,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:246,(programmatic),row,form.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:311,(programmatic),button,Back to Forms,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:355,(programmatic),choices,"listOf(""In-app Form",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:365,(programmatic),button,Create or Manage Google Forms,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:368,(programmatic),button,Open Google Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:382,(programmatic),row,file.fileName,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:383,(programmatic),button,Remove ${file.fileName},,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:400,(programmatic),row,field.label,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:410,(programmatic),row,document.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:414,(programmatic),button,if (busy,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:417,(programmatic),button,Preview as Applicant,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:422,(programmatic),button,Publish Version ${version + 1},,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:426,(programmatic),button,Deactivate,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:429,(programmatic),button,Activate Version ${form.currentVersion},,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:432,(programmatic),button,Restore,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:436,(programmatic),button,Archive,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:439,(programmatic),row,Version History,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:458,(programmatic),row,name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:459,(programmatic),row,name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:519,(programmatic),button,Move Up,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:520,(programmatic),button,Move Down,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:743,(programmatic),button,Check Required Answers,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,FormsActivity.kt:759,(programmatic),row,Version ${version.version},,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceFragment.kt:24,(programmatic),icon,ic_bell,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceFragment.kt:25,(programmatic),icon,ic_profile_person,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceFragment.kt:31,(programmatic),choices,labels,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:14,(programmatic),button,Officer data couldn't load. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:16,(programmatic),button,Go to Student Home,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:30,(programmatic),row,d.organization!!.name,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:57,(programmatic),row,t.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:59,(programmatic),row,Document History,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:63,(programmatic),row,t.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:68,(programmatic),row,t.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:72,(programmatic),row,Organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:73,(programmatic),row,Academic Year,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:74,(programmatic),row,Your Role,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:75,(programmatic),row,Due Date,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:77,(programmatic),button,Review and Sign Document,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:78,(programmatic),row,Signature Flow,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:85,(programmatic),row,"f.entry.text(""fileName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:88,(programmatic),row,Document History,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:92,(programmatic),row,e.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:96,(programmatic),row,title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:103,(programmatic),row,"user?.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:104,(programmatic),button,Edit Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:107,(programmatic),row,Student Home,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:108,(programmatic),row,Switch Organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:110,(programmatic),row,App Settings,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:111,(programmatic),row,Document History,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:115,(programmatic),row,Notification Preferences,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OfficerWorkspaceScreens.kt:118,(programmatic),button,Sign Out,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceFragment.kt:30,(programmatic),icon,ic_bell,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceFragment.kt:31,(programmatic),icon,ic_profile_person,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceFragment.kt:38,(programmatic),choices,choices,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:34,(programmatic),button,Organization data couldn't load. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:58,(programmatic),row,d.organization?.name.orEmpty(,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:74,(programmatic),row,${d.pending.size} pending membership applications,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:75,(programmatic),row,$signatures outstanding document signatures,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:77,(programmatic),row,Organization Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:81,(programmatic),row,m.first,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:85,(programmatic),row,Forms & Requirements,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:86,(programmatic),row,Campus Forms & Documents,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:87,(programmatic),row,"m.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:92,(programmatic),row,"m.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:94,(programmatic),row,Application Type,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:96,(programmatic),row,Submitted,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:101,(programmatic),row,Open Application Form,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:102,(programmatic),row,Manage Google Forms,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:109,(programmatic),row,"answer[""label""]?.toString(",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:116,(programmatic),row,req.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:118,(programmatic),row,file.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:125,(programmatic),button,"if(!coordinator && settings?.get(""requiresCoordinatorApproval",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:126,(programmatic),button,Reject,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:127,(programmatic),button,Request Revision,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:129,(programmatic),row,Message Applicant,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:133,(programmatic),row,"f.entry.text(""fileName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:137,(programmatic),button,Upload & Manage Files,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:138,(programmatic),row,Organization Renewal,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:141,(programmatic),button,Assign Officer,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:144,(programmatic),row,"m.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:150,(programmatic),row,"m.text(""position",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:152,(programmatic),button,Assign Officer,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:153,(programmatic),row,Manage Members,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:160,(programmatic),row,"m.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:165,(programmatic),row,"selected.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:169,(programmatic),button,Assign Officer,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:170,(programmatic),button,Remove Officer Position,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:189,(programmatic),row,req.title+if(req.required,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:192,(programmatic),button,Upload / Submit Renewal,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:195,(programmatic),row,d.organization?.name.orEmpty(,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:196,(programmatic),row,Organization Officers,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:197,(programmatic),row,Coordinator & Organization Managers,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:200,(programmatic),row,"d.user?.text(""fullName",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:201,(programmatic),button,Edit Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:203,(programmatic),row,Student Home,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:204,(programmatic),row,Organization Profile,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:205,(programmatic),row,Switch Organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:206,(programmatic),row,App Settings,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:211,(programmatic),row,Notification Preferences,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:212,(programmatic),row,Help & Support,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,OrganizationWorkspaceScreens.kt:214,(programmatic),button,Sign Out,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,RenewalReviewActivity.kt:565,(programmatic),row,title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentApplicationsFragment.kt:105,(programmatic),button,Couldn't load applications. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentApplicationsFragment.kt:111,(programmatic),row,record.title,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:76,(programmatic),button,Couldn't load organization. Try again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:79,(programmatic),iconButton,android.R.drawable.ic_menu_share,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:104,(programmatic),row,Organization contact,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:106,(programmatic),row,email,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:110,(programmatic),row,BISU Balilihan Campus,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:113,(programmatic),row,"upcoming?.title?.ifBlank { ""Organization activity"" } ?: ""Events and ac",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:118,(programmatic),button,Open Organization Chat,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:120,(programmatic),button,Open Officer Workspace,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:123,(programmatic),button,Open Officers Chat,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:127,(programmatic),row,Forms and requirements,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:133,(programmatic),button,Check membership status again,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:138,(programmatic),button,"if(membership==""revision",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentOrganizationDetailsFragment.kt:144,(programmatic),row,Organization posts and members,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:111,(programmatic),button,_save_changes,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:120,(programmatic),button,_premium_edit,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:128,(programmatic),button,_choose_photo,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:129,(programmatic),button,_save_photo,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:134,(programmatic),button,_ask,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:138,(programmatic),button,_premium_edit,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:139,(programmatic),button,_memberships,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:146,(programmatic),button,_student_id,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:147,(programmatic),button,_qr,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:148,(programmatic),button,_workspace_signatures,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:149,(programmatic),button,_workspace_open,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:150,(programmatic),button,_saved,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:153,(programmatic),button,_reset_password,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:154,(programmatic),button,_details,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:155,(programmatic),button,_organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:159,(programmatic),button,_details,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:160,(programmatic),button,_open_permissions,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:164,(programmatic),button,_open_notifications,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:172,(programmatic),button,_open_display,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:176,(programmatic),button,_open_language,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:180,(programmatic),button,_open_accessibility,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:181,(programmatic),button,_open_display,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:187,(programmatic),button,_help,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:194,(programmatic),row,getString(R.string.manage_organization,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:204,(programmatic),button,_sign_out,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:275,(programmatic),button,_qr_generate,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:278,(programmatic),button,_qr_upload,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,StudentProfilePageActivity.kt:359,(programmatic),row,status,,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,SuperAdminApplicationReviewFragment.kt:349,(programmatic),row,"answer[""label""].toString(",,,,UNVERIFIED,Static inspection only; built in code
+Kotlin,SuperAdminApplicationReviewFragment.kt:353,(programmatic),row,requirement.title+if(requirement.required,,,,UNVERIFIED,Static inspection only; built in code

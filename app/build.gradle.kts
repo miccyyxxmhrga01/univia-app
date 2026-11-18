@@ -25,6 +25,8 @@ android {
         // Publishable client configuration only. The service key stays in the Edge Function.
         buildConfigField("String", "SUPABASE_URL", "\"https://cwruxuwcoxldpyseavbb.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_k4-uk1rV5wALk2RBQmSYkg_XzDoLSol\"")
+        // Public web OAuth client already configured in this project's Google provider.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"210191826357-tpedqc2mpqbivgm7s003dlu6kpmmndef.apps.googleusercontent.com\"")
 
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
@@ -41,6 +43,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
 }
 
@@ -54,6 +57,10 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    // 1.2.x requires newer Kotlin metadata than this project's compiler supports.
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation(libs.material)
 
     testImplementation(libs.junit)
@@ -77,11 +84,13 @@ dependencies {
     // EXISTING FIREBASE SERVICES
     // ==============================
 
-    // Firebase Authentication
-    implementation("com.google.firebase:firebase-auth")
+    // Supabase Authentication
+    // Supabase Auth uses the native GoTrue REST API; Tasks keep the existing screen callbacks compatible.
+    implementation("com.google.android.gms:play-services-tasks:18.4.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     // Application data is stored in Supabase Postgres through the bbco-data API.
-    // Firebase Auth remains responsible for sign-in; Cloudinary stores uploaded files.
+    // Supabase Auth handles sign-in; Cloudinary stores uploaded files.
 
     // ==============================
     // NEW: FIREBASE GEMINI AI
@@ -114,10 +123,12 @@ dependencies {
     // ==============================
 
     implementation("com.cloudinary:cloudinary-android:3.1.2")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     // ==============================
     // EXISTING VIEWPAGER
     // ==============================
 
     implementation("androidx.viewpager2:viewpager2:1.1.0")
+    implementation("com.google.zxing:core:3.5.4")
 }

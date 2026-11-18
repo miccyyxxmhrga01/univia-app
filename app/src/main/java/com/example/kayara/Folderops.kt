@@ -197,9 +197,12 @@ object FolderOps {
 
         val container = LinearLayout(context)
 
-        container.setPadding(60, 24, 60, 0)
+        val density = context.resources.displayMetrics.density
+        container.setPadding((22 * density).toInt(), (8 * density).toInt(), (22 * density).toInt(), 0)
 
         val input = EditText(context)
+        // A properly inset recessed field (the text used to start outside the theme's pill outline).
+        UniviaGlass.nameField(input)
 
         input.hint = "Folder name"
         input.setSingleLine(true)

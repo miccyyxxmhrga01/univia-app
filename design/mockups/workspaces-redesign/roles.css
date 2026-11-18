@@ -1,0 +1,75 @@
+/* Additions for the Student, President and Officer mockups. Everything else comes from
+   ../coordinator-redesign/styles.css so the four roles share one design system. */
+
+/* Progress steps: future and declined states */
+.steps .todo .dotc { background: var(--recess); color: #8C7CA2; box-shadow: var(--inset); }
+.steps .bad .dotc { background: var(--bad-bg); color: var(--bad); }
+.steps .warn .dotc { background: var(--warn-bg); color: var(--warn); }
+.steps li span:last-child { min-width: 0; }
+
+/* Field label without a single control (chip group) */
+.lbl { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.lbl .opt-t { font-size: var(--t-xs); font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+
+/* Radio options (single choice) */
+.radios { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.radios legend { font-size: var(--t-sm); font-weight: 600; color: var(--ink); margin-bottom: 6px; padding: 0; }
+.radios legend .req { font-size: var(--t-xs); font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+.radio { position: relative; }
+.radio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.radio span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid rgba(255, 255, 255, .95); box-shadow: var(--raise); font-size: var(--t-sm); font-weight: 500; cursor: pointer; }
+.radio span::before { content: ""; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #A897BE; background: #fff; flex: none; }
+.radio input:checked + span { background: var(--recess); box-shadow: var(--inset); color: #4C1D95; font-weight: 600; }
+.radio input:checked + span::before { box-shadow: inset 0 0 0 4px #6D28D9; }
+.radio input:focus-visible + span { outline: 2px solid var(--violet); outline-offset: 2px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; -webkit-mask-image: none; mask-image: none; }
+.chips.wrap::after { display: none; }
+
+/* Organization banner (detail) */
+.org-head { position: relative; overflow: hidden; padding: 0; }
+.org-banner { height: 84px; background: var(--c); position: relative; }
+.org-banner::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% -20%, rgba(255, 255, 255, .45) 0 60px, transparent 61px), radial-gradient(circle at 10% 140%, rgba(255, 255, 255, .25) 0 70px, transparent 71px), linear-gradient(135deg, rgba(255, 255, 255, .08), rgba(0, 0, 0, .12)); }
+.org-head .id-top { margin-top: -30px; padding: 0 16px; position: relative; flex-direction: column; align-items: flex-start; gap: 8px; }
+.org-head .avatar.xl { box-shadow: 0 0 0 4px #fff, 0 4px 10px rgba(59, 23, 106, .25); }
+.org-head .id-text { padding-bottom: 2px; }
+.org-body { padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.facts.three { grid-template-columns: repeat(3, 1fr); }
+.app.large .facts.three { grid-template-columns: 1fr; row-gap: 8px; }
+.app.large .facts.three .fact + .fact { border-left: 0; }
+
+/* Event card */
+.event { display: flex; gap: 12px; align-items: center; padding: 12px 14px; width: 100%; text-align: left; color: inherit; min-height: 72px; }
+.event > .chev { color: #9A8AAF; margin-left: auto; }
+.event .row-body { flex: 1; }
+button.event:active { box-shadow: var(--inset); background: var(--recess); }
+.cal { width: 48px; flex: none; border-radius: 12px; overflow: hidden; text-align: center; background: #fff; box-shadow: 0 1px 3px rgba(59, 23, 106, .15); }
+.cal b { display: block; background: var(--grad-violet); color: #fff; font-size: 10.5px; font-weight: 600; padding: 2px 0; letter-spacing: .04em; }
+.cal span { display: block; font-size: calc(18px * var(--ts)); font-weight: 600; color: var(--deep); padding: 2px 0 4px; }
+
+/* Joined organizations carousel (Student Home) */
+.myorgs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter) 8px; }
+.myorgs::-webkit-scrollbar { display: none; }
+.myorg { flex: 0 0 148px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .95); background: var(--surface); box-shadow: var(--raise); text-align: left; color: inherit; min-height: 128px; }
+.myorg:active { box-shadow: var(--inset); background: var(--recess); }
+.myorg b { font-size: var(--t-sm); font-weight: 600; line-height: 1.3; }
+.myorg small { font-size: var(--t-xs); color: var(--ink-2); margin-top: auto; }
+.myorg.add { align-items: center; justify-content: center; text-align: center; color: #6D28D9; box-shadow: none; background: transparent; border: 1.5px dashed #C9B8DE; }
+.app.large .myorg { flex-basis: 180px; }
+
+/* Feed posts */
+.post { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.post-hd { display: flex; align-items: center; gap: 10px; font-size: var(--t-xs); color: var(--ink-2); }
+.post-hd b { display: block; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }
+.post h3 { margin: 0; font-size: var(--t-row); line-height: 1.4; color: var(--deep); font-weight: 600; }
+.post p { margin: 0; font-size: var(--t-body); line-height: 1.55; }
+
+/* Upload rows */
+.upl .row-trail .btn { min-height: 38px; }
+.app.large .upl .row-trail { grid-column: 2; grid-row: 2; justify-self: start; }
+.err.block { padding: 0 2px; }
+
+/* Workspace switcher */
+.menu-list .cur { margin-left: auto; }
+
+/* Keep short tokens such as “AY 2026–2027” on one line */
+.nw { white-space: nowrap; }

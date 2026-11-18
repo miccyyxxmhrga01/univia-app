@@ -24,6 +24,7 @@ object CampusSurfaces {
         val shadow = color(R.color.surface_shadow)
         val actionShadow = color(R.color.surface_action_shadow)
         val focus = color(R.color.control_focus)
+        val fieldOutline = color(R.color.field_outline)
     }
 
     fun draw(canvas: Canvas, rect: RectF, radius: Float, density: Float, style: Int, pressed: Boolean, enabled: Boolean, focused: Boolean = false, palette: Palette) {

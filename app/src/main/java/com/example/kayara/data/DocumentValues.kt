@@ -54,7 +54,8 @@ internal object DocumentJson {
     fun decode(value: Any?): Any? = when {
         value == null || value === JSONObject.NULL -> null
         value is JSONObject && value.optString("__type") == "timestamp" ->
-            Timestamp(value.getLong("seconds"), value.getInt("nanoseconds"))
+            if (value.has("seconds")) Timestamp(value.getLong("seconds"), value.optInt("nanoseconds", 0))
+            else Timestamp(Date(value.getLong("milliseconds")))
         value is JSONObject -> value.keys().asSequence().associateWith { decode(value.get(it)) }
         value is JSONArray -> (0 until value.length()).map { decode(value.get(it)) }
         else -> value

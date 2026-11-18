@@ -1,75 +1,33 @@
 package com.example.kayara
 
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.content.Intent
+import android.app.Activity
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.Fragment
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
 import android.view.WindowManager
 import androidx.core.view.WindowInsetsControllerCompat
 
 class StudentDashboardActivity :
-    AppCompatActivity() {
+    AppCompatActivity(), PageSkeletons.Source {
 
-    private lateinit var navHome:
-            LinearLayout
+    /** The access cover draws the open tab's outline (Profile, Messages, Explore…) or the organization page. */
+    override fun loadingSkeleton() = PageSkeletons.student(currentTab, supportFragmentManager.backStackEntryCount > 0)
 
-    private lateinit var navOrgs:
-            LinearLayout
 
-    private lateinit var navNotifications:
-            LinearLayout
-
-    private lateinit var navProfile:
-            LinearLayout
-
-    private lateinit var iconHome:
-            ImageView
-
-    private lateinit var iconOrgs:
-            ImageView
-
-    private lateinit var iconNotifications:
-            ImageView
-
-    private lateinit var iconProfile:
-            ImageView
-
-    private lateinit var labelHome:
-            TextView
-
-    private lateinit var labelOrgs:
-            TextView
-
-    private lateinit var labelNotifications:
-            TextView
-
-    private lateinit var labelProfile:
-            TextView
-
-    private lateinit var tvUserInitials:
-            TextView
-
-    private lateinit var tvGreeting:
-            TextView
-
-    private lateinit var tvSubGreeting:
-            TextView
+    var studentDisplayName: String = "Student"
+        private set
 
     private lateinit var auth:
-            FirebaseAuth
+            SupabaseAuth
 
     private lateinit var db:
             SupabaseDatabase
@@ -80,12 +38,33 @@ class StudentDashboardActivity :
 
     private var currentTab =
         ""
+    private var tabChangeGeneration = 0
+    private var notificationListener: ListenerRegistration? = null
+    private var dismissalListener: ListenerRegistration? = null
+    private var unreadNotifications = emptySet<String>()
+    private var dismissedNotifications = emptySet<String>()
+    private val studentMatchLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val id = result.data?.getStringExtra(SmartMatchActivity.RESULT_ORGANIZATION_ID).orEmpty()
+        if (result.resultCode == Activity.RESULT_OK && id.isNotBlank()) {
+            openStudentOrganization(id)
+        }
+    }
+    private val homeBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if ((currentStudentFragment() as? StudentExploreFragment)?.closeSearch() == true) return
+            if (supportFragmentManager.backStackEntryCount > 0) supportFragmentManager.popBackStack()
+            else openTab("home")
+        }
+    }
+
 
     override fun onCreate(
-        savedInstanceState:
+        saved:
         Bundle?
     ) {
 
+        // After the app is closed or the phone restarts, reopen the tab and page the student left.
+        val savedInstanceState = SessionRestore.state(this, saved)
         super.onCreate(
             savedInstanceState
         )
@@ -125,15 +104,17 @@ class StudentDashboardActivity :
         setContentView(
             R.layout.activity_student_dashboard
         )
+        StudentPremiumUi.install(findViewById(R.id.rootDashboard))
         UniviaInsets.apply(this)
-        AccountAccessGuard.attach(this) { it.hasProfile }
+        StudentFloatingNavigation.install(findViewById(R.id.rootDashboard))
+        AccountAccessGuard.attach(this, displayCachedContent = true) { it.hasProfile }
 
         // =====================================================
         // FIREBASE
         // =====================================================
 
         auth =
-            FirebaseAuth
+            SupabaseAuth
                 .getInstance()
 
         db =
@@ -144,103 +125,40 @@ class StudentDashboardActivity :
         // HEADER
         // =====================================================
 
-        tvUserInitials =
-            findViewById(
-                R.id.tvUserInitials
-            )
-
-        tvGreeting =
-            findViewById(
-                R.id.tvGreeting
-            )
-
-        tvSubGreeting =
-            findViewById(
-                R.id.tvSubGreeting
-            )
-
         // =====================================================
         // NAV
         // =====================================================
-
-        navHome =
-            findViewById(
-                R.id.navHome
-            )
-
-        navOrgs =
-            findViewById(
-                R.id.navOrgs
-            )
-
-        navNotifications =
-            findViewById(
-                R.id.navNotifications
-            )
-
-        navProfile =
-            findViewById(
-                R.id.navProfile
-            )
-
-        iconHome =
-            findViewById(
-                R.id.iconHome
-            )
-
-        iconOrgs =
-            findViewById(
-                R.id.iconOrgs
-            )
-
-        iconNotifications =
-            findViewById(
-                R.id.iconNotifications
-            )
-
-        iconProfile =
-            findViewById(
-                R.id.iconProfile
-            )
-
-        labelHome =
-            findViewById(
-                R.id.labelHome
-            )
-
-        labelOrgs =
-            findViewById(
-                R.id.labelOrgs
-            )
-
-        labelNotifications =
-            findViewById(
-                R.id.labelNotifications
-            )
-
-        labelProfile =
-            findViewById(
-                R.id.labelProfile
-            )
 
         // =====================================================
         // DATA
         // =====================================================
 
+        onBackPressedDispatcher.addCallback(this, homeBack)
+        supportFragmentManager.addOnBackStackChangedListener { syncStudentChrome() }
+        supportFragmentManager.setFragmentResultListener(StudentAssistantSheet.RESULT, this) { _, result ->
+            when (result.getString("action")) {
+                StudentAssistantAction.MATCH.name -> studentMatchLauncher.launch(Intent(this, SmartMatchActivity::class.java))
+                StudentAssistantAction.ORGANIZATIONS.name -> navigateToOrgsTab()
+                StudentAssistantAction.MEMBERSHIP.name -> navigateToProfileTab()
+                StudentAssistantAction.UPDATES.name -> navigateToFeedTab()
+            }
+        }
         loadStudentInformation()
 
         // =====================================================
-        // CHAT
+        // NOTIFICATIONS SHORTCUT
         // =====================================================
 
         findViewById<FrameLayout>(
-            R.id.btnChat
+            R.id.studentNotificationsButton
         ).setOnClickListener {
-
-            openStudentChat(
-                this
-            )
+            openTab("notifications")
         }
+        findViewById<View>(R.id.studentSearchButton).setOnClickListener {
+            (currentStudentFragment() as? StudentExploreFragment)?.toggleSearch()
+        }
+        // "Student" under the brand becomes a role chip for students who are also a President or an officer.
+        WorkspaceRoleSwitcher.install(findViewById(R.id.studentHeaderRole), this, AccountScreens.Workspace.STUDENT)
 
         // =====================================================
         // INITIAL TAB
@@ -251,46 +169,18 @@ class StudentDashboardActivity :
             null
         ) {
 
-            openTab(
-                "home"
-            )
+            openDockDestination(intent.getStringExtra(StudentStandaloneNavigation.DESTINATION))
 
         } else {
-
-            restoreActiveTab()
+            restoreActiveTab(savedInstanceState.getString("student.selectedTab"))
         }
 
         // =====================================================
         // NAV CLICKS
         // =====================================================
 
-        navHome.setOnClickListener {
-
-            openTab(
-                "home"
-            )
-        }
-
-        navOrgs.setOnClickListener {
-
-            openTab(
-                "orgs"
-            )
-        }
-
-        navNotifications
-            .setOnClickListener {
-
-                openTab(
-                    "notifications"
-                )
-            }
-
-        navProfile.setOnClickListener {
-
-            openTab(
-                "profile"
-            )
+        StudentTabs.ids.zip(StudentTabs.routes).forEach { (id, route) ->
+            findViewById<View>(id).setOnClickListener { openTab(route) }
         }
     }
 
@@ -299,122 +189,54 @@ class StudentDashboardActivity :
     // =========================================================
 
     private fun loadStudentInformation() {
-
-        val currentUser =
-            auth.currentUser
-
-        if (
-            currentUser ==
-            null
-        ) {
-
-            Toast.makeText(
-                this,
-                "Please login again.",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            finish()
-
-            return
+        val user = auth.currentUser
+        if (user == null) { finish(); return }
+        userListener?.remove()
+        userListener = db.collection("users").document(user.uid).addSnapshotListener(useCache = true) { document, error ->
+            if (error != null || isDestroyed) return@addSnapshotListener
+            val name = document?.getString("fullName")?.takeIf { it.isNotBlank() } ?: "Student"
+            studentDisplayName = name
+            (currentStudentFragment() as? StudentDashboardFragment)?.setStudentName(name)
         }
+    }
 
-        userListener
-            ?.remove()
+    override fun onStart() {
+        super.onStart()
+        val uid = auth.currentUser?.uid ?: return
+        unreadNotifications = emptySet(); dismissedNotifications = emptySet()
+        updateNotificationBadge()
+        notificationListener = db.collection("notifications").whereEqualTo("userId", uid).addSnapshotListener(useCache = true) { snapshot, _ ->
+            if (snapshot != null && auth.currentUser?.uid == uid) {
+                unreadNotifications = snapshot.documents.filter { it.getBoolean("read") != true }.map { it.id }.toSet()
+                updateNotificationBadge()
+            }
+        }
+        dismissalListener = db.collection("notificationDismissals").document(uid).collection("items").addSnapshotListener(useCache = true) { snapshot, _ ->
+            if (snapshot != null && auth.currentUser?.uid == uid) {
+                dismissedNotifications = snapshot.documents.map { it.id }.toSet()
+                updateNotificationBadge()
+            }
+        }
+    }
 
-        userListener =
-            db.collection(
-                "users"
-            )
-                .document(
-                    currentUser.uid
-                )
-                .addSnapshotListener(useCache = true) {
-                        document,
-                        error ->
+    private fun updateNotificationBadge() {
+        val count = (unreadNotifications - dismissedNotifications).size
+        findViewById<android.widget.TextView>(R.id.studentNotificationsBadge).apply {
+            text = if (count > 99) "99+" else count.toString()
+            visibility = if (count > 0) View.VISIBLE else View.GONE
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 12 * resources.displayMetrics.density
+                setColor(getColor(R.color.home_violet))
+            }
+        }
+        findViewById<View>(R.id.studentNotificationsButton).contentDescription = if (count > 0)
+            resources.getQuantityString(R.plurals.alerts_unread_count, count, count) else getString(R.string.student_home_notifications)
+    }
 
-                    if (
-                        error !=
-                        null
-                    ) {
-
-                        tvGreeting.text =
-                            "Hi, Student!"
-
-                        tvSubGreeting.text =
-                            getString(R.string.univia_welcome)
-
-                        tvUserInitials.text =
-                            "ST"
-
-                        return@addSnapshotListener
-                    }
-
-                    if (
-                        document != null &&
-                        document.exists()
-                    ) {
-
-                        val fullName =
-                            document
-                                .getString(
-                                    "fullName"
-                                )
-                                ?: "Student"
-
-                        val course =
-                            document
-                                .getString(
-                                    "course"
-                                )
-                                ?: ""
-
-                        val yearLevel =
-                            document
-                                .getString(
-                                    "yearLevel"
-                                )
-                                ?: ""
-
-                        tvGreeting.text =
-                            "Hi, ${
-                                getFirstName(
-                                    fullName
-                                )
-                            }!"
-
-                        tvSubGreeting.text =
-                            if (
-                                course
-                                    .isNotEmpty() &&
-                                yearLevel
-                                    .isNotEmpty()
-                            ) {
-
-                                "$course · $yearLevel"
-
-                            } else {
-
-                                getString(R.string.univia_welcome)
-                            }
-
-                        tvUserInitials.text =
-                            getInitials(
-                                fullName
-                            )
-
-                    } else {
-
-                        tvGreeting.text =
-                            "Hi, Student!"
-
-                        tvSubGreeting.text =
-                            getString(R.string.univia_welcome)
-
-                        tvUserInitials.text =
-                            "ST"
-                    }
-                }
+    override fun onStop() {
+        notificationListener?.remove(); notificationListener = null
+        dismissalListener?.remove(); dismissalListener = null
+        super.onStop()
     }
 
     private fun getFirstName(
@@ -518,113 +340,126 @@ class StudentDashboardActivity :
     // OPEN ORGS FROM HOME
     // =========================================================
 
-    fun navigateToOrgsTab() {
+    fun navigateToOrgsTab() { openTab("orgs") }
+    fun navigateToProfileTab() { openTab("profile") }
+    fun navigateToApplicationsTab() { openTab("applications") }
+    fun navigateToNotificationsTab() { openTab("notifications") }
+    fun navigateToSavedPosts() { openTab("feed", savedOnly = true) }
+    fun navigateToExploreTab() { openTab("orgs") }
+    fun navigateToFeedTab() { openTab("feed") }
+    fun navigateToFeedPost(postId: String) {
+        openTab("feed")
+        (currentStudentFragment() as? StudentExploreFragment)?.focusPost(postId)
+    }
+    fun navigateToChatsTab() { openTab("messages") }
 
-        openTab(
-            "orgs"
-        )
+    fun openStudentOrganization(id: String, name: String = "") {
+        if (id.isBlank() || supportFragmentManager.isStateSaved) return
+        val transaction = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        currentStudentFragment()?.let { transaction.hide(it).setMaxLifecycle(it, androidx.lifecycle.Lifecycle.State.STARTED) }
+        transaction.add(R.id.fragmentContainer, StudentOrganizationDetailsFragment.newInstance(id, name))
+            .addToBackStack("student.organization:$id").commit()
+    }
+
+    private fun openDockDestination(destination: String?) {
+        when (destination) {
+            "orgs", "applications", "profile", "home", "notifications", "messages", "feed" -> openTab(destination)
+            "organizations" -> openTab("orgs")
+            "saved" -> openTab("feed", savedOnly = true)
+            "organization" -> {
+                openTab("orgs")
+                val id = intent.getStringExtra("organizationId").orEmpty()
+                if (id.isNotBlank()) openStudentOrganization(id, intent.getStringExtra("organizationName").orEmpty())
+            }
+            "match" -> { openTab("home"); studentMatchLauncher.launch(Intent(this, SmartMatchActivity::class.java)) }
+            else -> openTab("home")
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openDockDestination(intent.getStringExtra(StudentStandaloneNavigation.DESTINATION))
+    }
+
+    @Suppress("DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        StudentStandaloneNavigation.mark(intent, currentTab)
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     // =========================================================
     // TAB
     // =========================================================
 
-    private fun openTab(
-        tab:
-        String
-    ) {
-
-        if (
-            tab ==
-            currentTab
-        ) {
-            return
+    private fun openTab(tab: String, savedOnly: Boolean = false) {
+        val currentSaved = (currentStudentFragment() as? StudentExploreFragment)?.arguments?.getBoolean("explore.savedOnly") == true
+        if (tab == currentTab && savedOnly == currentSaved && supportFragmentManager.backStackEntryCount == 0) return
+        val generation = ++tabChangeGeneration
+        // Smooth page change (user request 2026-11-14): slide toward the tapped icon; no motion on the first page.
+        val motion = TabMotion.direction(StudentTabs.routes.indexOf(currentTab), StudentTabs.routes.indexOf(tab))
+        val animatePage = currentStudentFragment() != null
+        // Acknowledge the tap before the next screen starts inflating or reading cached data.
+        setActiveTab(tab)
+        val change = Runnable {
+            if (generation != tabChangeGeneration || isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return@Runnable
+            supportFragmentManager.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            val tag = "student.tab:$tab" + if (savedOnly) ".saved" else ""
+            val cached = supportFragmentManager.findFragmentByTag(tag)
+            val expected = when (tab) {
+                "orgs" -> BrowseOrgsFragment::class.java
+                "applications" -> StudentApplicationsFragment::class.java
+                "feed" -> StudentExploreFragment::class.java
+                "notifications" -> StudentNotificationsFragment::class.java
+                "messages" -> StudentChatsFragment::class.java
+                "profile" -> StudentProfileFragment::class.java
+                else -> StudentDashboardFragment::class.java
+            }
+            val fragment: Fragment = cached?.takeIf { expected.isInstance(it) } ?: when (tab) {
+                "orgs" -> BrowseOrgsFragment()
+                "applications" -> StudentApplicationsFragment()
+                "feed" -> StudentExploreFragment().apply {
+                    arguments = android.os.Bundle().apply { putBoolean("explore.savedOnly", savedOnly) }
+                }
+                "notifications" -> StudentNotificationsFragment()
+                "messages" -> StudentChatsFragment()
+                "profile" -> StudentProfileFragment()
+                else -> StudentDashboardFragment()
+            }
+            val transaction = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+            supportFragmentManager.fragments.filter { it.id == R.id.fragmentContainer && it.isAdded }.forEach { other ->
+                if (other !== fragment) {
+                    if (other === cached) transaction.remove(other)
+                    else transaction.hide(other).setMaxLifecycle(other, androidx.lifecycle.Lifecycle.State.STARTED)
+                }
+            }
+            if (fragment.isAdded) transaction.show(fragment)
+            else transaction.add(R.id.fragmentContainer, fragment, tag)
+            transaction.setMaxLifecycle(fragment, androidx.lifecycle.Lifecycle.State.RESUMED).commitNow()
+            refreshStudentChrome()
+            if (animatePage) TabMotion.enter(fragment.view, motion)
         }
-
-        val fragment:
-                Fragment =
-            when (
-                tab
-            ) {
-
-                "orgs" ->
-
-                    BrowseOrgsFragment()
-
-                "notifications" ->
-
-                    StudentNotificationsFragment()
-
-                "profile" ->
-
-                    ProfileFragment()
-
-                else ->
-
-                    StudentDashboardFragment()
-            }
-
-        loadFragment(
-            fragment
-        )
-
-        setActiveTab(
-            tab
-        )
+        // Keep each tab's content and scroll position; routine navigation needs no page replay.
+        change.run()
     }
 
-    private fun restoreActiveTab() {
-
-        val fragment =
-            supportFragmentManager
-                .findFragmentById(
-                    R.id.fragmentContainer
-                )
-
-        val tab =
-            when (
-                fragment
-            ) {
-
-                is BrowseOrgsFragment ->
-
-                    "orgs"
-
-                is StudentNotificationsFragment ->
-
-                    "notifications"
-
-                is ProfileFragment ->
-
-                    "profile"
-
-                else ->
-
-                    "home"
-            }
-
-        setActiveTab(
-            tab
-        )
+    private fun restoreActiveTab(savedTab: String?) {
+        val fragment = currentStudentFragment()
+        val tab = when (fragment) {
+            is BrowseOrgsFragment -> "orgs"
+            is StudentApplicationsFragment -> "applications"
+            is StudentExploreFragment -> "feed"
+            is StudentNotificationsFragment -> "notifications"
+            is StudentChatsFragment -> "messages"
+            is StudentProfileFragment -> "profile"
+            is StudentDashboardFragment -> "home"
+            else -> savedTab?.takeIf { it in StudentTabs.routes || it in setOf("feed", "notifications") } ?: "home"
+        }
+        if (fragment == null) openTab(tab) else setActiveTab(tab)
     }
 
-    private fun loadFragment(
-        fragment:
-        Fragment
-    ) {
-
-        supportFragmentManager
-            .beginTransaction()
-            .setCustomAnimations(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
-            )
-            .replace(
-                R.id.fragmentContainer,
-                fragment
-            )
-            .commit()
-    }
+    private fun currentStudentFragment(): Fragment? = supportFragmentManager.fragments
+        .lastOrNull { it.id == R.id.fragmentContainer && it.isAdded && !it.isHidden }
 
     // =========================================================
     // ACTIVE TAB
@@ -638,53 +473,36 @@ class StudentDashboardActivity :
         currentTab =
             tab
 
-        val greetingSection =
-            findViewById<View>(
-                R.id.headerGreetingSection
-            )
-
-        greetingSection.visibility =
-            if (
-                tab ==
-                "home" && resources.getInteger(R.integer.dashboard_greeting_visibility) == View.VISIBLE
-            ) {
-
-                View.VISIBLE
-
-            } else {
-
-                View.GONE
-            }
-
-        val selectedPosition =
-            when (
-                tab
-            ) {
-
-                "orgs" ->
-                    1
-
-                "notifications" ->
-                    2
-
-                "profile" ->
-                    3
-
-                else ->
-                    0
-            }
-
-        updateBottomNav(
-            selectedPosition
-        )
+        syncStudentChrome()
+        updateBottomNav()
     }
 
     // =========================================================
     // SMOOTH NAV
     // =========================================================
 
-    private fun updateBottomNav(selectedPosition: Int) {
-        UniviaNavigation.update(listOf(iconHome, iconOrgs, iconNotifications, iconProfile), listOf(labelHome, labelOrgs, labelNotifications, labelProfile), selectedPosition)
+    private fun syncStudentChrome() {
+        val detailOpen = supportFragmentManager.backStackEntryCount > 0
+        StudentPremiumUi.setHomeScene(findViewById(R.id.rootDashboard), true)
+        findViewById<View>(R.id.headerLayout).visibility = if (currentTab == "home" && !detailOpen) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.studentSearchButton).visibility = View.GONE
+        homeBack.isEnabled = currentTab != "home" || detailOpen
+        // Profile and Notifications open full screen (user request 2026-11-18); detail pages above them manage their own bar.
+        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && !detailOpen)
+    }
+
+    fun refreshStudentChrome() { syncStudentChrome(); StudentPremiumUi.apply(findViewById(R.id.rootDashboard)) }
+
+    private fun updateBottomNav() {
+        findViewById<View>(R.id.studentNotificationsButton).isSelected = currentTab == "notifications"
+        StudentTabs.update(findViewById(R.id.rootDashboard), currentTab)
+        StudentPremiumUi.apply(findViewById(R.id.rootDashboard))
+        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && supportFragmentManager.backStackEntryCount == 0)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("student.selectedTab", currentTab)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {

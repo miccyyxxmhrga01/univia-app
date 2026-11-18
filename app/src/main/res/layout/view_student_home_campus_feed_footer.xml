@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="16dp">
+    <TextView android:id="@+id/homeCampusFeedState" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textAppearance="@style/TextAppearance.Home.Meta" android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/homeCampusFeedOpen" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:gravity="center"
+        android:text="@string/home_campus_feed_explore" android:textAppearance="@style/TextAppearance.Home.Action" android:textColor="@color/white" android:clickable="true" android:focusable="true" />
+</LinearLayout>

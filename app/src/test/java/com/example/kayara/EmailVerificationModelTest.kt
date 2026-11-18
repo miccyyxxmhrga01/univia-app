@@ -4,6 +4,7 @@ import androidx.arch.core.executor.ArchTaskExecutor
 import androidx.arch.core.executor.TaskExecutor
 import com.example.kayara.data.DatabaseException
 import com.example.kayara.data.EmailCodeReply
+import com.example.kayara.auth.SupabaseAuthException
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
@@ -125,6 +126,38 @@ class EmailVerificationModelTest {
         assertEquals(EmailVerificationMethod.CODE, model.state.value!!.method)
         model.verify("123456")
         assertTrue(model.state.value!!.verified)
+    }
+
+    @Test fun signupEmailAlreadySentDoesNotSendAgainAndPreservesServerCooldown() {
+        gateway.status = Tasks.forResult(EmailCodeReply(false, true, true, 43))
+        model.initialize(true)
+        assertEquals(EmailVerificationMethod.CODE, model.state.value!!.method)
+        assertEquals(0, gateway.codeSends)
+        assertEquals(0, gateway.linkSends)
+        assertEquals(43, model.remainingSeconds)
+    }
+
+    @Test fun nativeInvalidOtpShowsAnActionableErrorAndKeepsTheCodeForm() {
+        gateway.status = Tasks.forResult(EmailCodeReply(false, true, true, 0))
+        gateway.verification = Tasks.forException(SupabaseAuthException("otp_expired", "Invalid or expired", 403))
+        model.initialize(false)
+        model.verify("021067")
+        assertEquals(R.string.verification_code_invalid_or_expired, model.state.value!!.message)
+        assertEquals(EmailVerificationMethod.CODE, model.state.value!!.method)
+        assertFalse(model.state.value!!.verified)
+        assertFalse(model.state.value!!.busy)
+        assertEquals(0, gateway.linkSends)
+    }
+
+    @Test fun nativeRateLimitDoesNotFallBackToASecondEmailRequest() {
+        gateway.status = Tasks.forResult(EmailCodeReply(false, true, false, 0))
+        gateway.codeSend = Tasks.forException(SupabaseAuthException("over_email_send_rate_limit", "Wait", 429))
+        model.initialize(true)
+        assertEquals(R.string.verification_too_many, model.state.value!!.message)
+        assertEquals(60, model.remainingSeconds)
+        assertEquals(0, gateway.linkSends)
+        model.resend()
+        assertEquals(1, gateway.codeSends)
     }
 
     @Test fun failedCodeDeliveryFallsBackToALinkAndStaysInLinkMode() {

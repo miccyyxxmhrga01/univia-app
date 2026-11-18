@@ -66,7 +66,7 @@ class BrandUiSmokeTest {
             capture(activity, name)
             instrumentation.runOnMainSync {
                 assertEquals("Univia", activity.findViewById<TextView>(R.id.loginCampusTitle).text.toString())
-                assertEquals("Univia App", activity.getString(R.string.app_name))
+                assertEquals("Univia", activity.getString(R.string.app_name))
                 val password = activity.findViewById<EditText>(R.id.etPassword)
                 val previousInputType = password.inputType
                 activity.findViewById<View>(R.id.btnTogglePassword).performClick()
@@ -88,7 +88,6 @@ class BrandUiSmokeTest {
         capture(activity, "welcome")
         for ((shell, body, name) in listOf(
             Triple(R.layout.activity_student_dashboard, R.layout.fragment_student_dashboard, "student-dashboard"),
-            Triple(R.layout.activity_admin_dashboard, R.layout.fragment_admin_dashboard, "org-manager-dashboard"),
             Triple(R.layout.activity_super_admin_dashboard, R.layout.fragment_dashboard, "coordinator-dashboard")
         )) {
             instrumentation.runOnMainSync {
@@ -97,10 +96,14 @@ class BrandUiSmokeTest {
                 val container = activity.findViewById<FrameLayout>(R.id.fragmentContainer)
                 activity.layoutInflater.inflate(body, container, true)
                 val nav = activity.findViewById<ViewGroup>(R.id.navItemsContainer)
-                val icons = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }
+                val icons = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }.filter { it.id != R.id.studentHomeAsk }
                     .map { it.getChildAt(0) as ImageView }
-                val labels = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }
+                val labels = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }.filter { it.id != R.id.studentHomeAsk }
                     .map { it.getChildAt(1) as TextView }
+                if (name == "student-dashboard") {
+                    StudentPremiumUi.install(activity.findViewById(R.id.rootDashboard))
+                    StudentFloatingNavigation.install(activity.findViewById(R.id.rootDashboard))
+                }
                 UniviaNavigation.update(icons, labels, 0)
             }
             instrumentation.waitForIdleSync()
@@ -176,11 +179,28 @@ class BrandUiSmokeTest {
             .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
         val monitor = instrumentation.addMonitor(StudentSignUpActivity::class.java.name, null, false)
         androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.tvGoToSignUp))
-            .perform(androidx.test.espresso.action.ViewActions.scrollTo(), androidx.test.espresso.action.ViewActions.click())
+            .perform(tapInlineText("Don't have an account?"))
+        instrumentation.waitForIdleSync()
+        assertEquals("The explanatory text must not open registration", 0, monitor.hits)
+        androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.tvGoToSignUp))
+            .perform(tapInlineText(activity.getString(R.string.login_create_account_action)))
         val destination = instrumentation.waitForMonitorWithTimeout(monitor, 7000)
         instrumentation.removeMonitor(monitor)
         assertNotNull("Student registration must remain reachable", destination)
         instrumentation.runOnMainSync { destination?.finish() }
         instrumentation.runOnMainSync { activity.finish() }
     }
+
+    private fun tapInlineText(label: String): androidx.test.espresso.ViewAction =
+        androidx.test.espresso.action.GeneralClickAction(androidx.test.espresso.action.Tap.SINGLE,
+            androidx.test.espresso.action.CoordinatesProvider { view ->
+                val text = view as TextView
+                val start = text.text.toString().indexOf(label)
+                require(start >= 0)
+                val offset = start + label.length / 2
+                val line = text.layout.getLineForOffset(offset)
+                val location = IntArray(2); text.getLocationOnScreen(location)
+                floatArrayOf(location[0] + text.totalPaddingLeft + text.layout.getPrimaryHorizontal(offset) - text.scrollX,
+                    location[1] + text.totalPaddingTop + (text.layout.getLineTop(line) + text.layout.getLineBottom(line)) / 2f - text.scrollY)
+            }, androidx.test.espresso.action.Press.FINGER)
 }

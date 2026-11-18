@@ -1,5 +1,6 @@
 package com.example.kayara
 
+import android.animation.Animator
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
@@ -14,28 +15,37 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.lifecycle.Lifecycle
 import com.example.kayara.data.SupabaseDatabase
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.example.kayara.auth.SupabaseAuth
+import com.example.kayara.auth.RegistrationProfiles
 
 /** Shared sign-in: account permissions come from the authenticated server. */
 class StudentLoginActivity : AppCompatActivity() {
-    private val auth = FirebaseAuth.getInstance()
+    private val auth = SupabaseAuth.getInstance()
     private val db = SupabaseDatabase.getInstance()
     private lateinit var error: TextView
     private lateinit var login: View
     private lateinit var loginLabel: TextView
     private var signInLabel: CharSequence = ""
     private var busy = false
+    private lateinit var brandLogo: Logo3DView
+    private var logoAnimation: Animator? = null
+    private var logoRevealed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_student_login)
         UniviaInsets.apply(this)
         CampusLoginStyling.apply(this)
+        brandLogo = findViewById(R.id.loginAppLogo)
+        logoRevealed = savedInstanceState?.getBoolean("login_logo_revealed") ?: false
+        if (!logoRevealed && Logo3DView.motionEnabled(this)) {
+            brandLogo.prepareReveal(subtle = true)
+        }
         error = findViewById(R.id.tvError)
         login = findViewById(R.id.btnLogin)
         loginLabel = (login as ViewGroup).getChildAt(0) as TextView
@@ -58,8 +68,29 @@ class StudentLoginActivity : AppCompatActivity() {
             error.visibility = View.VISIBLE
             password.requestFocus()
         }
-        findViewById<View>(R.id.tvGoToSignUp).setOnClickListener {
+        intent.getStringExtra(PASSWORD_CHANGED_EMAIL)?.let { email ->
+            identity.setText(email)
+            error.setText(R.string.password_reset_complete)
+            error.setTextColor(getColor(R.color.text_primary)); error.visibility = View.VISIBLE
+            password.requestFocus()
+        }
+        val registrationPrompt = findViewById<TextView>(R.id.tvGoToSignUp)
+        registrationPrompt.bindAccountPrompt(R.string.login_create_account_prompt, R.string.login_create_account_action) {
             if (!busy) startActivity(Intent(this, StudentSignUpActivity::class.java))
+        }
+        findViewById<View>(R.id.forgotPassword).setOnClickListener {
+            if (!busy) startActivity(PasswordRecoveryActivity.intent(this, identity.text.toString()))
+        }
+        findViewById<View>(R.id.loginGoogle).setOnClickListener {
+            if (!busy) RegistrationNavigation.google(this, ::setBusy, ::fail)
+        }
+        listOf(R.id.loginGoogle).forEach { id ->
+            ViewCompat.setAccessibilityDelegate(findViewById(id), object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = "android.widget.Button"
+                }
+            })
         }
         var visible = false
         val toggle = findViewById<ImageView>(R.id.btnTogglePassword)
@@ -92,6 +123,7 @@ class StudentLoginActivity : AppCompatActivity() {
         }
         login.setOnClickListener {
             if (busy) return@setOnClickListener
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
             error.visibility = View.GONE
             val value = identity.text.toString().trim()
             val secret = password.text.toString()
@@ -114,6 +146,33 @@ class StudentLoginActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (logoRevealed || !Logo3DView.motionEnabled(this)) {
+            logoRevealed = true
+            brandLogo.restoreFinalState()
+            return
+        }
+        logoRevealed = true
+        brandLogo.afterFirstFrame {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && Logo3DView.motionEnabled(this)) {
+                logoAnimation = brandLogo.createRevealAnimator(subtle = true).also { it.start() }
+            } else brandLogo.restoreFinalState()
+        }
+    }
+
+    override fun onPause() {
+        logoAnimation?.cancel()
+        logoAnimation = null
+        brandLogo.restoreFinalState()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("login_logo_revealed", logoRevealed)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun signInWithUsername(candidates: List<String>, password: String) {
         db.collection("users").whereEqualTo("username", candidates.first()).limit(1).get()
             .addOnSuccessListener(this) { result ->
@@ -129,11 +188,6 @@ class StudentLoginActivity : AppCompatActivity() {
     private fun signIn(email: String, password: String) {
         auth.signInWithEmailAndPassword(email, password).addOnSuccessListener(this) {
             db.accountAccess().addOnSuccessListener(this) accessLoaded@{ access ->
-                if (!access.coordinator && !access.hasProfile) {
-                    auth.signOut()
-                    fail("Your account profile was not found. Complete Student registration using your existing password.")
-                    return@accessLoaded
-                }
                 if (!access.coordinator && !access.emailVerified) {
                     // This account still has an unfinished registration.
                     startActivity(Intent(this, VerifyEmailActivity::class.java)
@@ -141,20 +195,22 @@ class StudentLoginActivity : AppCompatActivity() {
                     setBusy(false)
                     return@accessLoaded
                 }
-                StartupDestinationCache.remember(this, access)
-                startActivity(Intent(this, if (access.coordinator) SuperAdminDashboardActivity::class.java
-                    else StudentDashboardActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                finish()
+                RegistrationNavigation.open(this, access)
             }.addOnFailureListener(this) {
                 auth.signOut()
                 fail(it.message ?: "Unable to load account access. Please try again.")
             }
         }.addOnFailureListener(this) {
-            fail(when (it) {
-                is FirebaseNetworkException -> "No network connection. Please check your network connection."
-                is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException -> "Invalid email, username, or password."
-                else -> "Sign-in failed. Please try again."
-            })
+            if (authenticationProblem(it) == AuthProblem.EMAIL_NOT_VERIFIED) {
+                setBusy(false)
+                startActivity(Intent(this, VerifyEmailActivity::class.java).putExtra(VerifyEmailActivity.FROM_REGISTRATION, true))
+            } else fail(getString(when (authenticationProblem(it)) {
+                AuthProblem.NETWORK -> R.string.auth_network_error
+                AuthProblem.RATE_LIMITED -> R.string.auth_rate_limited
+                AuthProblem.EMAIL_UNAVAILABLE -> R.string.auth_email_unavailable
+                AuthProblem.DISABLED -> R.string.auth_account_disabled
+                else -> R.string.auth_invalid_details
+            }))
         }
     }
 
@@ -166,6 +222,8 @@ class StudentLoginActivity : AppCompatActivity() {
         login.contentDescription = loginLabel.text
         ViewCompat.setStateDescription(login, if (value) getString(R.string.ui_in_progress) else null)
         findViewById<View>(R.id.tvGoToSignUp).isEnabled = !value
+        findViewById<View>(R.id.forgotPassword).isEnabled = !value
+        findViewById<View>(R.id.loginGoogle).isEnabled = !value
     }
 
     private fun fail(message: String) {
@@ -175,5 +233,8 @@ class StudentLoginActivity : AppCompatActivity() {
         error.visibility = View.VISIBLE
     }
 
-    companion object { const val VERIFIED_REGISTRATION_EMAIL = "registration.verifiedEmail" }
+    companion object {
+        const val VERIFIED_REGISTRATION_EMAIL = "registration.verifiedEmail"
+        const val PASSWORD_CHANGED_EMAIL = "recovery.passwordChangedEmail"
+    }
 }

@@ -1,0 +1,9 @@
+<resources>
+    <string name="reset_password_hint">Enter a new password</string>
+    <string name="reset_policy_loading">Loading password requirements…</string>
+    <string name="reset_policy_failed">Password requirements could not load. Check your connection and try again.</string>
+    <string name="document_purpose">Document purpose</string>
+    <string name="document_purpose_officers">Officer list</string>
+    <string name="document_purpose_general">Other organization document</string>
+    <string name="document_purpose_unclassified">Not classified · select the document purpose</string>
+</resources>

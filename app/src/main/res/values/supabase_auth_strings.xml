@@ -1,0 +1,15 @@
+<resources>
+    <string name="google_sign_in_unavailable">Google sign-in could not open. Try again or continue with your university email.</string>
+    <string name="google_sign_in_failed">Google sign-in could not finish. Try again or continue with your university email.</string>
+    <string name="auth_email_unavailable">Email delivery is not ready yet. Please contact your coordinator.</string>
+    <string name="auth_link_checking">Completing secure sign-in...</string>
+    <string name="auth_link_failed">Sign-in was cancelled or could not finish. Return to sign in and try Google again, or open the latest requested email link on this phone.</string>
+    <string name="password_reset_title">Choose a new password</string>
+    <string name="password_reset_new">New password</string>
+    <string name="password_reset_show">Show passwords</string>
+    <string name="password_reset_description">Choose a new password for your account. Your profile and organization access will stay linked to your account.</string>
+    <string name="password_reset_save">Save new password</string>
+    <string name="password_reset_saving">Saving password...</string>
+    <string name="password_reset_failed">The password could not be updated. Check the password or request a new reset link.</string>
+    <string name="password_reset_complete">Password updated. Sign in with your new password.</string>
+</resources>

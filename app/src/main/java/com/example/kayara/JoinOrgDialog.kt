@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,9 +13,9 @@ import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.DocumentSnapshot
 import com.example.kayara.data.SupabaseDatabase
 
@@ -39,17 +40,18 @@ class JoinOrgDialog(
     // Mopili ug file; i-tawag ang callback kung nakapili na
     private val requestFile: ((Uri) -> Unit) -> Unit,
 
-    // (message, documents, dialog, submitButton)
+    // (message, documents, dialog, submitButton, showInlineError)
     private val onSubmit: (
         String,
         List<Map<String, Any>>,
         Dialog,
-        TextView
+        TextView,
+        (String) -> Unit
     ) -> Unit
 ) {
 
     private val db = SupabaseDatabase.getInstance()
-    private val auth = FirebaseAuth.getInstance()
+    private val auth = SupabaseAuth.getInstance()
 
     private var requirements: List<RecruitmentRequirement> = emptyList()
 
@@ -58,8 +60,15 @@ class JoinOrgDialog(
     private val pickedNames = mutableMapOf<String, String>()
 
     private var loaded = false
+    private var loadFailed = false
     private var uploading = false
     private var closed = false
+
+    // Inline feedback inside the sheet; null hides it.
+    private var showError: (String?) -> Unit = {}
+
+    // requirementId -> "No file selected" label, so a missing required file is flagged in place.
+    private val slotLabels = mutableMapOf<String, TextView>()
 
     // Resulta sa availability check
     private data class Availability(
@@ -136,6 +145,15 @@ class JoinOrgDialog(
         val submitLabel =
             btnSubmit.text.toString()
 
+        val tvError =
+            view.findViewById<TextView>(R.id.tvJoinError)
+
+        showError = { message ->
+            tvError.text = message.orEmpty()
+            tvError.visibility =
+                if (message.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+
         tvTitle.text = "Join ${org.orgName}"
 
         closedNotice.visibility = View.GONE
@@ -145,11 +163,34 @@ class JoinOrgDialog(
         // Hulat una ang recruitment details
         setButtonEnabled(btnSubmit, false)
 
-        btnCancel.setOnClickListener {
+        // Typed messages and picked files are never discarded without asking.
+        fun hasInput() =
+            etMessage.text.isNotBlank() || pickedUris.isNotEmpty()
 
-            if (!uploading) {
+        fun requestClose() {
+            if (uploading) return
+            if (!hasInput()) {
                 dialog.dismiss()
+                return
             }
+            AlertDialog.Builder(context)
+                .setTitle(R.string.join_discard_title)
+                .setMessage(R.string.join_discard_message)
+                .setNegativeButton(R.string.ui_unsaved_keep, null)
+                .setPositiveButton(R.string.ui_unsaved_discard) { _, _ -> dialog.dismiss() }
+                .show()
+        }
+
+        dialog.setCancelable(false)
+
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode != KeyEvent.KEYCODE_BACK) return@setOnKeyListener false
+            if (event.action == KeyEvent.ACTION_UP) requestClose()
+            true
+        }
+
+        btnCancel.setOnClickListener {
+            requestClose()
         }
 
         // -----------------------------------------------------
@@ -232,47 +273,54 @@ class JoinOrgDialog(
         // LOAD ORGANIZATION (latest gikan sa Firestore)
         // -----------------------------------------------------
 
-        db.collection("organizations")
-            .document(org.organizationId)
-            .get()
-            .addOnSuccessListener { document ->
+        fun loadDetails() {
 
-                if (!fragment.isAdded) {
-                    return@addOnSuccessListener
-                }
+            loadFailed = false
+            showError(null)
+            btnSubmit.text = submitLabel
+            setButtonEnabled(btnSubmit, false)
 
-                checkAvailability(document) { availability ->
+            db.collection("organizations")
+                .document(org.organizationId)
+                .get()
+                .addOnSuccessListener { document ->
 
                     if (!fragment.isAdded) {
-                        return@checkAvailability
+                        return@addOnSuccessListener
                     }
 
-                    if (availability.allowed) {
-                        showOpenState(document)
-                    } else {
-                        showClosedState(
-                            availability.title,
-                            availability.message
-                        )
+                    checkAvailability(document) { availability ->
+
+                        if (!fragment.isAdded) {
+                            return@checkAvailability
+                        }
+
+                        if (availability.allowed) {
+                            showOpenState(document)
+                        } else {
+                            showClosedState(
+                                availability.title,
+                                availability.message
+                            )
+                        }
                     }
                 }
-            }
-            .addOnFailureListener {
+                .addOnFailureListener {
 
-                if (!fragment.isAdded) {
-                    return@addOnFailureListener
+                    if (!fragment.isAdded) {
+                        return@addOnFailureListener
+                    }
+
+                    // Without the requirements we can't tell the student what to upload,
+                    // so the only available action is to retry the load.
+                    loadFailed = true
+                    showError(context.getString(R.string.join_details_failed))
+                    btnSubmit.setText(R.string.join_try_again)
+                    setButtonEnabled(btnSubmit, true)
                 }
+        }
 
-                loaded = true
-
-                setButtonEnabled(btnSubmit, true)
-
-                Toast.makeText(
-                    fragment.requireContext(),
-                    "Unable to load recruitment details.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
+        loadDetails()
 
         // -----------------------------------------------------
         // SUBMIT
@@ -291,7 +339,7 @@ class JoinOrgDialog(
                     emptyList(),
                     dialog,
                     btnSubmit
-                )
+                ) { error -> showError(error) }
 
                 return
             }
@@ -306,25 +354,46 @@ class JoinOrgDialog(
 
         btnSubmit.setOnClickListener {
 
+            if (loadFailed) {
+                loadDetails()
+                return@setOnClickListener
+            }
+
             if (uploading || !loaded || closed) {
                 return@setOnClickListener
             }
 
             val missing =
-                requirements.firstOrNull {
+                requirements.filter {
                     it.required && !pickedUris.containsKey(it.id)
                 }
 
-            if (missing != null) {
+            if (missing.isNotEmpty()) {
 
-                Toast.makeText(
-                    context,
-                    "Please upload: ${missing.title}",
-                    Toast.LENGTH_LONG
-                ).show()
+                // Flag each missing slot where it is, and summarise above the actions.
+                missing.forEach { requirement ->
+                    slotLabels[requirement.id]?.apply {
+                        setText(R.string.join_required_missing_slot)
+                        setTextColor(context.getColor(R.color.error))
+                    }
+                }
+
+                showError(
+                    context.getString(
+                        R.string.join_missing_document,
+                        missing.joinToString { it.title }
+                    )
+                )
+
+                slotLabels[missing.first().id]?.let { label ->
+                    label.parent?.requestChildFocus(label, label)
+                    label.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
+                }
 
                 return@setOnClickListener
             }
+
+            showError(null)
 
             // I-check balik kung open pa gihapon ang recruitment
             // (basin gi-close o napuno na samtang naghulat ang student)
@@ -499,6 +568,8 @@ class JoinOrgDialog(
 
         container.removeAllViews()
 
+        slotLabels.clear()
+
         val context = fragment.requireContext()
 
         val inflater = LayoutInflater.from(context)
@@ -523,8 +594,13 @@ class JoinOrgDialog(
             val tvFile =
                 row.findViewById<TextView>(R.id.tvReqFile)
 
+            slotLabels[requirement.id] = tvFile
+
             val btnUpload =
                 row.findViewById<TextView>(R.id.btnReqUpload)
+
+            btnUpload.contentDescription =
+                "${btnUpload.text}: ${requirement.title}"
 
             btnUpload.setOnClickListener {
 
@@ -551,6 +627,14 @@ class JoinOrgDialog(
                     )
 
                     btnUpload.text = "Change"
+
+                    btnUpload.contentDescription =
+                        "Change file for ${requirement.title}"
+
+                    // Clear the summary once every required slot has a file.
+                    if (requirements.none { it.required && !pickedUris.containsKey(it.id) }) {
+                        showError(null)
+                    }
                 }
             }
 
@@ -586,7 +670,7 @@ class JoinOrgDialog(
 
         uploading = true
 
-        dialog.setCancelable(false)
+        showError(null)
 
         setButtonEnabled(btnSubmit, false)
 
@@ -614,8 +698,6 @@ class JoinOrgDialog(
 
                             uploading = false
 
-                            dialog.setCancelable(true)
-
                             btnSubmit.text = submitLabel
 
                             val documents =
@@ -638,7 +720,7 @@ class JoinOrgDialog(
                                 documents,
                                 dialog,
                                 btnSubmit
-                            )
+                            ) { error -> showError(error) }
                         }
                     }
                 },
@@ -650,17 +732,14 @@ class JoinOrgDialog(
                         failed = true
                         uploading = false
 
-                        dialog.setCancelable(true)
-
                         btnSubmit.text = submitLabel
 
                         setButtonEnabled(btnSubmit, true)
 
-                        Toast.makeText(
-                            context,
-                            "Upload failed: $error",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        // The picked files stay selected, so trying again re-uploads them.
+                        showError(
+                            context.getString(R.string.join_upload_failed, error)
+                        )
                     }
                 }
             )

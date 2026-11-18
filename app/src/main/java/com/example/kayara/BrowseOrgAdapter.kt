@@ -26,6 +26,8 @@ class BrowseOrgAdapter(
 
     private var currentQuery =
         ""
+    private var organizationCategory = ""
+    fun organizationCategory(value: String) { organizationCategory = value; applyFilters() }
 
     // =========================================================
     // VIEW HOLDER
@@ -81,10 +83,18 @@ class BrowseOrgAdapter(
                     false
                 )
 
+        // Approved redesign: a compact glass row (avatar, name, category · members, status pill).
+        view.background = CoordinatorKit.surface(parent.context, CoordinatorSurface.GLASS, 20f)
+        view.minimumHeight = (72 * parent.resources.displayMetrics.density).toInt()
+        CoordinatorUi.interactive(view, 20)
         return BrowseViewHolder(
             view
         )
     }
+    /** Counts per chip (All, Open to join, My organizations, Applied) over the current list. */
+    fun counts(): List<Int> = listOf(fullList.size,
+        fullList.count { it.category !in setOf("joined", "pending") && it.recruitmentStatus !in setOf("closed", "full") },
+        fullList.count { it.category == "joined" }, fullList.count { it.category == "pending" })
 
     // =========================================================
     // BIND
@@ -111,6 +121,8 @@ class BrowseOrgAdapter(
                 }
                 .take(4)
                 .uppercase()
+        // Four-letter codes (e.g. DEMO) need a smaller size to stay inside the circle.
+        holder.tvAvatar.textSize = if (holder.tvAvatar.text.length >= 4) 10f else 13f
 
         holder.tvAvatar.background
             ?.mutate()
@@ -181,8 +193,11 @@ class BrowseOrgAdapter(
         holder.tvName.text =
             org.orgName
 
-        holder.tvMeta.text =
-            "${org.memberCount} members"
+        // Approved redesign: "Category · N members"; the description lives on the details page.
+        val category = org.organizationCategory.takeUnless { it.isBlank() || it.lowercase(java.util.Locale.ROOT) in setOf("normal", "available", "joined", "pending") }.orEmpty()
+        holder.tvMeta.text = listOf(category, if (org.memberCount == 1) "1 member" else "${org.memberCount} members").filter { it.isNotBlank() }.joinToString(" · ")
+        holder.itemView.findViewById<TextView>(R.id.showcaseOrganizationDescription).visibility = View.GONE
+        holder.itemView.findViewById<TextView>(R.id.showcaseOrganizationCategory).visibility = View.GONE
 
         // =====================================================
         // CARD CLICK -> ORGANIZATION PROFILE
@@ -201,135 +216,30 @@ class BrowseOrgAdapter(
         // STATUS
         // =====================================================
 
-        when (
-            org.category
-        ) {
-
-            "joined" -> {
-
-                holder.tvStatus.text =
-                    "JOINED"
-
-                holder.tvStatus
-                    .setBackgroundResource(
-                        R.drawable.bg_joined_tag
-                    )
-
-                holder.tvStatus
-                    .setTextColor(
-                        holder.itemView
-                            .context
-                            .getColor(
-                                R.color.teal_deep_text
-                            )
-                    )
-
-                holder.tvStatus
-                    .setOnClickListener {
-
-                        openProfile(
-                            holder.itemView.context,
-                            org
-                        )
-                    }
-            }
-
-            "pending" -> {
-
-                holder.tvStatus.text =
-                    "PENDING"
-
-                holder.tvStatus
-                    .setBackgroundResource(
-                        R.drawable.bg_pending_tag
-                    )
-
-                holder.tvStatus
-                    .setTextColor(
-                        holder.itemView
-                            .context
-                            .getColor(
-                                R.color.pending_text
-                            )
-                    )
-
-                holder.tvStatus
-                    .setOnClickListener {
-
-                        openProfile(
-                            holder.itemView.context,
-                            org
-                        )
-                    }
-            }
-
-            else -> {
-
-                if (
-                    org.recruitmentStatus == "closed" ||
-                    org.recruitmentStatus == "full"
-                ) {
-
-                    holder.tvStatus.text =
-                        if (
-                            org.recruitmentStatus == "full"
-                        ) {
-                            "FULL"
-                        } else {
-                            "CLOSED"
-                        }
-
-                    holder.tvStatus
-                        .setBackgroundResource(
-                            R.drawable.bg_role_member
-                        )
-
-                    holder.tvStatus
-                        .setTextColor(
-                            holder.itemView
-                                .context
-                                .getColor(
-                                    R.color.coral_text
-                                )
-                        )
-
-                    holder.tvStatus
-                        .setOnClickListener {
-
-                            onJoinClick(
-                                org
-                            )
-                        }
-
-                } else {
-
-                    holder.tvStatus.text =
-                        "JOIN"
-
-                    holder.tvStatus
-                        .setBackgroundResource(
-                            R.drawable.bg_join_btn
-                        )
-
-                    holder.tvStatus
-                        .setTextColor(
-                            holder.itemView
-                                .context
-                                .getColor(
-                                    R.color.white
-                                )
-                        )
-
-                    holder.tvStatus
-                        .setOnClickListener {
-
-                            onJoinClick(
-                                org
-                            )
-                        }
-                }
-            }
+        // Approved redesign: status pills (Member, Under review, Not recruiting/Full); open organizations need no
+        // pill — the row opens the details page, whose fixed bar holds Apply to join.
+        val context = holder.itemView.context
+        val dp = context.resources.displayMetrics.density
+        fun pill(label: String, tone: CoordinatorKit.Pill) {
+            holder.tvStatus.visibility = View.VISIBLE
+            holder.tvStatus.text = label
+            holder.tvStatus.setTextColor(tone.fg)
+            holder.tvStatus.background = android.graphics.drawable.GradientDrawable().apply { setColor(tone.bg); cornerRadius = 999 * dp }
+            holder.tvStatus.minHeight = 0; holder.tvStatus.minimumHeight = 0
+            holder.tvStatus.setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
+            holder.tvStatus.isClickable = false; holder.tvStatus.isFocusable = false
+            holder.tvStatus.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        when {
+            org.category == "joined" -> pill(StudentStatusLabels.MEMBER, CoordinatorKit.Pill.OK)
+            org.category == "pending" -> pill(StudentStatusLabels.UNDER_REVIEW, CoordinatorKit.Pill.WARN)
+            org.recruitmentStatus == "full" -> pill(StudentStatusLabels.FULL, CoordinatorKit.Pill.MUTED)
+            org.recruitmentStatus == "closed" -> pill(StudentStatusLabels.CLOSED, CoordinatorKit.Pill.MUTED)
+            else -> holder.tvStatus.visibility = View.GONE
+        }
+        // The row is the single control; its spoken name carries the status.
+        holder.itemView.contentDescription = listOf(org.orgName, holder.tvMeta.text.toString(),
+            if (holder.tvStatus.visibility == View.VISIBLE) holder.tvStatus.text.toString() else "").filter { it.isNotBlank() }.joinToString(", ")
     }
 
     // =========================================================
@@ -395,20 +305,22 @@ class BrowseOrgAdapter(
 
         displayedList =
             fullList
+                .filter { organizationCategory.isBlank() || it.organizationCategory == organizationCategory }
                 .filter { org ->
-
-                    currentCategory == "all" ||
-                            org.category ==
-                            currentCategory
+                    when (currentCategory) {
+                        "all" -> true
+                        // Open to join: not a member, not applied, and recruitment open.
+                        "open" -> org.category !in setOf("joined", "pending") && org.recruitmentStatus !in setOf("closed", "full")
+                        else -> org.category == currentCategory
+                    }
                 }
                 .filter { org ->
-
-                    currentQuery.isBlank() ||
-                            org.orgName.contains(
-                                currentQuery,
-                                ignoreCase = true
-                            )
+                    // Search covers name, code, category and description (approved redesign).
+                    currentQuery.isBlank() || currentQuery.trim().split(Regex("\\s+")).all { word ->
+                        listOf(org.orgName, org.shortCode, org.organizationCategory, org.description).any { it.contains(word, ignoreCase = true) }
+                    }
                 }
+                .sortedBy { it.orgName.lowercase() }
 
         notifyDataSetChanged()
     }

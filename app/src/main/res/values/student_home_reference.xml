@@ -1,0 +1,46 @@
+<resources>
+    <item name="studentToolEvents" type="id"/><item name="studentToolForms" type="id"/><item name="studentToolMembership" type="id"/><item name="studentToolAnnouncements" type="id"/><item name="studentToolOrganizationRequest" type="id"/><item name="studentHomeCommunityCard" type="id"/>
+    <style name="ShapeAppearance.Home.Update" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">12dp</item></style>
+    <string name="home_explore_link">See All &#8594;</string>
+    <color name="home_canvas">#F5F2FF</color>
+    <color name="home_ink">#171044</color>
+    <color name="home_secondary">#55506F</color>
+    <color name="home_violet">#6024E8</color>
+    <color name="home_blue">#1268E8</color>
+    <color name="home_orange">#FF8B1B</color>
+    <color name="home_gradient_blue">#0879F6</color>
+    <color name="home_gradient_violet">#9850EE</color>
+    <style name="TextAppearance.Home.Title" parent="TextAppearance.StudentPremium.Title">
+        <item name="android:textColor">@color/home_ink</item><item name="android:fontFamily">@font/poppins_bold</item><item name="fontFamily">@font/poppins_bold</item><item name="android:textSize">18sp</item>
+    </style>
+    <style name="TextAppearance.Home.Section" parent="TextAppearance.Home.Title"><item name="android:textSize">16sp</item></style>
+    <style name="TextAppearance.Home.Body" parent="TextAppearance.StudentPremium.Body"><item name="android:textColor">@color/home_ink</item><item name="android:textSize">12sp</item></style>
+    <style name="TextAppearance.Home.Meta" parent="TextAppearance.Home.Body"><item name="android:textSize">12sp</item><item name="android:textColor">@color/home_secondary</item></style>
+    <style name="TextAppearance.Home.Action" parent="TextAppearance.Home.Body"><item name="android:textColor">@color/home_violet</item><item name="android:fontFamily">@font/poppins_semibold</item><item name="fontFamily">@font/poppins_semibold</item></style>
+    <style name="TextAppearance.Home.Tool" parent="TextAppearance.Home.Meta">
+        <item name="android:textColor">@color/home_ink</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+        <item name="fontFamily">@font/poppins_regular</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <dimen name="home_tool_card_width">96dp</dimen>
+    <dimen name="home_tool_card_height">68dp</dimen>
+    <dimen name="home_tool_card_gap">6dp</dimen>
+    <dimen name="home_tool_card_padding">8dp</dimen>
+    <string name="home_morning">Good morning</string><string name="home_afternoon">Good afternoon</string><string name="home_evening">Good evening</string>
+    <string name="home_greeting">%1$s,\n%2$s!</string>
+    <string name="home_intro">Discover organizations, opportunities, and campus updates in one place.</string>
+    <string name="home_join_more">Join more</string>
+    <string name="home_no_orgs">Your organizations will appear here.</string>
+    <string name="home_find">Find your</string><string name="home_community">community</string>
+    <string name="home_explore_body">Join a campus organization that fits your interests.</string>
+    <string name="home_explore_action">Explore organizations &#8594;</string>
+    <string name="home_tools_body">Quick access to your campus tools.</string>
+    <string name="home_events">Events</string><string name="home_forms">Forms</string><string name="home_membership">Membership</string><string name="home_announcements">Campus feed</string>
+    <string name="home_application_status">Membership applications</string><string name="home_view_all">See All &#8594;</string>
+    <string name="home_ask">Ask Univia</string><string name="home_assistant">Your campus assistant</string>
+    <string name="home_assistant_prompt">How can I help?</string><string name="home_assistant_match">Find an organization for me</string><string name="home_assistant_membership">Check my membership</string><string name="home_assistant_updates">Show campus updates</string>
+    <string name="home_choose_org">Choose an organization</string><string name="home_join_first">Explore organizations to access their events and forms.</string>
+    <string name="home_announcement_badge">Announcement</string><string name="home_update_open">Read campus update: %1$s</string>
+    <string name="home_news_page">Campus update %1$d of %2$d</string>
+</resources>

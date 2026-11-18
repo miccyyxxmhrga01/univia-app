@@ -34,18 +34,17 @@
 
             <!-- BACK -->
 
-            <TextView
+            <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="40dp"
+                android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_application_back"
+                android:padding="12dp"
+                android:src="@drawable/ic_chat_back"
+                app:tint="@color/home_violet"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/ui_back"
                 android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="‹"
-                android:textColor="@color/brand_navy"
-                android:textSize="29sp"
-                android:textStyle="bold" />
+                android:focusable="true" />
 
 
             <!-- TITLE -->

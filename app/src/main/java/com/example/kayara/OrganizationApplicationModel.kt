@@ -8,7 +8,7 @@ import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import java.util.UUID
 
 data class ApplicationProgress(val busy: Boolean = false, val message: String = "", val failed: Boolean = false, val complete: Boolean = false)
@@ -24,6 +24,38 @@ class OrganizationApplicationModel : ViewModel() {
     var selectedSlot = 0
     @Volatile var busy = false
         private set
+    /** True once this model holds the screen's data (new, restored, or kept across rotation). */
+    var hydrated = false
+
+    /**
+     * Chosen files and finished uploads, for onSaveInstanceState. Android and [SessionRestore] keep this
+     * across process death and app restarts, so a half-finished request keeps its documents and its id
+     * (a retry after a partial upload never duplicates the request).
+     */
+    fun save(state: android.os.Bundle, uid: String) {
+        val files = org.json.JSONArray()
+        for (i in uris.indices) files.put(org.json.JSONObject().put("uri", uris[i]?.toString().orEmpty()).put("name", names[i])
+            .put("document", documents[i]?.let { org.json.JSONObject(it) } ?: org.json.JSONObject.NULL))
+        state.putString("orgRequest.uid", uid); state.putString("orgRequest.id", applicationId)
+        state.putBoolean("orgRequest.editing", editing); state.putInt("orgRequest.slot", selectedSlot)
+        state.putString("orgRequest.files", files.toString())
+    }
+
+    /** Restores [save]d data for the same account only. */
+    fun restore(state: android.os.Bundle?, uid: String) {
+        if (hydrated) return
+        hydrated = true
+        if (state == null || uid.isBlank() || state.getString("orgRequest.uid") != uid) return
+        applicationId = state.getString("orgRequest.id")?.takeIf(String::isNotBlank) ?: applicationId
+        editing = state.getBoolean("orgRequest.editing", editing); selectedSlot = state.getInt("orgRequest.slot", 0)
+        val files = runCatching { org.json.JSONArray(state.getString("orgRequest.files") ?: "[]") }.getOrNull() ?: return
+        for (i in 0 until minOf(files.length(), uris.size)) {
+            val file = files.optJSONObject(i) ?: continue
+            uris[i] = file.optString("uri").takeIf(String::isNotBlank)?.let(Uri::parse)
+            names[i] = file.optString("name")
+            documents[i] = file.optJSONObject("document")?.let { doc -> doc.keys().asSequence().associateWith { doc.opt(it) } }
+        }
+    }
 
     companion object {
         val keys = listOf("police_clearance_lead_organizer", "proposed_constitution_bylaws", "list_of_members", "adviser_nominees", "annual_work_plan")
@@ -36,7 +68,7 @@ class OrganizationApplicationModel : ViewModel() {
         if (name.isBlank() || description.isBlank()) { fail("Enter the organization name and description."); return }
         val missing = documents.indices.firstOrNull { documents[it] == null && uris[it] == null }
         if (missing != null) { fail("Attach ${labels[missing]}."); return }
-        val user = FirebaseAuth.getInstance().currentUser ?: run { fail("Please sign in again."); return }
+        val user = SupabaseAuth.getInstance().currentUser ?: run { fail("Please sign in again."); return }
         busy = true
         progress.value = ApplicationProgress(true, "Checking your account…")
         val db = SupabaseDatabase.getInstance()
@@ -45,7 +77,7 @@ class OrganizationApplicationModel : ViewModel() {
                 fail("A registered Student account is required."); return@addOnSuccessListener
             }
             fun save() {
-                if (FirebaseAuth.getInstance().currentUser?.uid != user.uid) { fail("Your sign-in changed. Please try again."); return }
+                if (SupabaseAuth.getInstance().currentUser?.uid != user.uid) { fail("Your sign-in changed. Please try again."); return }
                 progress.postValue(ApplicationProgress(true, "Saving application…"))
                 val payload = mapOf("applicationId" to applicationId, "uid" to user.uid,
                     "fullName" to profile.getString("fullName").orEmpty(),

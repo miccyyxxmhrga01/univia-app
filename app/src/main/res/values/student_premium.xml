@@ -1,0 +1,85 @@
+<resources>
+    <color name="student_canvas">#F4F0FF</color>
+    <color name="student_ink">#171044</color>
+    <color name="student_secondary">#55506F</color>
+    <color name="student_accent">#6024E8</color>
+    <color name="student_accent_soft">#EBE2FF</color>
+    <color name="student_canvas_top">#FBF9FF</color>
+    <color name="student_canvas_bottom">#ECE6FF</color>
+    <color name="student_bloom_violet">#30C9B9F0</color>
+    <color name="student_bloom_cyan">#189ACFE7</color>
+    <color name="student_bloom_lilac">#24D2B9E4</color>
+    <!-- Glass in every role (2026-11-18): the same frosted panel as the President workspace (CoordinatorSurface.FROST). -->
+    <color name="student_glass_top">#C2FFFFFF</color>
+    <color name="student_glass_bottom">#7AFFFFFF</color>
+    <!-- Frosted dock. Android views cannot blur what scrolls behind them, so the pane stays ~90%
+         opaque (page text behind it would otherwise compete with the labels); the sheen, tint,
+         grain and two-tone edge carry the glass instead. -->
+    <color name="student_nav_top">#EBFFFFFF</color>
+    <color name="student_nav_bottom">#E3F2EDFF</color>
+    <color name="student_nav_glow">#2E4B2BB0</color>
+    <color name="student_nav_edge">#1F4B2BB0</color>
+    <color name="student_nav_tint">#1C8B5CF6</color>
+    <color name="student_nav_lens_gloss">#38FFFFFF</color>
+    <color name="student_nav_lens_glow">#596024E8</color>
+    <color name="student_nav_lens_rim_top">#B3FFFFFF</color>
+    <color name="student_nav_lens_rim_bottom">#26FFFFFF</color>
+    <color name="student_nav_lens_top">#E6FFFFFF</color>
+    <color name="student_nav_lens_bottom">#B3BFD5FC</color>
+    <color name="student_nav_reflection">#80FFFFFF</color>
+    <color name="student_nav_refraction">#248CB4F6</color>
+    <color name="student_nav_marker">#5668BB</color>
+    <color name="student_control_top">#B8FFFFFF</color>
+    <color name="student_control_bottom">#B3EEE7FF</color>
+    <color name="student_glass_pressed_top">#B3E6EDFA</color>
+    <color name="student_glass_pressed_bottom">#99DDE8F6</color>
+    <color name="student_selected_top">#EEE8FF</color>
+    <color name="student_selected_bottom">#E4D6FF</color>
+    <color name="student_primary_start">#2956CC</color>
+    <color name="student_primary_end">#3A65D6</color>
+    <color name="student_primary_pressed_start">#1E42AB</color>
+    <color name="student_primary_pressed_end">#2853C2</color>
+    <color name="student_rim_top">#F5FFFFFF</color>
+    <color name="student_rim_bottom">#55FFFFFF</color>
+    <color name="student_shadow">#2E3B176A</color>
+    <color name="student_clear_pressed">#44FFFFFF</color>
+    <color name="student_member_fill">#DDE6F3EE</color>
+    <color name="student_member_ink">#24644F</color>
+    <color name="student_pending_fill">#DDE6EDFF</color>
+    <color name="student_pending_ink">#294FA9</color>
+    <color name="student_rejected_fill">#DDF9E9EF</color>
+    <color name="student_rejected_ink">#96394F</color>
+    <color name="student_muted_fill">#DDEAF0F6</color>
+    <item name="studentPremiumSurface" type="id" />
+    <item name="studentPremiumInstalled" type="id" />
+    <style name="TextAppearance.StudentPremium.Title" parent="TextAppearance.Univia.Title">
+        <item name="android:textColor">@color/student_ink</item>
+        <item name="android:textSize">26sp</item>
+    </style>
+    <style name="TextAppearance.StudentPremium.Section" parent="TextAppearance.Univia.Section">
+        <item name="android:textColor">@color/student_ink</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="TextAppearance.StudentPremium.Body" parent="TextAppearance.Univia.Body">
+        <item name="android:textColor">@color/student_ink</item>
+    </style>
+    <style name="TextAppearance.StudentPremium.Meta" parent="TextAppearance.Univia.Metadata">
+        <item name="android:textColor">@color/student_secondary</item>
+    </style>
+    <style name="TextAppearance.StudentPremium.Action" parent="TextAppearance.Univia.Action">
+        <item name="android:textColor">@color/student_accent</item>
+    </style>
+    <string name="student_premium_explore_loading">Loading organizations...</string>
+    <string name="student_premium_explore_empty">No organizations found.</string>
+    <string name="student_premium_explore_error">Could not load organizations. Check your connection and try again.</string>
+    <string name="student_premium_alerts_empty">No notifications yet.</string>
+    <string name="student_premium_alerts_empty_body">New notifications will appear here.</string>
+    <string name="student_premium_alerts_error">Could not load your notifications</string>
+    <string name="student_premium_alerts_error_body">Check your connection and try again.</string>
+    <string name="student_premium_edit">Edit profile</string>
+    <string name="student_premium_email">Email address</string>
+    <string name="student_premium_contact">Contact number</string>
+    <string name="student_premium_year">Year level</string>
+    <string name="student_premium_not_set">Not set</string>
+    <string name="student_premium_student">Student</string>
+</resources>

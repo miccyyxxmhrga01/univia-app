@@ -1,0 +1,27 @@
+<resources>
+    <string name="profile_campus">BISU Balilihan Campus</string>
+    <string name="profile_student_id">Student ID</string>
+    <string name="profile_id_value">Student ID: %1$s</string>
+    <string name="profile_qr">My QR</string>
+    <string name="profile_qr_description">QR code containing your displayed name and student ID</string>
+    <string name="profile_memberships">Memberships</string>
+    <string name="profile_picture_description">Student profile picture</string>
+    <style name="TextAppearance.Profile.Title" parent="TextAppearance.Home.Title"><item name="android:textSize">26sp</item><item name="android:textStyle">bold</item></style>
+    <style name="TextAppearance.Profile.Name" parent="TextAppearance.Home.Title"><item name="android:textSize">20sp</item><item name="android:textStyle">bold</item></style>
+    <style name="TextAppearance.Profile.Section" parent="TextAppearance.Home.Section"><item name="android:textStyle">bold</item></style>
+    <style name="TextAppearance.Profile.RowTitle" parent="TextAppearance.Home.Action"><item name="android:textSize">14sp</item><item name="android:textColor">@color/home_ink</item><item name="android:textStyle">bold</item></style>
+    <style name="TextAppearance.Profile.Value" parent="TextAppearance.Profile.RowTitle"><item name="android:textSize">13sp</item></style>
+    <style name="Profile.Shortcut" parent="">
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">4dp</item><item name="android:minHeight">60dp</item>
+        <item name="android:orientation">horizontal</item><item name="android:gravity">center_vertical</item>
+        <item name="android:padding">10dp</item><item name="android:clickable">true</item><item name="android:focusable">true</item>
+    </style>
+    <style name="Profile.QuickAction" parent="">
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">match_parent</item><item name="android:layout_weight">1</item>
+        <item name="android:minHeight">64dp</item><item name="android:padding">6dp</item><item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item><item name="android:clickable">true</item><item name="android:focusable">true</item>
+    </style>
+</resources>

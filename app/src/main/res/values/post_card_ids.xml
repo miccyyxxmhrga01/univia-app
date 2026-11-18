@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- View tags for the redesigned post cards (PostCardUi.kt). -->
+<resources>
+    <item name="postCardStyled" type="id" />
+    <item name="postHeartLiked" type="id" />
+</resources>

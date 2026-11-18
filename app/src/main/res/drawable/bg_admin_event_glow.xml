@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/brand_navy" /><corners android:radius="0dp" />
+<!-- Soft violet light behind the Create Event header (glass style, 2026-11-18). It had become a solid navy
+     rectangle, which drew two dark blocks over the title. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="75dp"
+        android:startColor="#4D8B5CF6"
+        android:centerColor="#1F8B5CF6"
+        android:endColor="#008B5CF6" />
 </shape>

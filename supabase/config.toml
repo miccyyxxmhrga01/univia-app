@@ -1,5 +1,40 @@
 project_id = "Univia"
 
+[auth]
+minimum_password_length = 8
+password_requirements = "lower_upper_letters_digits"
+additional_redirect_urls = ["univia://auth/callback**"]
+
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "1m"
+
+[auth.email.template.confirmation]
+subject = "Your UNIVIA verification code"
+content_path = "./supabase/templates/confirmation-code.html"
+
+[auth.email.template.invite]
+subject = "You're invited to UNIVIA"
+content_path = "./supabase/templates/invite-user.html"
+
+[auth.email.template.magic_link]
+subject = "Your UNIVIA sign-in link"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your UNIVIA email change"
+content_path = "./supabase/templates/email-change.html"
+
+[auth.email.template.recovery]
+subject = "Reset your UNIVIA password"
+content_path = "./supabase/templates/reset-password.html"
+
+[auth.email.template.reauthentication]
+subject = "Confirm your UNIVIA identity"
+content_path = "./supabase/templates/reauthentication.html"
+
 [functions.bbco-data]
-# The handler verifies Firebase RS256 signatures, issuer, audience and expiry itself.
+# The handler verifies each Supabase session with this project's Auth API.
 verify_jwt = false

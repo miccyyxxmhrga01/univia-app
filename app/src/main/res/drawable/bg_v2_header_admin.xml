@@ -1,1 +1,2 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/surface" /></shape>
+<!-- Transparent: the Create Event header sits on the shared glass aura (2026-11-18). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@android:color/transparent" /></shape>

@@ -30,7 +30,7 @@ begin
     original_profile := bbco_private.document('users/multi-manager');
 
     -- Reviewing an application alone must not change permissions or the account.
-    perform pg_temp.save_multi_org(applicant, 'adminApplications/multi-application',
+    perform pg_temp.save_multi_org(coordinator, 'adminApplications/multi-application',
         '{"uid":"multi-applicant","email":"multi-applicant@bisu.edu.ph","role":"admin","status":"pending"}');
     perform pg_temp.save_multi_org(coordinator, 'adminApplications/multi-application', '{"status":"approved"}', 'update');
     access := public.bbco_access(applicant, '{}');

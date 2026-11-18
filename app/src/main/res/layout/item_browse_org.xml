@@ -1,96 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:background="@drawable/bg_card"
-    android:padding="12dp"
-    android:layout_marginBottom="10dp"
-    android:clickable="true"
-    android:focusable="true">
-
-    <!-- =====================================================
-         ORGANIZATION AVATAR
-         Actual profile picture + initials fallback
-         ===================================================== -->
-
-    <FrameLayout
-        android:layout_width="44dp"
-        android:layout_height="44dp">
-
-        <!-- FALLBACK INITIALS -->
-
-        <TextView
-            android:id="@+id/tvBrowseAvatar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_avatar_circle"
-            android:gravity="center"
-            android:text="ORG"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <!-- CURRENT ORGANIZATION PROFILE PICTURE -->
-
-        <ImageView
-            android:id="@+id/imgBrowseAvatar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop"
-            android:visibility="gone"
-            android:contentDescription="Organization profile picture" />
-
-    </FrameLayout>
-
-    <!-- =====================================================
-         ORGANIZATION INFO
-         ===================================================== -->
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_marginStart="12dp"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/tvBrowseOrgName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Organization Name"
-            android:textColor="@color/dark_blue"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/tvBrowseOrgMeta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Members"
-            android:textColor="@color/text_gray"
-            android:textSize="12sp" />
-
-    </LinearLayout>
-
-    <!-- =====================================================
-         STATUS / JOIN BUTTON
-         ===================================================== -->
-
-    <TextView
-        android:id="@+id/tvBrowseStatus"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp"
-        android:text="JOIN"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-</LinearLayout>
+<com.example.kayara.StudentHomeGlassCard xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp" android:clickable="true" android:focusable="true" android:minHeight="104dp">
+ <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:layout_marginEnd="10dp"><TextView android:id="@+id/tvBrowseAvatar" android:background="@drawable/profile_avatar" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textColor="@color/white" android:textSize="13sp" android:fontFamily="@font/poppins_bold"/><ImageView android:id="@+id/imgBrowseAvatar" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="@null" android:visibility="gone"/></FrameLayout>
+ <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+  <TextView android:id="@+id/tvBrowseOrgName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/home_ink" android:textSize="13sp" android:fontFamily="@font/poppins_bold"/>
+  <TextView android:id="@+id/tvBrowseOrgMeta" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/home_secondary" android:textSize="12sp" android:fontFamily="@font/poppins_regular"/>
+  <TextView android:id="@+id/showcaseOrganizationDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/home_secondary" android:textSize="12sp" android:fontFamily="@font/poppins_regular" android:maxLines="3" android:ellipsize="end"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end" android:layout_marginStart="6dp">
+  <TextView android:id="@+id/showcaseOrganizationCategory" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="96dp" android:textColor="@color/home_violet" android:textSize="12sp" android:fontFamily="@font/poppins_regular" android:padding="5dp" android:background="@drawable/profile_badge"/>
+  <TextView android:id="@+id/tvBrowseStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="56dp" android:minHeight="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="12sp" android:fontFamily="@font/poppins_semibold" android:clickable="true" android:focusable="true"/>
+ </LinearLayout>
+</com.example.kayara.StudentHomeGlassCard>

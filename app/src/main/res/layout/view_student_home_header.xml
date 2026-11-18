@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <com.example.kayara.StudentCampusCard android:id="@+id/studentHomeHero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp">
+        <!-- Approved redesign: date eyebrow, greeting and a one-line summary of memberships and requests. -->
+        <LinearLayout android:id="@+id/studentHomeHeroCopy" android:layout_width="210dp" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="16dp" android:paddingEnd="8dp" android:paddingBottom="18dp">
+            <TextView android:id="@+id/studentHomeHeroEyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="@color/co_violet" android:fontFamily="@font/poppins_semibold" android:includeFontPadding="false" />
+            <TextView android:id="@+id/studentHomeHeroGreeting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="19sp" android:textColor="@color/co_deep" android:text="Good morning, Student" android:includeFontPadding="false" android:accessibilityHeading="true" android:fontFamily="@font/poppins_semibold" />
+            <TextView android:id="@+id/studentHomeHeroSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" android:lineSpacingExtra="2dp" android:textColor="@color/co_ink" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" />
+        </LinearLayout>
+    </com.example.kayara.StudentCampusCard>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_marginEnd="8dp" android:src="@drawable/home_layers" android:contentDescription="@null" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/student_home_organizations" android:textAppearance="@style/TextAppearance.Home.Section" android:accessibilityHeading="true" android:fontFamily="@font/poppins_bold" android:textStyle="bold" />
+        <TextView android:id="@+id/btnJoinOrgShortcut" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="64dp" android:paddingStart="8dp" android:gravity="center" android:text="@string/home_explore_link" android:textAppearance="@style/TextAppearance.Home.Action" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:fontFamily="@font/poppins_semibold" />
+    </LinearLayout>
+    <TextView android:id="@+id/studentHomeOrganizationState" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Home.Meta" android:text="@string/student_home_loading" android:paddingBottom="8dp" android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/studentHomeRetryOrganizations" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:text="@string/student_home_retry" android:textAppearance="@style/TextAppearance.Home.Action" android:visibility="gone" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackground" android:fontFamily="@font/poppins_semibold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:orientation="vertical">
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:fillViewport="true" android:scrollbars="none">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <LinearLayout android:id="@+id/myOrgsContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                <!-- Approved redesign: a dashed "Explore organizations" card ends the row of joined organizations. -->
+                <LinearLayout android:id="@+id/studentHomeJoinMore" android:layout_width="148dp" android:layout_height="wrap_content" android:minHeight="128dp" android:orientation="vertical" android:gravity="center" android:padding="14dp" android:clickable="true" android:focusable="true" android:contentDescription="@string/student_home_explore_action" android:foreground="?attr/selectableItemBackground">
+                    <FrameLayout android:id="@+id/studentHomeJoinMoreFace" android:layout_width="40dp" android:layout_height="40dp">
+                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/co_ic_search" app:tint="@color/co_violet" android:contentDescription="@null" />
+                    </FrameLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/student_home_explore_action" android:textSize="12sp" android:textColor="@color/co_violet" android:fontFamily="@font/poppins_semibold" />
+                </LinearLayout>
+                <TextView android:id="@+id/studentHomeNoOrganizations" android:layout_width="180dp" android:layout_height="wrap_content" android:padding="12dp" android:text="@string/home_no_orgs" android:textAppearance="@style/TextAppearance.Home.Meta" android:visibility="gone" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+    <!-- Coming up (approved redesign): the next published activity of each joined organization; hidden when none. -->
+    <LinearLayout android:id="@+id/studentHomeComingUp" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp" android:layout_marginBottom="8dp">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_nav_orgs" app:tint="@color/home_violet" android:layout_marginEnd="8dp" android:contentDescription="@null" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_quick_tools" android:textAppearance="@style/TextAppearance.Home.Section" android:accessibilityHeading="true" android:fontFamily="@font/poppins_bold" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:visibility="gone" android:id="@+id/studentHomeToolsSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="30dp" android:layout_marginTop="2dp" android:layout_marginBottom="10dp" android:text="@string/home_tools_body" android:textAppearance="@style/TextAppearance.Home.Meta" />
+    <!-- Tools: an equal-width grid (approved redesign), built in StudentHomeContent.buildTools. -->
+    <LinearLayout android:id="@+id/studentHomeTools" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="2dp" android:paddingBottom="6dp" />
+    <TextView android:id="@+id/studentHomeApplicationHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:layout_marginBottom="6dp" android:text="@string/home_application_status" android:textAppearance="@style/TextAppearance.Home.Action" android:textColor="@color/home_ink" android:visibility="gone" android:fontFamily="@font/poppins_semibold" />
+    <TextView android:id="@+id/studentHomeEmptyApplications" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/student_home_no_applications" android:textAppearance="@style/TextAppearance.Home.Meta" android:visibility="gone" />
+    <!-- Application status now lives in the Requests tab; the greeting summarizes waiting requests. -->
+    <LinearLayout android:id="@+id/studentHomeApplications" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
+    <LinearLayout android:id="@+id/studentHomeUpdatesHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/home_megaphone" android:layout_marginEnd="8dp" android:contentDescription="@null" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/student_home_updates" android:textAppearance="@style/TextAppearance.Home.Section" android:accessibilityHeading="true" android:fontFamily="@font/poppins_bold" android:textStyle="bold" />
+        <TextView android:id="@+id/studentHomeViewUpdates" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingStart="8dp" android:gravity="center" android:text="@string/home_view_all" android:textAppearance="@style/TextAppearance.Home.Action" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackground" android:fontFamily="@font/poppins_semibold" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/studentHomeNews" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="96dp" android:clipToPadding="false" android:visibility="gone" />
+    <LinearLayout android:id="@+id/studentHomeNewsDots" android:layout_width="match_parent" android:layout_height="20dp" android:orientation="horizontal" android:gravity="center" android:visibility="gone" />
+</LinearLayout>

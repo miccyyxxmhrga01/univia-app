@@ -15,10 +15,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
+import org.json.JSONObject
 import android.app.Activity
 import android.content.Intent
 
@@ -26,16 +27,23 @@ import android.content.Intent
 class BrowseOrgsFragment : Fragment() {
 
     private lateinit var orgAdapter: BrowseOrgAdapter
+    private var browseRoot: View? = null
+    private var browseSkeleton: PageSkeletonView? = null
+    private var organizationsLoading = true
+    private var organizationsFailed = false
+    private var joinOffered = false
+    private var selectedOrganizationCategory = ""
+    private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
 
     private lateinit var chipAll: TextView
     private lateinit var chipJoined: TextView
     private lateinit var chipPending: TextView
 
-    private lateinit var auth: FirebaseAuth
+    private lateinit var auth: SupabaseAuth
     private lateinit var db: SupabaseDatabase
 
     // Maximum number of organizations a student can join
-    private val MAX_ORGANIZATIONS = 3
+    private val MAX_ORGANIZATIONS = MembershipEligibility.LIMIT
 
     // FIX: gikan sa Firestore (parehas sa Super Admin)
     private var baseOrganizations: List<OrganizationModel> = emptyList()
@@ -79,6 +87,7 @@ class BrowseOrgsFragment : Fragment() {
             container,
             false
         )
+        view.findViewById<View>(R.id.showcaseDirectoryBell).setOnClickListener { (activity as? StudentDashboardActivity)?.navigateToNotificationsTab() }
 
 
         // OPEN AI ORGANIZATION MATCHER
@@ -96,7 +105,7 @@ class BrowseOrgsFragment : Fragment() {
         }
 
 
-        auth = FirebaseAuth.getInstance()
+        auth = SupabaseAuth.getInstance()
         db = SupabaseDatabase.getInstance()
 
         val rvBrowseOrgs =
@@ -124,6 +133,19 @@ class BrowseOrgsFragment : Fragment() {
         )
 
         rvBrowseOrgs.adapter = orgAdapter
+        browseRoot = view
+        restyle(view)
+        organizationsLoading = true
+        organizationsFailed = false
+        orgAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() { renderBrowseState() }
+        })
+        view.findViewById<View>(R.id.studentExploreRetry).setOnClickListener {
+            organizationsLoading = true
+            organizationsFailed = false
+            renderBrowseState()
+            listenForOrganizations()
+        }
 
         listenForOrganizations()
         listenForMemberships()
@@ -142,6 +164,12 @@ class BrowseOrgsFragment : Fragment() {
         chipPending.setOnClickListener {
             setActiveChip(chipPending)
             orgAdapter.filter("pending")
+        }
+        view.findViewById<View>(R.id.showcaseOrganizationFilter).setOnClickListener { anchor ->
+            android.widget.PopupMenu(requireContext(), anchor).apply {
+                listOf("All" to "all", "Joined" to "joined", "Pending" to "pending").forEachIndexed { index, (label, _) -> menu.add(0, index, index, label) }
+                setOnMenuItemClickListener { orgAdapter.filter(listOf("all", "joined", "pending")[it.itemId]); renderBrowseState(); true }; show()
+            }
         }
 
         etSearch.addTextChangedListener(
@@ -219,13 +247,7 @@ class BrowseOrgsFragment : Fragment() {
 
     private fun openOrganizationProfile(org: OrganizationModel) {
 
-        val fragment = OrganizationProfileFragment().apply {
-            arguments = Bundle().apply {
-                putString("organizationId", org.organizationId)
-                putString("organizationName", org.orgName)
-                putString("shortCode", org.shortCode)
-            }
-        }
+        val fragment = StudentOrganizationDetailsFragment.newInstance(org.organizationId, org.orgName)
 
         parentFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
@@ -249,25 +271,17 @@ class BrowseOrgsFragment : Fragment() {
                         return@addSnapshotListener
                     }
 
-                    if (error != null) {
-
-                        Toast.makeText(
-                            requireContext(),
-                            "Unable to load organizations: ${error.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-
-                        return@addSnapshotListener
-                    }
-
-                    if (snapshot == null) {
+                    organizationsLoading = false
+                    organizationsFailed = error != null || snapshot == null
+                    if (organizationsFailed) {
+                        renderBrowseState()
                         return@addSnapshotListener
                     }
 
                     val loaded =
                         mutableListOf<OrganizationModel>()
 
-                    for (document in snapshot.documents) {
+                    for (document in snapshot!!.documents) {
 
                         val orgName =
                             document.getString("orgName")
@@ -315,6 +329,8 @@ class BrowseOrgsFragment : Fragment() {
 
                                 category =
                                     "available",
+                                organizationCategory = document.getString("organizationCategory").orEmpty().ifBlank { document.getString("category").orEmpty() },
+                                description = document.getString("description").orEmpty().ifBlank { document.getString("organizationDescription").orEmpty() },
 
                                 colorStart =
                                     document.getString("colorStart")
@@ -458,7 +474,11 @@ class BrowseOrgsFragment : Fragment() {
         }
 
         val updatedOrganizations =
-            baseOrganizations.map { org ->
+            baseOrganizations.map { stored ->
+
+                // The stored memberCount field can lag behind approvals; never show fewer members
+                // than the live approved memberships already loaded for the Full check.
+                val org = stored.copy(memberCount = maxOf(stored.memberCount, approvedCounts[stored.organizationId] ?: 0))
 
                 when (membershipStatus[org.organizationId]) {
 
@@ -495,7 +515,11 @@ class BrowseOrgsFragment : Fragment() {
             }
 
         orgAdapter.updateList(updatedOrganizations)
-
+        drawStatusChips()
+        val pendingJoin = arguments?.getString("joinOrganizationId")
+        if (!joinOffered && !pendingJoin.isNullOrBlank()) updatedOrganizations.firstOrNull { it.organizationId == pendingJoin }?.let { org ->
+            joinOffered = true; arguments?.remove("joinOrganizationId"); browseRoot?.post { if (isAdded && view != null) showJoinDialog(org) }
+        }
         updateChipCounts(updatedOrganizations)
     }
 
@@ -518,6 +542,79 @@ class BrowseOrgsFragment : Fragment() {
         chipPending.text = "Pending ($pendingCount)"
     }
 
+    /** Approved redesign: counted chips (All, Open to join, My organizations, Applied) and "N organizations · A to Z". */
+    private var statusFilter = 0
+    private fun drawStatusChips() {
+        val root = browseRoot ?: return
+        val host = root.findViewById<android.widget.LinearLayout>(R.id.showcaseOrganizationCategories) ?: return
+        val scroll = host.parent as? View
+        val column = scroll?.parent as? android.widget.LinearLayout ?: return
+        // Replace the category strip with the redesign's chip row (same position in the page).
+        val slot = column.findViewWithTag<android.widget.LinearLayout>("org-status-chips") ?: android.widget.LinearLayout(requireContext()).apply {
+            tag = "org-status-chips"; orientation = android.widget.LinearLayout.VERTICAL
+            column.addView(this, column.indexOfChild(scroll) + 1, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() })
+        }
+        scroll.visibility = View.GONE
+        slot.removeAllViews()
+        val ready = !organizationsLoading && !organizationsFailed
+        val counts = orgAdapter.counts()
+        CoordinatorKit.chips(slot, listOf("All", "Open to join", "My organizations", StudentStatusLabels.UNDER_REVIEW).mapIndexed { i, l -> l to if (ready) counts[i] else null }, statusFilter) { i ->
+            statusFilter = i; orgAdapter.filter(listOf("all", "open", "joined", "pending")[i]); drawStatusChips(); renderBrowseState()
+        }
+        val shown = orgAdapter.itemCount
+        root.findViewById<TextView>(R.id.showcaseOrganizationCount)?.apply {
+            text = if (ready) "$shown ${if (shown == 1) "organization" else "organizations"} · A to Z" else ""
+            setTextColor(requireContext().getColor(R.color.co_ink_secondary)); textSize = 12f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.poppins_regular)
+        }
+    }
+    private fun restyle(view: View) {
+        val c = requireContext()
+        view.findViewById<View>(R.id.showcaseDirectoryBell).background = CoordinatorKit.surface(c, CoordinatorSurface.RAISED, 24f)
+        view.findViewById<EditText>(R.id.etSearchOrgStudent).apply {
+            background = CoordinatorKit.surface(c, CoordinatorSurface.RECESSED, 24f); hint = "Search name, code or interest"
+            setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp()); setTextColor(c.getColor(R.color.co_ink)); setHintTextColor(0xFF6B5B7D.toInt())
+        }
+        // Counted chips replace the filter menu (approved redesign).
+        view.findViewById<View>(R.id.showcaseOrganizationFilter).visibility = View.GONE
+        view.findViewById<TextView>(R.id.btnSmartMatch).apply {
+            setTextColor(c.getColor(R.color.co_violet)); typeface = androidx.core.content.res.ResourcesCompat.getFont(c, R.font.poppins_semibold); textSize = 12f
+        }
+        // Students request new organizations here too; the list ends with the same entry as Requests.
+        val list = view.findViewById<View>(R.id.rvBrowseOrgs)
+        (list.parent as? android.widget.LinearLayout)?.let { column ->
+            val holder = CoordinatorKit.column(c)
+            column.addView(holder, column.indexOfChild(list) + 1, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4.dp() })
+            CoordinatorKit.row(CoordinatorKit.group(holder, 0), CoordinatorKit.tile(c, R.drawable.co_ic_plus, CoordinatorKit.Tone.BLUE), getString(R.string.organization_request_start),
+                getString(R.string.organization_request_row_body)) { startActivity(Intent(c, OrganizationApplicationActivity::class.java)) }
+        }
+    }
+
+    private fun renderBrowseState() {
+        val root = browseRoot ?: return
+        drawStatusChips()
+        val firstLoad = organizationsLoading && orgAdapter.itemCount == 0
+        // First load: organization-row outlines under the search and chips (PageSkeletons LIST), not a text line.
+        val state = root.findViewById<TextView>(R.id.studentExploreState)
+        val skeleton = browseSkeleton ?: PageSkeletonView(root.context).shape(PageSkeletons.Kind.LIST, 4)
+            .describe(getString(R.string.student_premium_explore_loading)).also { created ->
+                browseSkeleton = created
+                (state.parent as? android.view.ViewGroup)?.let { it.addView(created, it.indexOfChild(state) + 1, state.layoutParams.let { lp ->
+                    android.view.ViewGroup.MarginLayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = (lp as? android.view.ViewGroup.MarginLayoutParams)?.topMargin ?: 0 } }) }
+            }
+        skeleton.loading(firstLoad)
+        state.apply {
+            visibility = if (!firstLoad && (organizationsLoading || organizationsFailed || orgAdapter.itemCount == 0)) View.VISIBLE else View.GONE
+            setText(when {
+                organizationsLoading -> R.string.student_premium_explore_loading
+                organizationsFailed -> R.string.student_premium_explore_error
+                else -> R.string.student_premium_explore_empty
+            })
+        }
+        root.findViewById<View>(R.id.studentExploreRetry).visibility = if (organizationsFailed) View.VISIBLE else View.GONE
+    }
+
     // =========================================================
     // CHIP DESIGN
     // =========================================================
@@ -532,9 +629,8 @@ class BrowseOrgsFragment : Fragment() {
         allChips.forEach { chip ->
             val selected = chip == activeChip
             chip.isSelected = selected
-            chip.setBackgroundResource(if (selected) R.drawable.bg_chip_active else R.drawable.bg_chip)
-            // Both chip surfaces are pale recesses; keep their labels in readable semantic ink.
-            chip.setTextColor(resources.getColor(if (selected) R.color.brand_navy else R.color.text_secondary, null))
+            StudentPremiumUi.surface(chip, if (selected) StudentGlassDrawable.SELECTED else StudentGlassDrawable.CONTROL, 16f)
+            chip.setTextColor(requireContext().getColor(if (selected) R.color.student_accent else R.color.student_secondary))
             chip.typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(),
                 if (selected) R.font.poppins_semibold else R.font.poppins_regular)
         }
@@ -546,7 +642,92 @@ class BrowseOrgsFragment : Fragment() {
     // ang documents nga gi-require (tan-awa ang JoinOrgDialog).
     // =========================================================
 
+    private var checkingApplicationForm = false
+
+    /**
+     * Organizations with an active published membership form use the full-screen form;
+     * others keep the existing join dialog. The server enforces the same choice.
+     */
     private fun showJoinDialog(
+        org: OrganizationModel
+    ) {
+        if (checkingApplicationForm) return
+        val uid = auth.currentUser?.uid ?: return
+        checkingApplicationForm = true
+        // Feedback for slow checks only; quick replies never flash a message.
+        val progress = com.google.android.material.snackbar.Snackbar.make(requireView(), R.string.join_checking,
+            com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE)
+        requireActivity().findViewById<View>(R.id.customBottomNav)?.takeIf { it.isShown }?.let { progress.anchorView = it }
+        val showProgress = Runnable { if (checkingApplicationForm && isAdded) progress.show() }
+        requireView().postDelayed(showProgress, 300)
+        fun finished() {
+            checkingApplicationForm = false
+            view?.removeCallbacks(showProgress)
+            progress.dismiss()
+        }
+        // Eligibility comes from the server's current records, not the cached list, and is
+        // checked before any form opens so a student never fills in an application they can't send.
+        db.collection("memberships").whereEqualTo("studentId", uid).get()
+            .addOnSuccessListener { snapshot ->
+                if (!isAdded) { finished(); return@addOnSuccessListener }
+                val statuses = snapshot.documents.associate { it.getString("organizationId").orEmpty() to it.getString("status").orEmpty() }
+                when (MembershipEligibility.decide(statuses, org.organizationId)) {
+                    MembershipEligibility.Decision.ALREADY_MEMBER -> { finished(); explainJoinBlocked(getString(R.string.join_already_member, org.orgName), viewRequests = false) }
+                    MembershipEligibility.Decision.ALREADY_PENDING -> { finished(); explainJoinBlocked(getString(R.string.join_already_pending, org.orgName), viewRequests = true) }
+                    MembershipEligibility.Decision.LIMIT_REACHED -> { finished(); explainJoinBlocked(getString(R.string.join_limit_message, MembershipEligibility.LIMIT), viewRequests = true, title = getString(R.string.join_limit_title)) }
+                    MembershipEligibility.Decision.ALLOWED -> openApplication(org) { finished() }
+                }
+            }
+            .addOnFailureListener {
+                finished()
+                if (!isAdded) return@addOnFailureListener
+                android.app.AlertDialog.Builder(requireContext()).setMessage(R.string.join_check_failed)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.join_try_again) { _, _ -> showJoinDialog(org) }.show()
+            }
+    }
+
+    private fun openApplication(org: OrganizationModel, done: () -> Unit) {
+        db.forms(JSONObject().put("command", "membership_form").put("organizationId", org.organizationId))
+            .addOnSuccessListener { reply ->
+                done()
+                if (!isAdded) return@addOnSuccessListener
+                if (reply.isNull("form")) showLegacyJoinDialog(org)
+                else startActivity(FormSubmissionActivity.membership(requireContext(), org.organizationId, org.orgName))
+            }
+            .addOnFailureListener {
+                done()
+                if (!isAdded) return@addOnFailureListener
+                android.app.AlertDialog.Builder(requireContext()).setMessage("The application form couldn't load. Check your connection and try again.")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.join_try_again) { _, _ -> showJoinDialog(org) }.show()
+            }
+    }
+
+    /** Confirms a sent request above the dock and offers to open it. */
+    private fun confirmSent(org: OrganizationModel) {
+        val root = view ?: return
+        com.google.android.material.snackbar.Snackbar.make(root, getString(R.string.join_sent, org.orgName),
+            com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply {
+            requireActivity().findViewById<View>(R.id.customBottomNav)?.takeIf { it.isShown }?.let { anchorView = it }
+            setAction(R.string.join_view_requests) { (activity as? StudentDashboardActivity)?.navigateToApplicationsTab() }
+        }.show()
+    }
+
+    /** Explains why applying isn't possible right now, with a route to the student's requests. */
+    private fun explainJoinBlocked(message: String, viewRequests: Boolean, title: String? = null) {
+        if (!isAdded) return
+        android.app.AlertDialog.Builder(requireContext()).apply {
+            if (title != null) setTitle(title)
+            setMessage(message)
+            if (viewRequests) {
+                setNegativeButton(R.string.ui_close, null)
+                setPositiveButton(R.string.join_view_requests) { _, _ -> (activity as? StudentDashboardActivity)?.navigateToApplicationsTab() }
+            } else setPositiveButton(android.R.string.ok, null)
+        }.show()
+    }
+
+    private fun showLegacyJoinDialog(
         org: OrganizationModel
     ) {
 
@@ -561,14 +742,15 @@ class BrowseOrgsFragment : Fragment() {
                 pickDocumentLauncher.launch(DOCUMENT_MIME_TYPES)
             },
 
-            onSubmit = { message, documents, dialog, button ->
+            onSubmit = { message, documents, dialog, button, showError ->
 
                 submitJoinRequest(
                     org = org,
                     message = message,
                     dialog = dialog,
                     button = button,
-                    documents = documents
+                    documents = documents,
+                    showError = showError
                 )
             }
         ).show()
@@ -583,29 +765,22 @@ class BrowseOrgsFragment : Fragment() {
         message: String,
         dialog: Dialog,
         button: TextView,
-        documents: List<Map<String, Any>> = emptyList()
+        documents: List<Map<String, Any>> = emptyList(),
+        showError: (String) -> Unit = {}
     ) {
 
         val currentUser = auth.currentUser
 
         if (currentUser == null) {
 
-            Toast.makeText(
-                requireContext(),
-                "Please login again.",
-                Toast.LENGTH_SHORT
-            ).show()
+            showError("Your session ended. Sign in again to send this request.")
 
             return
         }
 
         if (org.organizationId.isBlank()) {
 
-            Toast.makeText(
-                requireContext(),
-                "Organization ID not found.",
-                Toast.LENGTH_SHORT
-            ).show()
+            showError("This organization couldn't be found. Refresh the list and try again.")
 
             return
         }
@@ -623,27 +798,22 @@ class BrowseOrgsFragment : Fragment() {
             .get()
             .addOnSuccessListener { snapshot ->
 
-                // approved AND pending ang giihap
+                // approved AND pending ang giihap (excluding this organization's own record)
                 val activeCount =
-                    snapshot.documents.count { document ->
-
-                        val status = document.getString("status")
-
-                        status == "approved" || status == "pending"
-                    }
+                    MembershipEligibility.activeCount(
+                        snapshot.documents.associate {
+                            it.getString("organizationId").orEmpty() to it.getString("status").orEmpty()
+                        },
+                        realOrgId
+                    )
 
                 if (activeCount >= MAX_ORGANIZATIONS) {
 
                     button.isEnabled = true
                     button.alpha = 1f
 
-                    Toast.makeText(
-                        requireContext(),
-                        "You can only join or request a maximum of 3 organizations.",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    dialog.dismiss()
+                    // Keep the sheet open: the student's message and files stay intact.
+                    showError(getString(R.string.join_limit_inline, activeCount, MAX_ORGANIZATIONS))
 
                     return@addOnSuccessListener
                 }
@@ -665,13 +835,9 @@ class BrowseOrgsFragment : Fragment() {
                                 button.isEnabled = true
                                 button.alpha = 1f
 
-                                Toast.makeText(
-                                    requireContext(),
-                                    "You are already a member of ${org.orgName}.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
                                 dialog.dismiss()
+
+                                explainJoinBlocked(getString(R.string.join_already_member, org.orgName), viewRequests = false)
 
                                 return@addOnSuccessListener
                             }
@@ -681,13 +847,9 @@ class BrowseOrgsFragment : Fragment() {
                                 button.isEnabled = true
                                 button.alpha = 1f
 
-                                Toast.makeText(
-                                    requireContext(),
-                                    "Your request to ${org.orgName} is still pending.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-
                                 dialog.dismiss()
+
+                                explainJoinBlocked(getString(R.string.join_already_pending, org.orgName), viewRequests = true)
 
                                 return@addOnSuccessListener
                             }
@@ -735,13 +897,9 @@ class BrowseOrgsFragment : Fragment() {
                                             studentId = uid
                                         )
 
-                                        Toast.makeText(
-                                            requireContext(),
-                                            "Request to join ${org.orgName} sent!",
-                                            Toast.LENGTH_LONG
-                                        ).show()
-
                                         dialog.dismiss()
+
+                                        confirmSent(org)
                                         // wala na kinahanglan i-reload:
                                         // real-time na ang membership listener
                                     }
@@ -750,11 +908,7 @@ class BrowseOrgsFragment : Fragment() {
                                         button.isEnabled = true
                                         button.alpha = 1f
 
-                                        Toast.makeText(
-                                            requireContext(),
-                                            "Failed to send join request.",
-                                            Toast.LENGTH_LONG
-                                        ).show()
+                                        showError(getString(R.string.join_send_failed))
                                     }
                             }
                             .addOnFailureListener {
@@ -762,11 +916,7 @@ class BrowseOrgsFragment : Fragment() {
                                 button.isEnabled = true
                                 button.alpha = 1f
 
-                                Toast.makeText(
-                                    requireContext(),
-                                    "Unable to load your profile.",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                showError(getString(R.string.join_send_failed))
                             }
                     }
                     .addOnFailureListener {
@@ -774,11 +924,7 @@ class BrowseOrgsFragment : Fragment() {
                         button.isEnabled = true
                         button.alpha = 1f
 
-                        Toast.makeText(
-                            requireContext(),
-                            "Unable to check existing membership.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        showError(getString(R.string.join_check_failed))
                     }
             }
             .addOnFailureListener {
@@ -786,11 +932,7 @@ class BrowseOrgsFragment : Fragment() {
                 button.isEnabled = true
                 button.alpha = 1f
 
-                Toast.makeText(
-                    requireContext(),
-                    "Unable to check your organization limit.",
-                    Toast.LENGTH_LONG
-                ).show()
+                showError(getString(R.string.join_check_failed))
             }
     }
 
@@ -862,6 +1004,8 @@ class BrowseOrgsFragment : Fragment() {
     // =========================================================
 
     override fun onDestroyView() {
+
+        browseRoot = null; browseSkeleton = null
 
         organizationsListener?.remove()
         organizationsListener = null

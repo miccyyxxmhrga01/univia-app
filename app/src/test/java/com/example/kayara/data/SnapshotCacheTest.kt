@@ -60,9 +60,9 @@ class SnapshotCacheTest {
         val cache = cache(directory)
         cache.write("student", "posts", "[]", cache.revision())
         directory.listFiles()!!.single().writeText("interrupted write")
-        assertNull(cache.read("student", "posts"))
+        assertNull(cache(directory).read("student", "posts"))
         directory.listFiles()!!.single().delete()
-        assertNull(cache.read("student", "posts"))
+        assertNull(cache(directory).read("student", "posts"))
     }
 
     @Test fun entryCountIsBoundedAndOldestSnapshotsAreEvicted() {
@@ -93,5 +93,49 @@ class SnapshotCacheTest {
         val cache = cache(blocked)
         cache.write("student", "posts", "[]", cache.revision())
         assertNull(cache.read("student", "posts"))
+    }
+
+    @Test fun warmReadsUseMemoryAndRemainUserScoped() {
+        val directory = File(temporary.root, "snapshots")
+        val cache = cache(directory)
+        cache.write("student", "posts", "cached", cache.revision())
+        directory.listFiles()!!.single().delete()
+        assertEquals("cached", cache.peek("student", "posts"))
+        assertNull(cache.peek("another-student", "posts"))
+        assertNull(cache(directory).read("student", "posts"))
+        now += 1000
+        assertNull(cache.peek("student", "posts"))
+    }
+
+    @Test fun writesInvalidateOnlyAffectedDocumentsAndQueriesIncludingCollectionGroups() {
+        val directory = File(temporary.root, "snapshots")
+        val cache = cache(directory)
+        val posts = """{"collection":"posts","group":false}"""
+        val likes = """{"collection":"likes","group":true}"""
+        val orgs = """{"collection":"organizations","group":false}"""
+        for (key in listOf(posts, likes, orgs, "document:posts/p1", "document:users/student"))
+            cache.write("student", key, "cached", cache.revision())
+        val beforeWrite = cache.revision()
+        cache.invalidatePaths(setOf("posts/p1", "posts/p1/likes/student"))
+        assertNull(cache.peek("student", posts))
+        assertEquals("cached", cache.peek("student", orgs))
+        cache.write("student", posts, "old in-flight response", beforeWrite)
+        assertNull(cache.read("student", posts))
+        assertNull(cache.read("student", likes))
+        assertNull(cache.read("student", "document:posts/p1"))
+        val restarted = cache(directory)
+        assertNull(restarted.read("student", posts))
+        assertEquals("cached", restarted.read("student", orgs))
+        assertEquals("cached", restarted.read("student", "document:users/student"))
+    }
+
+    @Test fun defaultLifetimeKeepsYesterdayContentForBackgroundRefreshAfterRestart() {
+        val directory = File(temporary.root, "long-lived")
+        val cache = SnapshotCache(directory, { now })
+        cache.write("student", "posts", "[]", cache.revision())
+        now += 24 * 60 * 60 * 1000L
+        assertEquals("[]", SnapshotCache(directory, { now }).read("student", "posts"))
+        now += 6 * 24 * 60 * 60 * 1000L
+        assertNull(SnapshotCache(directory, { now }).read("student", "posts"))
     }
 }

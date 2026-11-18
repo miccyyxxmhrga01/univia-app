@@ -4,24 +4,24 @@ import android.os.SystemClock
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.kayara.data.DatabaseException
+import com.example.kayara.auth.SupabaseAuthException
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskExecutors
-import com.google.firebase.FirebaseTooManyRequestsException
 import java.util.concurrent.Executor
 
 enum class EmailVerificationMethod { LINK, CODE }
 
 data class EmailVerificationState(
     val busy: Boolean = false,
-    val message: Int = R.string.verification_link_pending,
+    val message: Int = R.string.verification_pending,
     val error: Boolean = false,
     val verified: Boolean = false,
-    val method: EmailVerificationMethod = EmailVerificationMethod.LINK
+    val method: EmailVerificationMethod = EmailVerificationMethod.CODE
 )
 
-/** Only Firebase or the authenticated server can establish email ownership. */
+/** Only the authentication server can establish email ownership. */
 class EmailVerificationModel(
-    private val gateway: EmailVerificationGateway = FirebaseEmailVerificationGateway(),
+    private val gateway: EmailVerificationGateway = SupabaseEmailVerificationGateway(),
     private val now: () -> Long = { SystemClock.elapsedRealtime() },
     private val callbackExecutor: Executor = TaskExecutors.MAIN_THREAD
 ) : ViewModel() {
@@ -68,7 +68,7 @@ class EmailVerificationModel(
 
     private fun useLink(send: Boolean) {
         linkSelected = true
-        state.value = EmailVerificationState(message = if (send) R.string.verification_link_pending
+        state.value = EmailVerificationState(method = EmailVerificationMethod.LINK, message = if (send) R.string.verification_link_pending
             else R.string.verification_link_not_yet)
         if (send && remainingSeconds == 0) sendRequest()
     }
@@ -133,17 +133,23 @@ class EmailVerificationModel(
 
     private fun codesUnsupported(error: Exception?): Boolean {
         val failure = error as? DatabaseException ?: return false
-        // Older deployed APIs reject the optional OTP action; Firebase links still work.
+        // Compatibility for gateways that explicitly provide only email links.
         return (failure.code == DatabaseException.Code.INVALID_ARGUMENT && failure.serverCode.isNullOrBlank()) ||
             failure.serverCode in listOf("PGRST202", "42883")
     }
 
     private fun fail(error: Exception?) {
         val failure = error as? DatabaseException
-        val rateLimited = error is FirebaseTooManyRequestsException || error is EmailVerificationRateLimited
-        waitFor(failure?.retryAfterSeconds ?: if (rateLimited) 60 else 0)
+        val authFailure = error as? SupabaseAuthException
+        val rateLimited = authenticationProblem(error) == AuthProblem.RATE_LIMITED || error is EmailVerificationRateLimited || authFailure?.status == 429
+        waitFor(failure?.retryAfterSeconds ?: if (rateLimited) maxOf(60, authFailure?.retryAfterSeconds ?: 0) else 0)
         report(when {
             rateLimited -> R.string.verification_too_many
+            authenticationProblem(error) == AuthProblem.EMAIL_UNAVAILABLE -> R.string.auth_email_unavailable
+            authenticationProblem(error) == AuthProblem.DISABLED -> R.string.auth_account_disabled
+            authFailure?.errorCode == "otp_code_format" -> R.string.verification_code_invalid_format
+            authFailure?.errorCode in listOf("otp_expired", "invalid_credentials") -> R.string.verification_code_invalid_or_expired
+            authFailure?.errorCode in listOf("session_missing", "session_changed", "identity_changed", "invalid_link") -> R.string.verification_session_expired
             failure?.serverCode == "otp_code_format" -> R.string.verification_code_invalid_format
             failure?.serverCode == "otp_invalid_code" -> R.string.verification_code_incorrect
             failure?.serverCode == "otp_expired" -> R.string.verification_code_expired

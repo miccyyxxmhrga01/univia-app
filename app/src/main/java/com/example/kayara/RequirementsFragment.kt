@@ -12,7 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
 
@@ -191,6 +191,9 @@ class RequirementsFragment : Fragment() {
             savedInstanceState
         )
 
+        // Glass in every role (user request 2026-11-18): aura, glass folder rows, glass empty state, violet + orb.
+        UniviaGlass.files(view)
+
 
         // =====================================================
         // RECYCLER VIEW
@@ -236,6 +239,21 @@ class RequirementsFragment : Fragment() {
 
             fabAddFolder.visibility =
                 View.VISIBLE
+
+            // Any role's floating dock overlays this screen; lift + above it so it can be tapped.
+            activity?.let { host ->
+                fabAddFolder.post {
+                    val dock = host.findViewById<View>(R.id.customBottomNav) ?: return@post
+                    if (dock.visibility != View.VISIBLE || !isAdded) return@post
+                    val fab = IntArray(2).also { fabAddFolder.getLocationInWindow(it) }
+                    val dockTop = IntArray(2).also { dock.getLocationInWindow(it) }[1]
+                    val overlap = fab[1] + fabAddFolder.height - dockTop
+                    if (overlap > 0) (fabAddFolder.layoutParams as ViewGroup.MarginLayoutParams).let {
+                        it.bottomMargin += overlap + (16 * resources.displayMetrics.density).toInt()
+                        fabAddFolder.layoutParams = it
+                    }
+                }
+            }
 
             // + = himo ug bag-ong folder
             fabAddFolder.setOnClickListener {
@@ -1170,7 +1188,7 @@ class RequirementsFragment : Fragment() {
             } else {
 
                 val uid =
-                    FirebaseAuth.getInstance()
+                    SupabaseAuth.getInstance()
                         .currentUser?.uid ?: ""
 
 

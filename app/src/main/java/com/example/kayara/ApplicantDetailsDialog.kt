@@ -179,6 +179,26 @@ class ApplicantDetailsDialog(
         // -----------------------------------------------------
 
         renderDocuments(docsContainer, tvNoDocs)
+        btnApprove.isEnabled=false;btnReject.isEnabled=false
+        db.collection("memberships").document(member.membershipId).get().addOnSuccessListener { record ->
+            if (!dialog.isShowing || !fragment.isAdded) return@addOnSuccessListener
+            btnApprove.isEnabled=isPending;btnReject.isEnabled=isPending
+            val answers=(record.get("answerSummary") as? List<*>)?.mapNotNull {it as? Map<*,*>}.orEmpty()
+            val feedback=record.getString("managerMessage").orEmpty().ifBlank {record.getString("rejectionReason").orEmpty()}
+            tvMessage.text=listOf(member.applicationNote,answers.joinToString("\n\n"){"${it["label"]}\n${it["answer"]}"},
+                feedback.takeIf {it.isNotBlank()}?.let {"Review feedback\n$it"}.orEmpty()).filter(String::isNotBlank).joinToString("\n\n").ifBlank {"No message."}
+            val form=record.get("form") as? Map<*,*>
+            val googleFormUrl=form?.get("googleFormUrl") as? String
+            if(googleFormUrl!=null&&GoogleForms.valid(googleFormUrl)){
+                tvMessage.append("\n\nGoogle Form submission is reported by the applicant. Check their response in Google Forms before approving.")
+                CoordinatorUi.row(docsContainer,"Open Application Form",resource=R.drawable.home_forms){openUrl(context,googleFormUrl)}
+                CoordinatorUi.row(docsContainer,"Manage Google Forms",resource=R.drawable.home_forms){openUrl(context,GoogleForms.HOME)}
+            }
+            if(record.getString("approvalStage")=="coordinator"){
+                tvTag.text="Awaiting Coordinator";btnApprove.visibility=View.GONE;btnReject.visibility=View.GONE;btnClose.visibility=View.VISIBLE
+            }
+        }.addOnFailureListener {if(dialog.isShowing)tvMessage.append("\n\nApplication answers couldn't load. Close and reopen before reviewing.");btnApprove.isEnabled=false;btnReject.isEnabled=false}
+
 
         // -----------------------------------------------------
         // STUDENT INFORMATION (users/{studentId})
@@ -216,22 +236,7 @@ class ApplicantDetailsDialog(
             onApprove()
         }
 
-        btnReject.setOnClickListener {
-
-            AlertDialog.Builder(context)
-                .setTitle("Reject application?")
-                .setMessage(
-                    "${member.fullName} will be notified that the application was not approved."
-                )
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Reject") { _, _ ->
-
-                    dialog.dismiss()
-
-                    onReject()
-                }
-                .show()
-        }
+        btnReject.setOnClickListener {dialog.dismiss();onReject()}
 
         dialog.show()
 

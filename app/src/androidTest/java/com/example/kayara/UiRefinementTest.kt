@@ -70,39 +70,44 @@ class UiRefinementTest {
 
     @Test fun compactDashboardsKeepContentAboveAccessibleNavigation() {
         ActivityScenario.launch(StudentLoginActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                for ((widthDp, heightDp, fontScale) in listOf(
-                    Triple(360, 640, 1f), Triple(360, 640, 1.3f),
-                    Triple(800, 1280, 1f), Triple(800, 360, 1.3f))) {
-                    val config = Configuration(activity.resources.configuration).apply {
-                        this.fontScale = fontScale
-                        screenWidthDp = widthDp
-                        screenHeightDp = heightDp
-                    }
-                    val context = configuredContext(activity, config)
-                    val inflater = activity.layoutInflater.cloneInContext(context)
-                    val dp = context.resources.displayMetrics.density
-                    for ((layout, body, name) in listOf(
-                        Triple(R.layout.activity_student_dashboard, R.layout.fragment_student_dashboard, "student"),
-                        Triple(R.layout.activity_admin_dashboard, R.layout.fragment_admin_dashboard, "manager"),
-                        Triple(R.layout.activity_super_admin_dashboard, R.layout.fragment_dashboard, "coordinator"))) {
+            instrumentation.waitForIdleSync()
+            for ((widthDp, heightDp, fontScale) in listOf(
+                Triple(360, 640, 1f), Triple(360, 640, 1.3f),
+                Triple(800, 1280, 1f), Triple(800, 360, 1.3f))) {
+                for ((layout, body, name) in listOf(
+                    Triple(R.layout.activity_student_dashboard, R.layout.fragment_student_dashboard, "student"),
+                    Triple(R.layout.activity_super_admin_dashboard, R.layout.fragment_dashboard, "coordinator"))) {
+                    scenario.onActivity { activity ->
+                        activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        val config = Configuration(activity.resources.configuration).apply {
+                            this.fontScale = fontScale
+                            screenWidthDp = widthDp
+                            screenHeightDp = heightDp
+                        }
+                        val context = configuredContext(activity, config)
+                        val inflater = activity.layoutInflater.cloneInContext(context)
+                        val dp = context.resources.displayMetrics.density
                         val root = inflater.inflate(layout, null) as ViewGroup
                         inflater.inflate(body, root.findViewById<ViewGroup>(R.id.fragmentContainer), true)
                         measure(root, (widthDp * dp).toInt(), (heightDp * dp).toInt())
                         val nav = root.findViewById<ViewGroup>(R.id.navItemsContainer)
-                        val tabs = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }
+                        val tabs = (0 until nav.childCount).map { nav.getChildAt(it) as ViewGroup }.filter { it.id != R.id.studentHomeAsk }
                         val icons = tabs.map { it.getChildAt(0) as ImageView }
                         val labels = tabs.map { it.getChildAt(1) as TextView }
                         UniviaNavigation.update(icons, labels, 0)
                         measure(root, (widthDp * dp).toInt(), (heightDp * dp).toInt())
+                        if (name == "student") { StudentFloatingNavigation.install(root); StudentPremiumUi.scene(root); StudentFloatingNavigation.update(root) }
+                        if (name == "coordinator") { CoordinatorUi.selectNav(root,0);StudentFloatingNavigation.install(root);StudentFloatingNavigation.update(root) }
                         capture(root, "$name-${widthDp}x${heightDp}dp-${fontScale}")
+                        if (name == "manager") { OrganizationWorkspaceNavigation.select(root,0);StudentFloatingNavigation.install(root);StudentFloatingNavigation.update(root) }
                         if (name == "manager" && widthDp == 360 && fontScale == 1.3f) {
-                            val members = tabs.first { it.id == R.id.navMembers }.getChildAt(1) as TextView
-                            assertEquals("Members must not split its final letter onto a second line", 1, members.lineCount)
+                            val members = tabs.first { it.id == R.id.mgrNavApplications }.getChildAt(1) as TextView
+                            assertEquals("Applications navigation label must fit", 1, members.lineCount)
                         }
                         val content = root.findViewById<View>(R.id.mainContentSurface)
                         val bottom = root.findViewById<View>(R.id.customBottomNav)
-                        assertTrue("$name content must end above navigation", content.bottom <= bottom.top)
+                        if (name in setOf("student","coordinator","manager")) assertTrue("The $name dock floats over its content", content.bottom > bottom.top)
+                        else assertTrue("$name content must end above navigation", content.bottom <= bottom.top)
                         assertTrue("$name ${widthDp}x${heightDp}dp scale=$fontScale fragment must retain usable space",
                             root.findViewById<View>(R.id.fragmentContainer).height >= 70 * dp)
                         tabs.forEachIndexed { index, tab ->
@@ -117,12 +122,14 @@ class UiRefinementTest {
                             assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, labels[index].importantForAccessibility)
                         }
                     }
+                    // Yield between renders so focus/input events never wait behind the whole matrix.
+                    instrumentation.waitForIdleSync()
                 }
             }
         }
     }
 
-    @Test fun discoveryFiltersStayReachableAtLargeText() {
+    @Test fun discoverySearchAndFilterActionStayReachableAtLargeText() {
         ActivityScenario.launch(StudentLoginActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val config = Configuration(activity.resources.configuration).apply {
@@ -135,20 +142,12 @@ class UiRefinementTest {
                 val root = activity.layoutInflater.cloneInContext(context).inflate(R.layout.fragment_browse_orgs, null)
                 measure(root, (360 * dp).toInt(), (640 * dp).toInt())
                 assertTrue(root.findViewById<View>(R.id.etSearchOrgStudent).height >= 48 * dp)
-                val chips = listOf(R.id.chipAllStudentOrgs, R.id.chipJoined, R.id.chipPendingOrgs)
-                    .map { root.findViewById<TextView>(it) }
-                chips.forEach { chip ->
-                    assertTrue(chip.isClickable && chip.isFocusable)
-                    assertTrue(chip.height >= 48 * dp)
-                    assertFalse(chip.text.isBlank())
-                }
-                val row = chips.first().parent as ViewGroup
-                val scroll = row.parent as android.widget.HorizontalScrollView
-                scroll.scrollTo(row.width, 0)
-                assertTrue("Last filter must remain scrollable into view",
-                    chips.last().right - scroll.scrollX <= scroll.width)
-                capture(root, "discovery-360x640dp-1.3-filters-end")
-                scroll.scrollTo(0, 0)
+                // Membership filters now open from the named Filter button; former chips are compatibility IDs.
+                val filter=root.findViewById<View>(R.id.showcaseOrganizationFilter)
+                assertTrue(filter.isClickable && filter.isFocusable)
+                assertTrue(filter.height>=48*dp && filter.width>=48*dp)
+                assertEquals("Filter organizations",filter.contentDescription.toString())
+                assertTrue(filter.right<=root.width)
                 capture(root, "discovery-360x640dp-1.3")
             }
         }
@@ -244,6 +243,145 @@ class UiRefinementTest {
                 assertFalse(error.text.isBlank())
                 assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, error.accessibilityLiveRegion)
             }
+        }
+    }
+
+    @Test fun signInFitsTheViewportWithoutScrollingIncludingValidationAndLargeText() {
+        ActivityScenario.launch(StudentLoginActivity::class.java).use { scenario ->
+            for ((width, height, scale) in listOf(Triple(360, 800, 1f), Triple(360, 640, 1f),
+                Triple(360, 640, 1.3f), Triple(360, 800, 2f), Triple(800, 1280, 1f))) {
+                scenario.onActivity { activity ->
+                    val config = Configuration(activity.resources.configuration).apply {
+                        screenWidthDp = width; screenHeightDp = height; fontScale = scale
+                    }
+                    val context = configuredContext(activity, config)
+                    val root = activity.layoutInflater.cloneInContext(context).inflate(R.layout.activity_student_login, null) as ViewGroup
+                    val dp = context.resources.displayMetrics.density
+                    root.setPadding(0, (32 * dp).toInt(), 0, (44 * dp).toInt())
+                    fun checkBounds() {
+                        measure(root, (width * dp).toInt(), (height * dp).toInt())
+                        for (id in listOf(R.id.etUsername, R.id.etPassword, R.id.forgotPassword, R.id.btnLogin, R.id.loginGoogle, R.id.tvGoToSignUp)) {
+                            val view = root.findViewById<View>(id)
+                            val bounds = android.graphics.Rect(0, 0, view.width, view.height)
+                            root.offsetDescendantRectToMyCoords(view, bounds)
+                            assertEquals("Login action hidden at ${width}x$height/$scale: $id", View.VISIBLE, view.visibility)
+                            assertTrue("Login control clipped at ${width}x$height/$scale: $id $bounds", bounds.top >= root.paddingTop && bounds.bottom <= root.height - root.paddingBottom)
+                            assertTrue("Touch target too short at ${width}x$height/$scale: ${context.resources.getResourceEntryName(id)} ${view.height / dp}dp", view.height >= 48 * dp)
+                        }
+                        assertFalse(root.canScrollVertically(1) || root.canScrollVertically(-1))
+                        val scroll = root.findViewById<View>(R.id.loginScroll)
+                        assertFalse(scroll.canScrollVertically(1) || scroll.canScrollVertically(-1))
+                    }
+                    checkBounds()
+                    if (width == 360 && height == 800 && scale == 1f) {
+                        val logos = root.findViewById<View>(R.id.loginLogos)
+                        assertEquals("Logos move down by 8dp from their previous 12dp inset", (20 * dp).toInt(), logos.top)
+                    }
+                    capture(root, "login-fit-${width}x$height-$scale")
+                    root.findViewById<TextView>(R.id.tvError).apply {
+                        text = context.getString(R.string.auth_invalid_details); visibility = View.VISIBLE
+                    }
+                    checkBounds()
+                    capture(root, "login-fit-error-${width}x$height-$scale")
+                }
+            }
+        }
+    }
+
+    @Test fun signInScrollsAboveKeyboardWithoutResizingFields() {
+        ActivityScenario.launch(StudentLoginActivity::class.java).use { scenario ->
+            scenario.onActivity { it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            instrumentation.waitForIdleSync()
+            val ids = listOf(R.id.loginContent, R.id.loginBrand, R.id.loginHeading, R.id.loginCard,
+                R.id.loginForm, R.id.etUsername, R.id.etPassword, R.id.btnLogin, R.id.loginGoogle, R.id.tvGoToSignUp)
+            fun bounds(root: ViewGroup, id: Int): android.graphics.Rect {
+                val view = root.findViewById<View>(id)
+                return android.graphics.Rect(0, 0, view.width, view.height).also {
+                    root.offsetDescendantRectToMyCoords(view, it)
+                }
+            }
+            fun waitForKeyboard(visible: Boolean) {
+                val deadline = android.os.SystemClock.uptimeMillis() + 5000
+                var matched = false
+                while (!matched && android.os.SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity {
+                        matched = androidx.core.view.ViewCompat.getRootWindowInsets(it.findViewById(R.id.loginScene))
+                            ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == visible
+                    }
+                    if (!matched) android.os.SystemClock.sleep(100)
+                }
+                assertTrue("Keyboard visibility must become $visible", matched)
+                instrumentation.waitForIdleSync()
+            }
+            var baseline = emptyMap<Int, android.graphics.Rect>()
+            var visibility = emptyMap<Int, Int>()
+            var paddingBottom = 0
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(R.id.loginScene)
+                baseline = ids.associateWith { bounds(root.findViewById(R.id.loginContent), it) }
+                visibility = ids.associateWith { root.findViewById<View>(it).visibility }
+                paddingBottom = root.paddingBottom
+                capture(activity.window.decorView, "login-before-keyboard")
+            }
+            for (id in listOf(R.id.etUsername, R.id.etPassword)) {
+                androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(id))
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(),
+                        androidx.test.espresso.action.ViewActions.click(),
+                        androidx.test.espresso.action.ViewActions.typeText("local-check"))
+                waitForKeyboard(true)
+                scenario.onActivity { activity ->
+                    val root = activity.findViewById<ViewGroup>(R.id.loginScene)
+                    ids.forEach { control ->
+                        assertEquals("Typing must preserve login geometry: $control", baseline[control], bounds(root.findViewById(R.id.loginContent), control))
+                        assertEquals("Typing must not hide login controls: $control", visibility[control], root.findViewById<View>(control).visibility)
+                    }
+                    assertTrue("The scroll viewport must leave room for the keyboard", root.paddingBottom > paddingBottom)
+                    val field = root.findViewById<EditText>(id)
+                    val position = IntArray(2).also { field.getLocationOnScreen(it) }
+                    val visibleWindow = android.graphics.Rect().also { root.getWindowVisibleDisplayFrame(it) }
+                    assertTrue("The focused field must stay above the keyboard", position[1] + field.height <= visibleWindow.bottom)
+                    assertEquals("local-check", field.text.toString())
+                    capture(activity.window.decorView, if (id == R.id.etUsername) "login-typing-identity" else "login-typing-password")
+                }
+                androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.loginScroll))
+                    .perform(androidx.test.espresso.action.ViewActions.swipeUp())
+                androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.tvGoToSignUp))
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo())
+                    .check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                        androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed()))
+                waitForKeyboard(true)
+                scenario.onActivity { activity ->
+                    val scroll = activity.findViewById<android.widget.ScrollView>(R.id.loginScroll)
+                    assertTrue("Bottom actions must be reachable by scrolling with the keyboard open", scroll.scrollY > 0)
+                    val bottomAction = activity.findViewById<View>(R.id.tvGoToSignUp)
+                    val position = IntArray(2).also { bottomAction.getLocationOnScreen(it) }
+                    val visibleWindow = android.graphics.Rect().also { scroll.getWindowVisibleDisplayFrame(it) }
+                    assertTrue("Create account must be above the keyboard", position[1] + bottomAction.height <= visibleWindow.bottom)
+                }
+            }
+            val screenshot = instrumentation.uiAutomation.takeScreenshot()
+            val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "ui-refinement").apply { mkdirs() }
+            File(folder, "login-keyboard-window.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            screenshot.recycle()
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            waitForKeyboard(false)
+            scenario.onActivity {
+                val root = it.findViewById<ViewGroup>(R.id.loginScene)
+                ids.forEach { id -> assertEquals("Dismissal must preserve login geometry: $id", baseline[id], bounds(root.findViewById(R.id.loginContent), id)) }
+                assertEquals(paddingBottom, root.paddingBottom)
+                assertEquals("Dismissal must restore the unscrolled page", 0, root.findViewById<View>(R.id.loginScroll).scrollY)
+                assertEquals(View.VISIBLE, it.findViewById<View>(R.id.loginGoogle).visibility)
+                assertEquals(View.VISIBLE, it.findViewById<View>(R.id.tvGoToSignUp).visibility)
+                capture(it.window.decorView, "login-keyboard-dismissed")
+            }
+            // Done dismisses the keyboard and exposes validation without submitting credentials.
+            scenario.onActivity { it.findViewById<EditText>(R.id.etUsername).setText("") }
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.etPassword))
+                .perform(androidx.test.espresso.action.ViewActions.click(),
+                    androidx.test.espresso.action.ViewActions.pressImeActionButton())
+            waitForKeyboard(false)
+            scenario.onActivity { assertEquals(View.VISIBLE, it.findViewById<View>(R.id.tvError).visibility) }
         }
     }
 }

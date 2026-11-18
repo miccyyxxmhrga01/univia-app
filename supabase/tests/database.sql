@@ -38,7 +38,7 @@ begin
     perform pg_temp.save(student, 'users/test-student', '{"uid":"test-student","email":"student@bisu.edu.ph","role":"student","username":"student_test","fullName":"Student","createdAt":{"__op":"timestamp"}}');
     perform pg_temp.save(outsider, 'users/test-outsider', '{"uid":"test-outsider","email":"outsider@bisu.edu.ph","role":"student","username":"outsider_test"}');
     perform pg_temp.save(manager, 'users/test-manager', '{"uid":"test-manager","email":"manager@bisu.edu.ph","role":"student","username":"manager_test"}');
-    perform pg_temp.save(manager, 'adminApplications/test-application', '{"uid":"test-manager","email":"manager@bisu.edu.ph","role":"admin","status":"pending","organizationId":"","username":"manager_test","documents":[{"url":"private.pdf"}]}');
+    perform pg_temp.save(coordinator, 'adminApplications/test-application', '{"uid":"test-manager","email":"manager@bisu.edu.ph","role":"admin","status":"pending","organizationId":"","username":"manager_test","documents":[{"url":"private.pdf"}]}');
 
     perform pg_temp.expect_error(student, '[{"op":"update","path":"users/test-student","data":{"role":"admin","status":"approved"}}]', '42501');
     perform pg_temp.expect_error(student, '[{"op":"set","path":"users/test-student","data":{"uid":"test-student","email":"student@bisu.edu.ph","role":"student","fullName":"Overwrite attempt"}}]', '40001', '[{"path":"users/test-student","version":0}]');

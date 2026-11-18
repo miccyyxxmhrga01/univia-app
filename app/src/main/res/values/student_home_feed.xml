@@ -1,0 +1,10 @@
+<resources>
+    <string name="home_campus_feed">Campus Feed</string>
+    <string name="home_campus_feed_explore">Explore Campus Feed</string>
+    <string name="home_campus_feed_empty">No campus posts yet. New announcements and organization posts will appear here.</string>
+    <string name="home_campus_feed_loading">Loading Campus Feed…</string>
+    <string name="home_campus_feed_error">Campus Feed is unavailable. Try again above or open the full feed.</string>
+    <string name="home_campus_feed_read_more">Read more</string>
+    <string name="home_campus_feed_like_error">Couldn\'t update your reaction. Please try again.</string>
+    <string name="home_campus_feed_retry_reaction">Retry reaction status</string>
+</resources>

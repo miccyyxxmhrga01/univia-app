@@ -1,0 +1,4 @@
+<resources>
+    <item name="univiaPressFeedbackInstalled" type="id" />
+    <color name="press_feedback">#186024E8</color>
+</resources>

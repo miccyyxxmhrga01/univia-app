@@ -7,8 +7,11 @@ import android.view.View
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
-import com.google.firebase.auth.FirebaseAuth
+import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputLayout
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -20,7 +23,7 @@ class CreateEventActivity : AppCompatActivity() {
         SupabaseDatabase.getInstance()
 
     private val auth =
-        FirebaseAuth.getInstance()
+        SupabaseAuth.getInstance()
 
     private lateinit var etTitle: EditText
     private lateinit var etDate: EditText
@@ -32,6 +35,56 @@ class CreateEventActivity : AppCompatActivity() {
 
     private var organizationId = ""
     private var organizationName = ""
+
+    private lateinit var unsaved: UnsavedChangesGuard
+
+    /**
+     * A read-only field that opens a picker. It stays focusable so keyboard, D-pad and switch
+     * users can reach it, opens on Enter/D-pad center as well as tap, and never shows the IME.
+     */
+    private fun pickerField(field: EditText, open: () -> Unit) {
+        field.isFocusable = true
+        field.isFocusableInTouchMode = false
+        field.isCursorVisible = false
+        field.keyListener = null
+        field.showSoftInputOnFocus = false
+        field.setOnClickListener { open() }
+        field.setOnKeyListener { _, keyCode, event ->
+            val activate = keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
+                keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyCode == android.view.KeyEvent.KEYCODE_SPACE
+            if (activate && event.action == android.view.KeyEvent.ACTION_UP) open()
+            activate
+        }
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(field, object : androidx.core.view.AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = "android.widget.Button"
+                info.isEditable = false
+            }
+        })
+    }
+
+    private fun boxOf(field: EditText): TextInputLayout? =
+        generateSequence(field.parent) { it.parent }.filterIsInstance<TextInputLayout>().firstOrNull()
+
+    /**
+     * Inline error under the field (announced by the layout's live region), never a toast. Picker
+     * fields can't take touch focus, so they are scrolled into view instead.
+     */
+    private fun showFieldError(field: EditText, message: Int, reveal: Boolean) {
+        val box = boxOf(field)
+        if (box != null) box.error = getString(message) else field.error = getString(message)
+        if (!reveal) return
+        if (field.isFocusableInTouchMode) field.requestFocus()
+        else field.requestRectangleOnScreen(android.graphics.Rect(0, 0, field.width, field.height))
+    }
+
+    private fun clearErrorOnChange(field: EditText) {
+        field.doAfterTextChanged {
+            boxOf(field)?.takeIf { it.error != null }?.apply { error = null; isErrorEnabled = false }
+        }
+    }
 
 
     // =========================================================
@@ -47,6 +100,9 @@ class CreateEventActivity : AppCompatActivity() {
         setContentView(
             R.layout.activity_create_event
         )
+
+        // Glass in every role (2026-11-18): the shared aura behind the form.
+        UniviaGlass.page(this)
 
 
         // =====================================================
@@ -106,11 +162,18 @@ class CreateEventActivity : AppCompatActivity() {
         // btnBackCreateEvent is a FrameLayout/View
         // =====================================================
 
+        unsaved = UnsavedChangesGuard(this) {
+            listOf(etTitle, etDate, etTime, etVenue, etDescription)
+                .joinToString("\u0000") { it.text.toString().trim() }
+        }
+        unsaved.markClean()
+        listOf(etTitle, etDate, etTime, etVenue).forEach(::clearErrorOnChange)
+
         findViewById<View>(
             R.id.btnBackCreateEvent
         ).setOnClickListener {
 
-            finish()
+            unsaved.requestExit()
         }
 
 
@@ -118,20 +181,14 @@ class CreateEventActivity : AppCompatActivity() {
         // DATE
         // =====================================================
 
-        etDate.setOnClickListener {
-
-            showDatePicker()
-        }
+        pickerField(etDate) { showDatePicker() }
 
 
         // =====================================================
         // TIME
         // =====================================================
 
-        etTime.setOnClickListener {
-
-            showTimePicker()
-        }
+        pickerField(etTime) { showTimePicker() }
 
 
         // =====================================================
@@ -300,47 +357,17 @@ class CreateEventActivity : AppCompatActivity() {
         // VALIDATION
         // =====================================================
 
-        if (title.isBlank()) {
+        // Every missing field is marked at once; the first one is brought into view.
+        val missing = listOf(
+            Triple(etTitle, title, R.string.event_error_title),
+            Triple(etDate, date, R.string.event_error_date),
+            Triple(etTime, time, R.string.event_error_time),
+            Triple(etVenue, venue, R.string.event_error_venue)
+        ).filter { it.second.isBlank() }
 
-            etTitle.error =
-                "Event title is required."
+        if (missing.isNotEmpty()) {
 
-            etTitle.requestFocus()
-
-            return
-        }
-
-
-        if (date.isBlank()) {
-
-            Toast.makeText(
-                this,
-                "Please select an event date.",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            return
-        }
-
-
-        if (time.isBlank()) {
-
-            Toast.makeText(
-                this,
-                "Please select an event time.",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            return
-        }
-
-
-        if (venue.isBlank()) {
-
-            etVenue.error =
-                "Venue is required."
-
-            etVenue.requestFocus()
+            missing.forEachIndexed { index, (field, _, message) -> showFieldError(field, message, reveal = index == 0) }
 
             return
         }
@@ -442,7 +469,7 @@ class CreateEventActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
-                finish()
+                unsaved.leave()
             }
             .addOnFailureListener { error ->
 
@@ -452,11 +479,12 @@ class CreateEventActivity : AppCompatActivity() {
                 btnSaveEvent.text =
                     "Create Event"
 
-                Toast.makeText(
-                    this,
-                    "Unable to create event: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                android.util.Log.w("CreateEvent", "Event insert failed", error)
+
+                // The form keeps its values; offer the retry right where the user is.
+                Snackbar.make(btnSaveEvent, R.string.event_error_save, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.join_try_again) { saveEvent() }
+                    .show()
             }
     }
 }

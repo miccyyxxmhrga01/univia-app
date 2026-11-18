@@ -57,14 +57,14 @@
 
                 <TextView
                     android:id="@+id/smartmatchBack"
-                    android:layout_width="42dp"
+                    android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:gravity="center"
                     android:text="×"
                     android:textSize="27sp"
                     android:textColor="@color/text_secondary"
                     android:background="@color/surface"
-                    android:contentDescription="Close"
+                    android:contentDescription="@string/ui_close"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -143,15 +143,14 @@
                 android:clickable="true"
                 android:focusable="true" />
 
-            <!-- LOADING INDICATOR -->
+            <!-- LOADING INDICATOR: the Univia orbit, as everywhere else in the app -->
 
-            <ProgressBar
+            <com.example.kayara.UniviaLoadingIndicator
                 android:id="@+id/smartmatchProgress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="5dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginTop="18dp"
-                android:indeterminate="true"
                 android:visibility="gone" />
 
             <!-- AI RECOMMENDATIONS -->

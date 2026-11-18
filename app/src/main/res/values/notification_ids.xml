@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shared Notifications page (NotificationScreens.kt) and the unread count on bell buttons (NotificationFeeds.kt). -->
+<resources>
+    <item name="notificationsPage" type="id" />
+    <item name="notificationsMarkAllRead" type="id" />
+    <item name="notificationsUnreadCount" type="id" />
+    <item name="notificationBellCount" type="id" />
+</resources>

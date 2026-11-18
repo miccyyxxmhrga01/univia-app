@@ -5,8 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import com.example.kayara.BuildConfig
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -19,9 +20,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Supabase Postgres access through the Firebase-authenticated bbco-data Edge Function. */
+/** Supabase Postgres access through the Supabase-authenticated bbco-data Edge Function. */
 class SupabaseDatabase private constructor() {
     private val io = Executors.newFixedThreadPool(6)
+    // Cache hits must never queue behind slow HTTP requests.
+    private val cacheIo = Executors.newSingleThreadExecutor()
     private val scheduler = Executors.newScheduledThreadPool(1)
     private val main by lazy { Handler(Looper.getMainLooper()) }
     @Volatile private var foreground = true
@@ -30,11 +33,14 @@ class SupabaseDatabase private constructor() {
     fun initializeCache(context: Context) {
         if (snapshotCache != null) return
         snapshotCache = SnapshotCache(File(context.applicationContext.cacheDir, "dashboard-snapshots-v1"))
-        val auth = FirebaseAuth.getInstance()
+        val auth = SupabaseAuth.getInstance()
         var previousUser = auth.currentUser?.uid
         auth.addAuthStateListener {
             val user = it.currentUser?.uid
-            if (user != previousUser) snapshotCache?.invalidate()
+            if (user != previousUser) {
+                snapshotCache?.invalidate()
+                cacheIo.execute { snapshotCache?.flushInvalidations() }
+            }
             previousUser = user
         }
     }
@@ -55,6 +61,26 @@ class SupabaseDatabase private constructor() {
 
     fun accountAccess(): Task<AccountAccess> = async {
         AccountAccess.fromJson(request("access", JSONObject()))
+    }
+
+    fun registrationConfig(): Task<JSONObject> = async { request("registration_config", JSONObject()) }
+    fun organizationWorkflow(body:JSONObject):Task<JSONObject> = async {
+        val result=request("org_workflow",body)
+        if(body.optString("command")!="document_info")snapshotCache?.invalidate()
+        result
+    }
+    /** Forms & Requirements commands; scope and authority are enforced by bbco_process. */
+    fun forms(body: JSONObject): Task<JSONObject> = async { request("process", body) }
+    /** Signed private-document links; bbco_storage authorizes every upload and download. */
+    fun storage(body: JSONObject): Task<JSONObject> = async { request("storage", body) }
+    /** Coordinator President assignment; bbco_organization_access audits and notifies. */
+    fun organizationAccess(body: JSONObject): Task<JSONObject> = async {
+        val result = request("organization_access", body)
+        if (body.optString("command") != "history") snapshotCache?.invalidate()
+        result
+    }
+    fun completeRegistration(preferences: JSONObject): Task<AccountAccess> = async {
+        AccountAccess.fromJson(request("complete_registration", preferences))
     }
 
     fun emailCodeStatus(): Task<EmailCodeReply> = async {
@@ -80,10 +106,58 @@ class SupabaseDatabase private constructor() {
 
     internal fun <T> async(work: () -> T): Task<T> = Tasks.call(io, work)
 
+    /** Explicit display reads; validation and transaction reads remain server-only by default. */
+    internal fun <T> read(codec: SnapshotCodec<T>, useCache: Boolean, load: () -> T): Task<T> {
+        val completion = TaskCompletionSource<T>()
+        val uid = SupabaseAuth.getInstance().currentUser?.uid
+        val cache = snapshotCache
+        val revision = cache?.revision()
+        val current = { SupabaseAuth.getInstance().currentUser?.uid == uid }
+        cacheIo.execute {
+            val saved = if (useCache && uid != null && current()) cache?.read(uid, codec.key) else null
+            val cached = saved?.let { runCatching { codec.decode(it).second }.getOrNull() }
+            if (cached != null && current() && cache?.revision() == revision) completion.trySetResult(cached)
+            io.execute {
+                try {
+                    if (!current()) throw DatabaseException("Your sign-in session changed. Please try again.", DatabaseException.Code.PERMISSION_DENIED)
+                    val value = load()
+                    if (!current()) throw DatabaseException("Your sign-in session changed. Please try again.", DatabaseException.Code.PERMISSION_DENIED)
+                    completion.trySetResult(value)
+                    save(codec, value, uid, revision)
+                } catch (error: Exception) {
+                    if (error is DatabaseException && error.code == DatabaseException.Code.PERMISSION_DENIED && current())
+                        snapshotCache?.invalidate()
+                    completion.trySetException(error)
+                }
+            }
+        }
+        return completion.task
+    }
+
+    private fun <T> save(codec: SnapshotCodec<T>, value: T, uid: String?, revision: Long?) {
+        if (uid == null || revision == null) return
+        cacheIo.execute {
+            if (SupabaseAuth.getInstance().currentUser?.uid != uid) return@execute
+            val cache = snapshotCache ?: return@execute
+            if (cache.revision() != revision) return@execute
+            runCatching {
+                cache.write(uid, codec.key, codec.encode(value), revision)
+                // A collection response also primes organization/profile detail pages.
+                val documents = when (value) {
+                    is QuerySnapshot -> value.documents
+                    else -> emptyList()
+                }
+                documents.take(32).forEach { document ->
+                    cache.write(uid, "document:${document.reference.path}", encodeSnapshots(listOf(document)), revision)
+                }
+            }
+        }
+    }
+
     internal fun request(action: String, request: JSONObject): JSONObject {
-        val user = FirebaseAuth.getInstance().currentUser
+        val user = SupabaseAuth.getInstance().currentUser
         try {
-            val token = user?.let { Tasks.await(it.getIdToken(false), 20, TimeUnit.SECONDS).token }
+            val token = user?.let { SupabaseAuth.getInstance().accessToken() }
             val connection = URL(BuildConfig.SUPABASE_URL + "/functions/v1/bbco-data")
                 .openConnection() as HttpURLConnection
             try {
@@ -100,6 +174,9 @@ class SupabaseDatabase private constructor() {
                 connection.setFixedLengthStreamingMode(bytes.size)
                 connection.outputStream.use { it.write(bytes) }
                 val status = connection.responseCode
+                if (connection.getHeaderField("X-Univia-Auth-Provider") != "supabase") {
+                    throw DatabaseException("The account service needs an update. Please contact your coordinator.", DatabaseException.Code.UNAVAILABLE)
+                }
                 val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val result = if (body.isBlank()) JSONObject() else JSONObject(body)
@@ -115,7 +192,7 @@ class SupabaseDatabase private constructor() {
                         serverCode = result.optString("code").takeIf { it.isNotBlank() },
                         retryAfterSeconds = result.optInt("retry_after", 0).coerceIn(0, 86_400))
                 }
-                if (FirebaseAuth.getInstance().currentUser?.uid != user?.uid) {
+                if (SupabaseAuth.getInstance().currentUser?.uid != user?.uid) {
                     throw DatabaseException("Your sign-in session changed. Please try again.", DatabaseException.Code.PERMISSION_DENIED)
                 }
                 return result
@@ -124,6 +201,10 @@ class SupabaseDatabase private constructor() {
             throw DatabaseException("The database request timed out.", DatabaseException.Code.DEADLINE_EXCEEDED, error)
         } catch (error: IOException) {
             throw DatabaseException("Unable to reach the database. Check your connection.", DatabaseException.Code.UNAVAILABLE, error)
+        } catch (error: com.example.kayara.auth.SupabaseAuthException) {
+            if (error.errorCode in setOf("network_error", "unavailable") || error.status >= 500)
+                throw DatabaseException("Unable to refresh your connection. Showing saved content.", DatabaseException.Code.UNAVAILABLE, error)
+            throw error
         }
     }
 
@@ -151,7 +232,10 @@ class SupabaseDatabase private constructor() {
             .put("reads", JSONArray(reads.map { (path, version) ->
                 JSONObject().put("path", path).put("version", version)
             })))
-        snapshotCache?.invalidate()
+        snapshotCache?.let { cache ->
+            cache.invalidatePaths(writes.map { it.getString("path") }.toSet())
+            cache.flushInvalidations()
+        }
     }
 
     fun <T> runTransaction(work: (Transaction) -> T): Task<T> = async {
@@ -177,48 +261,35 @@ class SupabaseDatabase private constructor() {
         val active = AtomicBoolean(true)
         val busy = AtomicBoolean(false)
         var fingerprint: String? = null
+        var fingerprintRevision: Long? = null
         var failureMessage: String? = null
-        var firstLoad = true
-        var serverLoaded = false
         var savedFingerprint: String? = null
         var savedRevision: Long? = null
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        val scheduled = scheduler.scheduleWithFixedDelay({
-            if (!foreground || !active.get() || !busy.compareAndSet(false, true)) return@scheduleWithFixedDelay
+        val uid = SupabaseAuth.getInstance().currentUser?.uid
+        val ready = AtomicBoolean(false)
+        val refresh = Runnable {
+            if (!ready.get() || !foreground || !active.get() || !busy.compareAndSet(false, true)) return@Runnable
             io.execute {
                 try {
-                    if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@execute
+                    if (SupabaseAuth.getInstance().currentUser?.uid != uid) return@execute
                     val cache = snapshotCache
                     val revision = cache?.revision()
-                    if (firstLoad) {
-                        firstLoad = false
-                        if (codec != null && cache != null && uid != null) {
-                            val cached = cache.read(uid, codec.key)?.let { payload ->
-                                runCatching { codec.decode(payload) }.getOrNull()
-                            }
-                            if (cached != null) {
-                                fingerprint = cached.first
-                                main.post {
-                                    if (active.get() && FirebaseAuth.getInstance().currentUser?.uid == uid &&
-                                        cache.revision() == revision) callback(cached.second, null)
-                                }
-                            }
-                        }
-                    }
                     val (nextFingerprint, value) = load()
-                    if (!serverLoaded || nextFingerprint != fingerprint || failureMessage != null) {
-                        serverLoaded = true
+                    if (cache?.revision() != revision) return@execute
+                    if (nextFingerprint != fingerprint || revision != fingerprintRevision || failureMessage != null) {
                         fingerprint = nextFingerprint
+                        fingerprintRevision = revision
                         failureMessage = null
                         main.post {
-                            if (active.get() && FirebaseAuth.getInstance().currentUser?.uid == uid) callback(value, null)
+                            if (active.get() && SupabaseAuth.getInstance().currentUser?.uid == uid &&
+                                cache?.revision() == revision) callback(value, null)
                         }
                     }
                     // Deliver the server result before optional disk work. Cache failures are harmless.
                     if (codec != null && cache != null && uid != null && revision != null &&
-                        active.get() && FirebaseAuth.getInstance().currentUser?.uid == uid &&
+                        active.get() && SupabaseAuth.getInstance().currentUser?.uid == uid &&
                         (savedFingerprint != nextFingerprint || savedRevision != revision)) {
-                        runCatching { cache.write(uid, codec.key, codec.encode(value), revision) }
+                        save(codec, value, uid, revision)
                         savedFingerprint = nextFingerprint
                         savedRevision = revision
                     }
@@ -226,15 +297,39 @@ class SupabaseDatabase private constructor() {
                     if (error is DatabaseException && error.code == DatabaseException.Code.PERMISSION_DENIED) {
                         snapshotCache?.invalidate()
                     }
+                    // A lost connection must not replace useful cached content with an error screen.
+                    val offline = error is IOException || error is DatabaseException &&
+                        error.code in setOf(DatabaseException.Code.UNAVAILABLE, DatabaseException.Code.DEADLINE_EXCEEDED)
+                    if (fingerprint != null && fingerprintRevision == snapshotCache?.revision() && offline) return@execute
                     if (error.message != failureMessage) {
+                        fingerprint = null
                         failureMessage = error.message
                         main.post {
-                            if (active.get() && FirebaseAuth.getInstance().currentUser?.uid == uid) callback(null, error)
+                            if (active.get() && SupabaseAuth.getInstance().currentUser?.uid == uid) callback(null, error)
                         }
                     }
                 } finally { busy.set(false) }
             }
-        }, 0, 3, TimeUnit.SECONDS)
+        }
+        val scheduled = scheduler.scheduleWithFixedDelay(refresh, 3, 3, TimeUnit.SECONDS)
+        // Cache delivery always precedes the first HTTP request; cold reads start immediately afterward.
+        cacheIo.execute {
+            try {
+                val cache = snapshotCache
+                val revision = cache?.revision()
+                if (codec != null && cache != null && uid != null && active.get()) {
+                    val cached = cache.read(uid, codec.key)?.let { runCatching { codec.decode(it) }.getOrNull() }
+                    if (cached != null && cache.revision() == revision) {
+                        fingerprint = cached.first
+                        fingerprintRevision = revision
+                        main.post {
+                            if (active.get() && SupabaseAuth.getInstance().currentUser?.uid == uid &&
+                                cache.revision() == revision) callback(cached.second, null)
+                        }
+                    }
+                }
+            } finally { ready.set(true); refresh.run() }
+        }
         return ListenerRegistration { active.set(false); scheduled.cancel(false) }
     }
 }
@@ -284,14 +379,17 @@ open class Query internal constructor(
         } while (rows.size.toLong() < (count ?: Long.MAX_VALUE))
         return QuerySnapshot(if (last) rows.asReversed() else rows)
     }
-    fun get(): Task<QuerySnapshot> = db.async { load() }
+    fun get(useCache: Boolean = false): Task<QuerySnapshot> = db.read(codec(), useCache) { load() }
     fun addSnapshotListener(
-        useCache: Boolean = false,
+        useCache: Boolean = true,
         callback: (QuerySnapshot?, Exception?) -> Unit
     ): ListenerRegistration = db.listen(
         load = { val snapshot = load(); snapshot.documents.joinToString { "${it.reference.path}:${it.version}" } to snapshot },
         callback = callback,
-        codec = if (useCache) SnapshotCodec(
+        codec = if (useCache) codec() else null
+    )
+
+    private fun codec() = SnapshotCodec(
             key = JSONObject().put("collection", path).put("group", group)
                 .put("filters", DocumentJson.encode(filters.toSortedMap()))
                 .put("order_by", orderField ?: JSONObject.NULL).put("descending", descending)
@@ -301,8 +399,7 @@ open class Query internal constructor(
                 val snapshot = QuerySnapshot(db.documents(JSONObject(payload)))
                 snapshot.documents.joinToString { "${it.reference.path}:${it.version}" } to snapshot
             }
-        ) else null
-    )
+        )
 }
 
 class CollectionReference internal constructor(db: SupabaseDatabase, path: String) : Query(db, path) {
@@ -324,7 +421,7 @@ class DocumentReference internal constructor(internal val db: SupabaseDatabase, 
     val id: String get() = path.substringAfterLast('/')
     val parent: CollectionReference get() = CollectionReference(db, path.substringBeforeLast('/'))
     fun collection(name: String) = db.collection("$path/$name")
-    fun get(): Task<DocumentSnapshot> = db.async { db.get(this) }
+    fun get(useCache: Boolean = false): Task<DocumentSnapshot> = db.read(codec(), useCache) { db.get(this) }
     /** Register a fresh profile without ever replacing an existing account record. */
     fun create(data: Map<String, Any?>): Task<Unit> = db.async {
         try {
@@ -343,19 +440,21 @@ class DocumentReference internal constructor(internal val db: SupabaseDatabase, 
     fun update(field: String, value: Any?, vararg rest: Any?): Task<Unit> = update(fieldMap(field, value, rest))
     fun delete(): Task<Unit> = db.async { db.commit(listOf(write("delete", this))) }
     fun addSnapshotListener(
-        useCache: Boolean = false,
+        useCache: Boolean = true,
         callback: (DocumentSnapshot?, Exception?) -> Unit
     ): ListenerRegistration = db.listen(
         load = { val snapshot = db.get(this); snapshot.version.toString() to snapshot }, callback = callback,
-        codec = if (useCache) SnapshotCodec(
+        codec = if (useCache) codec() else null
+    )
+
+    private fun codec() = SnapshotCodec(
             key = "document:$path",
             encode = { snapshot: DocumentSnapshot -> encodeSnapshots(if (snapshot.exists()) listOf(snapshot) else emptyList()) },
             decode = { payload ->
                 val snapshot = db.documents(JSONObject(payload)).firstOrNull() ?: DocumentSnapshot(this, null)
                 snapshot.version.toString() to snapshot
             }
-        ) else null
-    )
+        )
 }
 
 open class WriteBatch internal constructor(internal val db: SupabaseDatabase) {

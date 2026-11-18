@@ -1,583 +1,177 @@
 package com.example.kayara
 
-import android.animation.ValueAnimator
 import android.content.Intent
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.graphics.Shader
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.view.WindowManager
-import androidx.core.view.WindowInsetsControllerCompat
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.Fragment
+import com.example.kayara.auth.SupabaseAuth
 
-class SuperAdminDashboardActivity : AppCompatActivity() {
-
-    private lateinit var navHome: LinearLayout
-    private lateinit var navOrganizations: LinearLayout
-    private lateinit var navNotifications: LinearLayout
-    private lateinit var navDocuments: LinearLayout
-
-    private lateinit var iconHome: ImageView
-    private lateinit var iconOrganizations: ImageView
-    private lateinit var iconNotifications: ImageView
-    private lateinit var iconDocuments: ImageView
-
-    private lateinit var labelHome: TextView
-    private lateinit var labelOrganizations: TextView
-    private lateinit var labelNotifications: TextView
-    private lateinit var labelDocuments: TextView
-
-    private var selectedPosition = 0
-
-    private var backgroundAnimator: ValueAnimator? = null
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // =====================================================
-        // SYSTEM BAR
-        // =====================================================
-
-        window.statusBarColor =
-            Color.parseColor("#7C3AED")
-
-        window.navigationBarColor =
-            Color.parseColor("#F1ECF8")
-
-        WindowCompat
-            .getInsetsController(
-                window,
-                window.decorView
-            ).apply {
-
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = true
+/** Existing login destination; server-confirmed Coordinator access gates this workspace. */
+class SuperAdminDashboardActivity : AppCompatActivity(), PageSkeletons.Source {
+    private val repository=CoordinatorRepository { data ->
+        findViewById<CoordinatorBadgeIcon>(R.id.coIconRequests)?.apply {
+            count=if(setOf("adminApplications","organizationRenewals","events","memberships").all {it in data.ready&&it !in data.failed}) data.pendingApplications.size+data.pendingRenewals.size+data.activityRequests.size+data.pendingMemberships.size else 0
+            contentDescription=if(count>0)"Requests, $count pending" else "Requests"
+        }
+        supportFragmentManager.fragments.filterIsInstance<CoordinatorWorkspaceFragment>().filter {it.isVisible}.forEach {it.refresh()}
+    }
+    internal val workspaceData get()=repository.data
+    private var reviewingMembership=false
+    private var authorized=false
+    private var selected=0
+    private var exportText=""
+    private val exportReport=registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if(uri!=null)com.example.kayara.data.SupabaseDatabase.getInstance().accountAccess().addOnSuccessListener(this) {access->
+            if(access.coordinator)runCatching {contentResolver.openOutputStream(uri)?.use {it.write(exportText.toByteArray(Charsets.UTF_8))}?:error("No output stream")}
+                .onFailure {notice("Could not save the report. Please try again.")}
+            else notice("Coordinator access is required to export.")
+        }.addOnFailureListener(this) {notice("Could not confirm access. Please try again.")}
+    }
+    override fun onCreate(saved:Bundle?) {
+        // After a restart, reopen the tab and pages this Coordinator left (see SessionRestore).
+        val state=SessionRestore.state(this,saved)
+        super.onCreate(state)
+        setContentView(R.layout.activity_super_admin_dashboard)
+        window.statusBarColor=getColor(R.color.home_canvas);window.navigationBarColor=getColor(R.color.home_canvas)
+        WindowCompat.getInsetsController(window,window.decorView).apply {isAppearanceLightStatusBars=true;isAppearanceLightNavigationBars=true}
+        findViewById<View>(R.id.rootDashboard).background=StudentBackdropDrawable(resources,true)
+        UniviaInsets.apply(this);StudentFloatingNavigation.install(findViewById(R.id.rootDashboard))
+        AccountAccessGuard.attach(this) {access ->
+            authorized=access.coordinator
+            if(authorized)repository.start() else repository.stop(true)
+            authorized
+        }
+        CoordinatorUi.tabIds.zip(CoordinatorUi.tabPages).forEach {(id,page)->findViewById<View>(id).setOnClickListener {if(authorized)open(page)}}
+        supportFragmentManager.addOnBackStackChangedListener {syncNavigation()}
+        onBackPressedDispatcher.addCallback(this,object:OnBackPressedCallback(true){
+            override fun handleOnBackPressed() {
+                if(supportFragmentManager.backStackEntryCount>0)supportFragmentManager.popBackStack()
+                else if(selected!=0)open(CoordinatorPage.HOME)
+                else {isEnabled=false;onBackPressedDispatcher.onBackPressed();isEnabled=true}
             }
-
-        setupSystemBars(
-            Color.parseColor("#7C3AED"),
-            Color.parseColor("#F1ECF8")
-        )
-
-        setContentView(
-            R.layout.activity_super_admin_dashboard
-        )
-        UniviaInsets.apply(this)
-        AccountAccessGuard.attach(this) { it.coordinator }
-
-        // =====================================================
-        // NAVIGATION
-        // =====================================================
-
-        navHome =
-            findViewById(R.id.navHome)
-
-        navOrganizations =
-            findViewById(R.id.navOrganizations)
-
-        navNotifications =
-            findViewById(R.id.navNotifications)
-
-        navDocuments =
-            findViewById(R.id.navDocuments)
-
-        iconHome =
-            findViewById(R.id.iconHome)
-
-        iconOrganizations =
-            findViewById(R.id.iconOrganizations)
-
-        iconNotifications =
-            findViewById(R.id.iconNotifications)
-
-        iconDocuments =
-            findViewById(R.id.iconDocuments)
-
-        labelHome =
-            findViewById(R.id.labelHome)
-
-        labelOrganizations =
-            findViewById(R.id.labelOrganizations)
-
-        labelNotifications =
-            findViewById(R.id.labelNotifications)
-
-        labelDocuments =
-            findViewById(R.id.labelDocuments)
-
-        // =====================================================
-        // BACKGROUND
-        // =====================================================
-
-        // The brand app bar stays still while the user works.
-
-        // =====================================================
-        // NAV CLICKS
-        // =====================================================
-
-        navHome.setOnClickListener {
-
-            if (selectedPosition != 0) {
-                showHome()
-            }
-        }
-
-        navOrganizations.setOnClickListener {
-
-            if (selectedPosition != 1) {
-                showOrganizations()
-            }
-        }
-
-        navNotifications.setOnClickListener {
-
-            if (selectedPosition != 2) {
-                showNotifications()
-            }
-        }
-
-        navDocuments.setOnClickListener {
-
-            if (selectedPosition != 3) {
-                showDocuments()
-            }
-        }
-
-        // =====================================================
-        // CHAT
-        // =====================================================
-
-        findViewById<View>(
-            R.id.btnChat
-        ).setOnClickListener {
-
-            openAdminsGroupChat(
-                this,
-                true
-            )
-        }
-
-        // =====================================================
-        // PROFILE
-        // =====================================================
-
-        findViewById<View>(
-            R.id.btnProfile
-        ).setOnClickListener {
-
-            startActivity(
-                Intent(
-                    this,
-                    SuperAdminProfileActivity::class.java
-                )
-            )
-        }
-
-        // =====================================================
-        // FIRST SCREEN
-        // =====================================================
-
-        if (savedInstanceState == null) {
-
-            showHome()
-
-        } else {
-
-            updateBottomNav(
-                selectedPosition
-            )
-        }
-
-        setupBackButton()
+        })
+        selected=state?.getInt("coordinator.tab")?:0
+        exportText=state?.getString("coordinator.export").orEmpty()
+        if(state==null)open(CoordinatorUi.tabPages.getOrElse(selected){CoordinatorPage.HOME}) else syncNavigation()
     }
-
-    // =========================================================
-    // HOME
-    // =========================================================
-
-    private fun showHome() {
-
-        openFragment(
-            DashboardFragment()
-        )
-
-        updateBottomNav(0)
+    private fun visible()=supportFragmentManager.fragments.lastOrNull {it.id==R.id.fragmentContainer&&it.isAdded&&!it.isHidden}
+    /** The access cover draws the outline of the page that is open (Profile, Reports, Requests…), not always Home. */
+    override fun loadingSkeleton()=when(val f=visible()){is CoordinatorWorkspaceFragment->PageSkeletons.coordinator(f.page);null->PageSkeletons.coordinator(CoordinatorUi.tabPages.getOrElse(selected){CoordinatorPage.HOME});else->PageSkeletons.Spec(PageSkeletons.Kind.LIST)}
+    private fun open(page:CoordinatorPage,id:String="",filter:Int?=null,detail:Boolean=false) {
+        if(supportFragmentManager.isStateSaved)return
+        if(!detail)supportFragmentManager.popBackStackImmediate(null,androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        val tag=if(detail)"coordinator.detail:${page.name}:$id" else "coordinator.tab:${page.name}"
+        val fragment=if(detail)CoordinatorWorkspaceFragment.create(page,id,filter?:0) else supportFragmentManager.findFragmentByTag(tag)?:CoordinatorWorkspaceFragment.create(page,id,filter?:0)
+        if(filter!=null)(fragment as? CoordinatorWorkspaceFragment)?.selectFilter(filter)
+        if(!detail&&visible()===fragment)return
+        val transaction=supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        supportFragmentManager.fragments.filter {it.id==R.id.fragmentContainer&&it.isAdded&&!it.isHidden&&it!==fragment}.forEach {transaction.hide(it).setMaxLifecycle(it,androidx.lifecycle.Lifecycle.State.STARTED)}
+        if(fragment.isAdded)transaction.show(fragment) else transaction.add(R.id.fragmentContainer,fragment,tag)
+        transaction.setMaxLifecycle(fragment,androidx.lifecycle.Lifecycle.State.RESUMED)
+        if(detail)transaction.addToBackStack(tag)
+        transaction.commit();if(page.tab>=0)selected=page.tab
+        updateCoordinatorChrome(page.tab)
     }
-
-    private fun setupSystemBars(
-        statusBarColor: Int,
-        navigationBarColor: Int
-    ) {
-
-        WindowCompat.setDecorFitsSystemWindows(
-            window,
-            true
-        )
-
-        window.clearFlags(
-            WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
-        )
-
-        window.addFlags(
-            WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
-        )
-
-        window.statusBarColor =
-            statusBarColor
-
-        window.navigationBarColor =
-            navigationBarColor
-
-        WindowInsetsControllerCompat(
-            window,
-            window.decorView
-        ).apply {
-
-            isAppearanceLightStatusBars =
-                false
-
-            isAppearanceLightNavigationBars =
-                true
-        }
+    private fun legacy(fragment:Fragment) {
+        if(supportFragmentManager.isStateSaved)return
+        supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer,fragment).addToBackStack("coordinator.tool").commit()
     }
-
-    // =========================================================
-    // ORGANIZATIONS
-    // =========================================================
-
-    private fun showOrganizations() {
-
-        openFragment(
-            OrganizationsFragment()
-        )
-
-        updateBottomNav(1)
+    /** A decision screen's fixed action bar replaces the phone dock while it shows; the tablet rail stays. */
+    internal fun suppressDock(on:Boolean) {
+        val root=findViewById<View>(R.id.rootDashboard)?:return
+        val rail=findViewById<android.widget.LinearLayout>(R.id.navItemsContainer)?.orientation==android.widget.LinearLayout.VERTICAL
+        val hide=on&&!rail
+        if((root.getTag(R.id.coDockSuppressed)==true)==hide)return
+        root.setTag(R.id.coDockSuppressed,hide)
+        findViewById<View>(R.id.customBottomNav)?.visibility=if(hide)View.GONE else View.VISIBLE
+        StudentFloatingNavigation.update(root)
     }
-
-    // =========================================================
-    // NOTIFICATIONS
-    // =========================================================
-
-    private fun showNotifications() {
-
-        openFragment(
-            NotificationsFragment()
-        )
-
-        updateBottomNav(2)
+    internal fun updateCoordinatorChrome(position:Int) {
+        if(position in CoordinatorUi.tabPages.indices)selected=position
+        CoordinatorUi.selectNav(findViewById(R.id.rootDashboard),position)
     }
-
-    // =========================================================
-    // DOCUMENTS
-    // =========================================================
-
-    private fun showDocuments() {
-
-        openFragment(
-            DocumentsFragment()
-        )
-
-        updateBottomNav(3)
-    }
-
-    // =========================================================
-    // FRAGMENT TRANSITION
-    // =========================================================
-
-    private fun openFragment(
-        fragment: Fragment
-    ) {
-
-        if (
-            isFinishing ||
-            isDestroyed
-        ) {
-            return
-        }
-
-        supportFragmentManager
-            .beginTransaction()
-            .setCustomAnimations(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
-            )
-            .replace(
-                R.id.fragmentContainer,
-                fragment
-            )
-            .commit()
-    }
-
-    // =========================================================
-    // BOTTOM NAV TRANSITION
-    // =========================================================
-
-    private fun updateBottomNav(selectedPosition: Int) {
-        this.selectedPosition = selectedPosition
-        UniviaNavigation.update(listOf(iconHome, iconOrganizations, iconNotifications, iconDocuments), listOf(labelHome, labelOrganizations, labelNotifications, labelDocuments), selectedPosition)
-    }
-
-    // =========================================================
-    // ANIMATED BLUE BACKGROUND
-    // =========================================================
-
-    private fun startAnimatedBackground() {
-
-        val root =
-            findViewById<View>(
-                R.id.rootDashboard
-            )
-
-        val header =
-            findViewById<View>(
-                R.id.headerLayout
-            )
-
-        val rootDrawable =
-            AnimatedPaletteDrawable()
-
-        val headerDrawable =
-            AnimatedPaletteDrawable()
-
-        // IMPORTANT:
-        // Same animated palette sa root ug header.
-        // Mao ni para dili lahi ang color makita sa curved edges.
-
-        root.background =
-            rootDrawable
-
-        header.background =
-            headerDrawable
-
-        backgroundAnimator?.cancel()
-
-        backgroundAnimator =
-            ValueAnimator
-                .ofFloat(
-                    0f,
-                    1f
-                )
-                .apply {
-
-                    duration =
-                        9000L
-
-                    repeatCount =
-                        ValueAnimator.INFINITE
-
-                    repeatMode =
-                        ValueAnimator.REVERSE
-
-                    addUpdateListener {
-                            animator ->
-
-                        val phase =
-                            animator
-                                .animatedValue
-                                    as Float
-
-                        rootDrawable.phase =
-                            phase
-
-                        headerDrawable.phase =
-                            phase
-
-                        rootDrawable.invalidateSelf()
-                        headerDrawable.invalidateSelf()
+    // Legacy tools are not dock destinations: no tab is shown selected while one is open.
+    private fun syncNavigation() {val f=visible();updateCoordinatorChrome(when(f){is CoordinatorWorkspaceFragment->f.page.tab.takeIf {it>=0}?:selected;null->selected;else->-1})}
+    internal fun perform(action:CoordinatorAction) {
+        if(!authorized)return
+        val id=action.id
+        when(action.command) {
+            CoordinatorCommand.HOME->open(CoordinatorPage.HOME)
+            CoordinatorCommand.ORGANIZATIONS->open(CoordinatorPage.ORGANIZATIONS)
+            CoordinatorCommand.REQUESTS->open(CoordinatorPage.REQUESTS,filter=when(action.value){"application"->1;"renewal"->2;"activity"->3;"membership"->4;else->0})
+            CoordinatorCommand.REPORTS->open(CoordinatorPage.REPORTS)
+            CoordinatorCommand.PROFILE->open(CoordinatorPage.PROFILE)
+            CoordinatorCommand.ORGANIZATION->open(CoordinatorPage.ORGANIZATION,id,detail=true)
+            CoordinatorCommand.OFFICERS->open(CoordinatorPage.OFFICERS,detail=true)
+            CoordinatorCommand.DOCUMENTS->open(CoordinatorPage.DOCUMENTS,id,detail=true)
+            CoordinatorCommand.SETTINGS->open(CoordinatorPage.SETTINGS,detail=true)
+            CoordinatorCommand.NOTIFICATIONS->legacy(NotificationsFragment())
+            CoordinatorCommand.MEMBERSHIP->open(CoordinatorPage.MEMBERSHIP,id,detail=true)
+            CoordinatorCommand.REVIEW_MEMBERSHIP->{
+                if(reviewingMembership)return
+                val field=(visible() as? CoordinatorWorkspaceFragment)?.remarks()
+                val remarks=field?.text?.toString()?.trim().orEmpty()
+                if(action.value!="approved"&&remarks.isBlank()){field?.error="Include a reason or requested corrections.";field?.requestFocus();return}
+                val applicant=workspaceData.pendingMemberships.firstOrNull {it.id==id}?.text("fullName").orEmpty()
+                DecisionConfirmation.show(this,DecisionConfirmation.kind(action.value),applicant,remarks){
+                        reviewingMembership=true
+                        com.example.kayara.data.SupabaseDatabase.getInstance().organizationWorkflow(org.json.JSONObject().put("command","review_application").put("membershipId",id).put("decision",action.value).put("remarks",remarks))
+                            .addOnSuccessListener(this){notice("Membership decision saved.");repository.retry()}
+                            .addOnFailureListener(this){notice("The decision wasn't saved. Check your connection and try again — your remarks are still here.")}
+                            .addOnCompleteListener {reviewingMembership=false}
                     }
-
-                    start()
-                }
-    }
-
-    // =========================================================
-    // BACK BUTTON
-    // =========================================================
-
-    private fun setupBackButton() {
-
-        onBackPressedDispatcher
-            .addCallback(
-                this,
-                object :
-                    OnBackPressedCallback(true) {
-
-                    override fun handleOnBackPressed() {
-
-                        val currentFragment =
-                            supportFragmentManager
-                                .findFragmentById(
-                                    R.id.fragmentContainer
-                                )
-
-                        if (
-                            currentFragment is
-                                    SuperAdminApplicationReviewFragment
-                        ) {
-
-                            supportFragmentManager
-                                .popBackStack()
-
-                            return
-                        }
-
-                        if (
-                            currentFragment is
-                                    OrganizationsFragment
-                        ) {
-
-                            showHome()
-                            return
-                        }
-
-                        if (
-                            currentFragment is
-                                    NotificationsFragment
-                        ) {
-
-                            showHome()
-                            return
-                        }
-
-                        if (
-                            currentFragment is
-                                    DocumentsFragment
-                        ) {
-
-                            showHome()
-                            return
-                        }
-
-                        if (
-                            currentFragment is
-                                    DashboardFragment
-                        ) {
-
-                            finish()
-                            return
-                        }
-
-                        finish()
-                    }
-                }
-            )
-    }
-
-    // =========================================================
-    // DRAWABLE
-    // =========================================================
-
-    private class AnimatedPaletteDrawable :
-        Drawable() {
-
-        private val paint =
-            Paint(
-                Paint.ANTI_ALIAS_FLAG
-            )
-
-        var phase:
-                Float = 0f
-
-        override fun draw(
-            canvas: Canvas
-        ) {
-
-            val width =
-                bounds
-                    .width()
-                    .toFloat()
-
-            val height =
-                bounds
-                    .height()
-                    .toFloat()
-
-            if (
-                width <= 0f ||
-                height <= 0f
-            ) {
-                return
             }
-
-            val shift =
-                width *
-                        0.35f *
-                        phase
-
-            paint.shader =
-                LinearGradient(
-                    -shift,
-                    0f,
-                    width + shift,
-                    height,
-                    intArrayOf(
-                        Color.parseColor("#3B176A"),
-                        Color.parseColor("#7C3AED"),
-                        Color.parseColor("#7C3AED")
-                    ),
-                    floatArrayOf(
-                        0f,
-                        0.55f,
-                        1f
-                    ),
-                    Shader.TileMode.CLAMP
-                )
-
-            canvas.drawRect(
-                bounds,
-                paint
-            )
-        }
-
-        override fun setAlpha(
-            alpha: Int
-        ) {
-
-            paint.alpha =
-                alpha
-        }
-
-        override fun setColorFilter(
-            colorFilter:
-            android.graphics.ColorFilter?
-        ) {
-
-            paint.colorFilter =
-                colorFilter
-        }
-
-        @Deprecated(
-            "Deprecated in Java"
-        )
-        override fun getOpacity():
-                Int {
-
-            return PixelFormat.TRANSLUCENT
+            CoordinatorCommand.APPLICATION->legacy(SuperAdminApplicationReviewFragment.newInstance(id))
+            CoordinatorCommand.RENEWAL->startActivity(Intent(this,RenewalReviewActivity::class.java).putExtra("renewalId",id))
+            CoordinatorCommand.EVENTS->startActivity(Intent(this,EventsActivity::class.java).putExtra("organizationId",id).putExtra("organizationName",action.value))
+            CoordinatorCommand.MANAGE_ACCESS->startActivity(Intent(this,ManageAdminsActivity::class.java).apply {if(id.isNotBlank())putExtra("organizationId",id)})
+            CoordinatorCommand.FORMS->startActivity(FormsActivity.campus(this))
+            // The same Edit profile page as every other role (name, contact number and photo for the Coordinator).
+            CoordinatorCommand.PROFILE_EDITOR->startActivity(Intent(this,StudentProfilePageActivity::class.java).putExtra(StudentProfilePageActivity.PAGE,StudentProfilePage.EDIT.name))
+            CoordinatorCommand.ANNOUNCEMENTS->legacy(DashboardFragment())
+            CoordinatorCommand.ORGANIZATION_TOOLS->legacy(OrganizationProfileFragment().apply {arguments=Bundle().apply {putString("organizationId",id);putString("organizationName",workspaceData.organization(id)?.name.orEmpty())}})
+            CoordinatorCommand.LEGACY_DOCUMENTS-> {
+                if(id.isBlank())legacy(DocumentsFragment())
+                else legacy(RequirementsFragment.newInstance(id,viewOnly=true,canDelete=true))
+            }
+            CoordinatorCommand.MESSAGES->when {
+                action.value=="managers"->openAdminsGroupChat(this,true)
+                id.isNotBlank()->startActivity(Intent(this,ChatActivity::class.java).putExtra(ChatActivity.EXTRA_ORG_ID,id).putExtra(ChatActivity.EXTRA_ORG_NAME,if(action.value=="officers")workspaceData.organization(id)?.name.orEmpty() else action.value).putExtra(ChatActivity.EXTRA_AS_SUPER_ADMIN,true).putExtra("organization.officersChat",action.value=="officers"))
+                else->{repository.loadChatPreviews();open(CoordinatorPage.MESSAGES,detail=true)}
+            }
+            CoordinatorCommand.FILE->if(action.value=="attachment"){
+                if(id.startsWith("https://"))runCatching {startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(id)))}.onFailure {notice("No application can open this attachment.")}
+                else notice("No secure attachment link is available.")
+            } else startActivity(CoordinatorDocumentActivity.intent(this,action.value,id))
+            CoordinatorCommand.STUDENT_PROFILE->if(id.isNotBlank())legacy(ProfileFragment.newInstance(id,true))
+            CoordinatorCommand.EXPORT-> {
+                if(!setOf("organizations","memberships").all {it in workspaceData.ready && it !in workspaceData.failed}){notice("Load the organization data before exporting.");return}
+                exportText=CoordinatorModel.csv(workspaceData);exportReport.launch("UNIVIA-organizations.csv")
+            }
+            CoordinatorCommand.SECURITY->CoordinatorKit.infoSheet(this,"Signature & security",
+                "Open a submitted PDF in Documents to review required signers, record your requested signature, or export a signed copy. Account signatures are authenticated application attestations. Review decisions are saved separately.",
+                "Open documents" to {open(CoordinatorPage.DOCUMENTS,detail=true)})
+            CoordinatorCommand.FILTER,CoordinatorCommand.SORT,CoordinatorCommand.RESET_FILTERS->Unit
+            CoordinatorCommand.LOGOUT->AccountScreens.confirmSignOut(this){repository.stop(true)}
+            CoordinatorCommand.PLATFORM_NOTIFICATIONS->AccountScreens.notificationSettings(this)
+            CoordinatorCommand.RETRY->repository.retry()
+            // Organizations come from approved student requests; the Coordinator no longer creates them directly.
+            CoordinatorCommand.REGISTER->open(CoordinatorPage.REQUESTS,filter=1)
         }
     }
-
-    override fun onDestroy() {
-
-        backgroundAnimator
-            ?.cancel()
-
-        backgroundAnimator =
-            null
-
-        super.onDestroy()
-    }
+    private fun notice(message:String)=android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show()
+    @Suppress("DEPRECATION","OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(intent:Intent,requestCode:Int,options:Bundle?) {CoordinatorNavigation.mark(intent,selected);super.startActivityForResult(intent,requestCode,options)}
+    override fun onNewIntent(intent:Intent) {super.onNewIntent(intent);setIntent(intent);val tab=intent.getIntExtra(CoordinatorNavigation.DESTINATION,-1);if(tab in CoordinatorUi.tabPages.indices)open(CoordinatorUi.tabPages[tab])}
+    // Fetch workspace data while the access check runs, instead of after it: the server authorizes every read,
+    // nothing shows until access is confirmed, and a refusal clears the data (repository.stop(true)).
+    override fun onStart(){super.onStart();repository.start()}
+    override fun onStop(){authorized=false;repository.stop();super.onStop()}
+    override fun onSaveInstanceState(state:Bundle){state.putInt("coordinator.tab",selected);state.putString("coordinator.export",exportText);super.onSaveInstanceState(state)}
+    override fun onDestroy(){repository.stop(true);super.onDestroy()}
 }

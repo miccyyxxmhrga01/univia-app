@@ -24,19 +24,20 @@ import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
 import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.DocumentSnapshot
 import com.example.kayara.data.SupabaseDatabase
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-class FolderDocumentsActivity : AppCompatActivity() {
+class FolderDocumentsActivity : StudentNavigationActivity() {
+
 
     // =========================================================
     // FIREBASE
     // =========================================================
 
-    private lateinit var auth: FirebaseAuth
+    private lateinit var auth: SupabaseAuth
 
     private lateinit var db: SupabaseDatabase
 
@@ -191,7 +192,7 @@ class FolderDocumentsActivity : AppCompatActivity() {
 
 
         auth =
-            FirebaseAuth.getInstance()
+            SupabaseAuth.getInstance()
 
 
         db =

@@ -1,0 +1,11 @@
+<resources>
+ <string name="org_workspace_signatures">Documents to Sign</string>
+ <string name="org_workspace_applications">Requests</string><string name="org_workspace_documents">Documents</string>
+ <string name="org_workspace_officers">Officers</string><string name="org_workspace_messages">Messages</string>
+ <item name="orgWorkspaceRemarks" type="id"/><item name="orgWorkspacePosition" type="id"/>
+ <item name="orgWorkspaceTerm" type="id"/><item name="orgWorkspaceSearch" type="id"/>
+ <item name="orgDocumentSigners" type="id"/><item name="orgDocumentRecordSignature" type="id"/>
+ <item name="orgRenewalSignatures" type="id"/>
+ <item name="presidentAvatarHolder" type="id"/>
+ <item name="glassStyled" type="id"/>
+</resources>

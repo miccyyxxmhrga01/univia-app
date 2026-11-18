@@ -1,0 +1,12 @@
+<resources>
+    <item name="studentFloatingDockInstalled" type="id"/><item name="studentDockBasePadding" type="id"/>
+    <item name="studentStandaloneDockInstalled" type="id"/>
+    <string name="student_assistant_organizations">Browse organizations</string>
+    <style name="StudentAssistantAction" parent="">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item><item name="android:layout_marginTop">12dp</item>
+        <item name="android:padding">14dp</item><item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">15sp</item><item name="android:textColor">@color/home_violet</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item><item name="android:clickable">true</item><item name="android:focusable">true</item>
+    </style>
+</resources>

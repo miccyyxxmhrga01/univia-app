@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/explorePhotoViewer" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="8dp" android:background="@android:color/black">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/exploreViewerPage" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingStart="8dp" android:paddingEnd="8dp" android:fontFamily="@font/poppins_regular" android:textSize="14sp" android:textColor="@android:color/white" android:accessibilityLiveRegion="polite" />
+        <ImageButton android:id="@+id/exploreViewerClose" android:layout_width="48dp" android:layout_height="48dp" android:padding="13dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/explore_close" app:tint="@android:color/white" android:contentDescription="@string/explore_close" />
+    </LinearLayout>
+    <androidx.viewpager2.widget.ViewPager2 android:id="@+id/exploreViewerPager" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:id="@+id/exploreViewerControls" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <ImageButton android:id="@+id/exploreViewerPrevious" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/explore_previous" app:tint="@android:color/white" android:contentDescription="@string/explore_previous_photo" />
+        <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <ImageButton android:id="@+id/exploreViewerNext" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:src="@drawable/explore_next" app:tint="@android:color/white" android:contentDescription="@string/explore_next_photo" />
+    </LinearLayout>
+</LinearLayout>

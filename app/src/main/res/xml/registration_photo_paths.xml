@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Camera captures for the signup profile photo; only this cache folder is shared, and only with the camera app. -->
+<paths>
+    <cache-path name="registration_photos" path="registration-photos/" />
+</paths>

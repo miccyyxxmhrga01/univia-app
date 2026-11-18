@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/introRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:background="@color/surface" android:paddingHorizontal="28dp">
-    <FrameLayout android:id="@+id/introLogo" android:layout_width="180dp" android:layout_height="180dp" android:background="@drawable/neo_circle">
-        <ImageView android:id="@+id/introLogoMark" android:layout_width="132dp" android:layout_height="132dp" android:layout_gravity="center" android:src="@drawable/univia_logo" android:contentDescription="@string/univia_logo_description" />
-    </FrameLayout>
+    <com.example.kayara.Logo3DView android:id="@+id/introLogo" android:layout_width="180dp" android:layout_height="180dp" app:logoArtworkInset="16dp" android:contentDescription="@string/univia_logo_description" />
     <TextView android:id="@+id/introTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/app_name" android:textSize="34sp" android:textStyle="bold" android:textColor="@color/text_primary" />
     <TextView android:id="@+id/introSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="@string/intro_tagline" android:textSize="16sp" android:lineSpacingExtra="4dp" android:textColor="@color/text_secondary" />
     <LinearLayout android:id="@+id/introCampus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="44dp" android:gravity="center_vertical" android:orientation="horizontal">

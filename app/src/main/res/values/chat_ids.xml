@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ids for the conversation views built in code (ChatScreenUi). -->
+<resources>
+    <item name="chatSettingsReceipts" type="id" />
+    <item name="chatSettingsActive" type="id" />
+    <item name="chatIntroAvatarKey" type="id" />
+    <item name="chatPhotoRef" type="id" />
+</resources>

@@ -506,7 +506,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:layout_marginBottom="8dp"
-                    android:text="Forms, flyers, or guidelines students can open and download."
+                    android:text="@string/org_applicant_resources_help"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp" />
 
@@ -543,10 +543,13 @@
                 <TextView
                     android:id="@+id/btnAddRecruitFile"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="12dp"
                     android:background="@drawable/bg_add_photo_button"
                     android:gravity="center"
-                    android:text="+  Attach a file"
+                    android:text="@string/org_applicant_add_resource"
                     android:textColor="@color/blue_deep"
                     android:textSize="12sp"
                     android:textStyle="bold"

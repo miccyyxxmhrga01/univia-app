@@ -21,9 +21,11 @@
 
         <ImageView
             android:id="@+id/btnBackEvents"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:padding="9dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="14dp"
+            android:contentDescription="@string/back"
+            android:focusable="true"
             android:src="@drawable/ic_arrow_back_custom"
             app:tint="@color/dark_blue" />
 
@@ -48,7 +50,7 @@
         android:id="@+id/tvEmptyEvents"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="No events yet."
+        android:text="No activities yet."
         android:textColor="@color/text_gray"
         android:textSize="13sp"
         android:visibility="gone"
@@ -72,6 +74,7 @@
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddEvent"
+        android:contentDescription="@string/ui_create_event"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="20dp"

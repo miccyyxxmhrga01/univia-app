@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="12dp">
+    <LinearLayout android:id="@+id/studentChatsHero" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="12dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/showcase_messages" android:textSize="22sp" android:fontFamily="@font/poppins_bold" android:textColor="@color/co_ink" android:accessibilityHeading="true"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/showcase_messages_intro" android:textAppearance="@style/TextAppearance.Home.Meta" android:textColor="@color/co_ink_secondary" android:layout_marginTop="2dp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <com.example.kayara.StudentHomeGlassCard android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="6dp">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_search" android:importantForAccessibility="no" android:contentDescription="@null" app:tint="@color/home_secondary" />
+            <EditText android:id="@+id/studentChatsQuery" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="52dp" android:padding="10dp" android:background="@null" android:hint="@string/chats_search" android:textColorHint="@color/home_secondary" android:textColor="@color/home_ink" android:textSize="13sp" android:fontFamily="@font/poppins_regular" android:singleLine="true" android:inputType="text" android:imeOptions="actionSearch" android:importantForAutofill="no" />
+        </com.example.kayara.StudentHomeGlassCard>
+        <ImageButton android:id="@+id/studentChatsFilter" android:visibility="gone" android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="8dp" android:padding="14dp" android:src="@drawable/settings_sliders" android:background="@drawable/neo_raised" android:contentDescription="@string/chats_filter" app:tint="@color/home_ink" />
+    </LinearLayout>
+    <!-- First load: conversation-shaped skeleton (PageSkeletonView, MESSAGES), not a spinner. -->
+    <com.example.kayara.PageSkeletonView android:id="@+id/studentChatsLoading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" />
+    <LinearLayout android:id="@+id/studentChatsState" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="20dp" android:orientation="vertical" android:gravity="center_horizontal" android:visibility="gone" android:accessibilityLiveRegion="polite">
+        <TextView android:id="@+id/studentChatsStateTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Home.Section" android:gravity="center" />
+        <TextView android:id="@+id/studentChatsStateBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAppearance="@style/TextAppearance.Home.Body" android:textColor="@color/home_secondary" android:gravity="center" />
+        <TextView android:id="@+id/studentChatsRetry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:padding="12dp" android:text="@string/chats_retry" android:textAppearance="@style/TextAppearance.Home.Action" android:gravity="center" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

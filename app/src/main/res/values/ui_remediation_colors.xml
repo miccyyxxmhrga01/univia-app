@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Resting outline of text fields, pickers and upload targets (WCAG 1.4.11): at least 3.4:1
+         against white, @color/surface, the lavender page tone and the field fill. Focus keeps the
+         violet ring. -->
+    <color name="field_outline">#7D7598</color>
+</resources>

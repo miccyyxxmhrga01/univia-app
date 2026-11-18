@@ -14,7 +14,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 
 class FeedAdapter(
@@ -41,7 +41,7 @@ class FeedAdapter(
     }
 
     private val auth =
-        FirebaseAuth.getInstance()
+        SupabaseAuth.getInstance()
 
     private val db =
         SupabaseDatabase.getInstance()
@@ -542,6 +542,7 @@ class FeedAdapter(
                         false
                     )
 
+            PostCardStyle.apply(view)
             PhotoPostViewHolder(
                 view
             )
@@ -558,6 +559,7 @@ class FeedAdapter(
                         false
                     )
 
+            PostCardStyle.apply(view)
             TextPostViewHolder(
                 view
             )
@@ -598,6 +600,8 @@ class FeedAdapter(
                 )
             }
         }
+        // Redesign (2026-11-16): Announcement / Event / Update pill on every card.
+        PostCardStyle.bind(holder.itemView, post)
     }
 
     // =========================================================
@@ -1434,76 +1438,8 @@ class FeedAdapter(
     // SHARE POST
     // =========================================================
 
-    private fun sharePost(
-        view: View,
-        post: FeedPostModel
-    ) {
-
-        val organization =
-            displayName(
-                post
-            )
-
-        val content =
-            if (
-                post.postType == "photo"
-            ) {
-
-                post.caption
-
-            } else {
-
-                post.textContent
-            }
-
-        val shareText =
-            buildString {
-
-                append(
-                    organization
-                )
-
-                if (
-                    content.isNotBlank()
-                ) {
-
-                    append(
-                        "\n\n"
-                    )
-
-                    append(
-                        content
-                    )
-                }
-            }
-
-        val shareIntent =
-            Intent(
-                Intent.ACTION_SEND
-            ).apply {
-
-                type =
-                    "text/plain"
-
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    shareText
-                )
-            }
-
-        try {
-
-            view.context.startActivity(
-                Intent.createChooser(
-                    shareIntent,
-                    "Share post"
-                )
-            )
-
-        } catch (_: Exception) {
-
-            // Do nothing if no share app is available.
-        }
+    private fun sharePost(view: View, post: FeedPostModel) {
+        PostSharing.show(view.context, post)
     }
 
     // =========================================================
@@ -1514,28 +1450,8 @@ class FeedAdapter(
         heart: ImageView,
         liked: Boolean
     ) {
-
-        if (
-            liked
-        ) {
-
-            heart.setImageResource(
-                R.drawable.ic_heart_filled
-            )
-
-            heart.setColorFilter(
-                Color.RED,
-                PorterDuff.Mode.SRC_IN
-            )
-
-        } else {
-
-            heart.setImageResource(
-                R.drawable.ic_heart
-            )
-
-            heart.clearColorFilter()
-        }
+        // Redesign: line heart, filled rose when liked (with a small pop).
+        PostCardStyle.heart(heart, liked)
     }
 
     // =========================================================
@@ -1546,90 +1462,40 @@ class FeedAdapter(
         menuButton: ImageView,
         post: FeedPostModel
     ) {
-
-        val currentUserId =
-            auth.currentUser
-                ?.uid
-
-        val isPostOwner =
-            !currentUserId.isNullOrBlank() &&
-                    post.createdBy.isNotBlank() &&
-                    post.createdBy == currentUserId
-
-        if (
-            onDeleteClick == null ||
-            !isPostOwner
-        ) {
-
-            menuButton.visibility =
-                View.GONE
-
-            menuButton.isClickable =
-                false
-
-            menuButton.isFocusable =
-                false
-
-            menuButton.setOnClickListener(
-                null
-            )
-
+        val currentUserId = auth.currentUser?.uid
+        val isPostOwner = !currentUserId.isNullOrBlank() && post.createdBy.isNotBlank() && post.createdBy == currentUserId
+        // Only the author can pin, edit or delete, and only on screens that manage posts.
+        if (onDeleteClick == null || !isPostOwner) {
+            menuButton.visibility = View.GONE; menuButton.isClickable = false; menuButton.isFocusable = false
+            menuButton.setOnClickListener(null)
             return
         }
+        menuButton.visibility = View.VISIBLE
+        menuButton.isClickable = true
+        menuButton.isFocusable = true
+        menuButton.alpha = 1f
+        val outValue = TypedValue()
+        menuButton.context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
+        menuButton.setBackgroundResource(outValue.resourceId)
+        menuButton.setOnClickListener { anchor ->
+            val context = anchor.context
+            PostMenuPopup.show(anchor, listOf(
+                PostMenuPopup.Item(R.drawable.co_ic_pin, if (post.pinned) "Unpin announcement" else "Pin announcement") { togglePin(context, post) },
+                PostMenuPopup.Item(R.drawable.co_ic_pen, if (post.imageUrls.isNotEmpty()) "Edit caption" else "Edit post") {
+                    PostInteractions.showEditDialog(context, post)
+                },
+                PostMenuPopup.Item(R.drawable.co_ic_trash, "Delete post", danger = true, dividerBefore = true) { onDeleteClick.invoke(post) }
+            ))
+        }
+    }
 
-        menuButton.visibility =
-            View.VISIBLE
-
-        menuButton.isClickable =
-            true
-
-        menuButton.isFocusable =
-            true
-
-        menuButton.alpha =
-            1f
-
-        val outValue =
-            TypedValue()
-
-        menuButton.context
-            .theme
-            .resolveAttribute(
-                android.R.attr
-                    .selectableItemBackgroundBorderless,
-                outValue,
-                true
-            )
-
-        menuButton.setBackgroundResource(
-            outValue.resourceId
-        )
-
-        menuButton
-            .setOnClickListener { view ->
-
-                PostInteractions
-                    .showPostMenu(
-                        context =
-                            view.context,
-
-                        onEdit = {
-
-                            PostInteractions
-                                .showEditDialog(
-                                    view.context,
-                                    post
-                                )
-                        },
-
-                        onDelete = {
-
-                            onDeleteClick.invoke(
-                                post
-                            )
-                        }
-                    )
-            }
+    /** Pins keep a post at the top of its organization's posts. Only the author can change their post. */
+    private fun togglePin(context: android.content.Context, post: FeedPostModel) {
+        val pin = !post.pinned
+        db.collection("posts").document(post.postId)
+            .update(mapOf("pinned" to pin, "pinnedAt" to if (pin) com.example.kayara.data.FieldValue.serverTimestamp() else com.example.kayara.data.FieldValue.delete()))
+            .addOnSuccessListener { android.widget.Toast.makeText(context, if (pin) "Pinned to the top" else "Unpinned", android.widget.Toast.LENGTH_SHORT).show() }
+            .addOnFailureListener { android.widget.Toast.makeText(context, "Couldn’t update the pin. Try again.", android.widget.Toast.LENGTH_LONG).show() }
     }
 
     // =========================================================

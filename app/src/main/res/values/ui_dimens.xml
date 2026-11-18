@@ -17,4 +17,6 @@
     <dimen name="ui_text_section">18sp</dimen>
     <dimen name="ui_text_body">14sp</dimen>
     <dimen name="ui_text_metadata">12sp</dimen>
+    <!-- Bottom-navigation labels: the cap of the shared, fitted label size (floor 10dp). -->
+    <dimen name="ui_nav_label">11sp</dimen>
 </resources>

@@ -71,7 +71,7 @@ class SuperAdminApplicationReviewFragment : Fragment() {
 
     private lateinit var btnApprove: TextView
     private lateinit var btnReject: TextView
-    private lateinit var btnBack: TextView
+    private lateinit var btnBack: View
 
     // =========================================================
     // ON CREATE
@@ -339,9 +339,20 @@ class SuperAdminApplicationReviewFragment : Fragment() {
                     return@addOnSuccessListener
                 }
 
-                displayApplication(
-                    application
-                )
+                displayApplication(application)
+                val submittedForm=document.get("form") as? Map<*,*>
+                if(submittedForm!=null){
+                    val container=(tvDocument1Label.parent as android.view.ViewGroup).parent as android.widget.LinearLayout
+                    container.removeAllViews()
+                    val schema=(submittedForm["schema"] as? Map<*,*>)?.let {FormSchema.fromJson(org.json.JSONObject(it))}
+                    CoordinatorUi.section(container,submittedForm["title"]?.toString().orEmpty()+" - Version "+submittedForm["version"])
+                    (document.get("answerSummary") as? List<*>)?.mapNotNull {it as? Map<*,*>}?.forEach {answer->CoordinatorUi.row(container,answer["label"].toString(),answer["answer"].toString())}
+                    val files=parseSubmittedDocuments(document.get("submittedDocuments"))
+                    schema?.documents?.forEach {requirement->
+                        val file=files.firstOrNull {it.requirementId==requirement.id}
+                        CoordinatorUi.row(container,requirement.title+if(requirement.required)" (required)" else " (optional)",file?.fileName?:"Not attached",badge=if(file==null)"Missing" else "Uploaded",click=file?.let {{openDocument(it.url)}})
+                    }
+                }
             }
             .addOnFailureListener { error ->
 
@@ -710,11 +721,13 @@ class SuperAdminApplicationReviewFragment : Fragment() {
         val applicationRef = db.collection("adminApplications").document(applicationId)
         val organizationId = "org_$applicationId"
         val organizationRef = db.collection("organizations").document(organizationId)
+        var applicantUid = ""
         db.runTransaction { transaction ->
             val application = transaction.get(applicationRef)
             check(application.exists()) { "Application not found." }
             check(application.getString("status") == "pending") { "This application has already been processed." }
             check(!application.getString("uid").isNullOrBlank()) { "Applicant user ID is missing." }
+            applicantUid = application.getString("uid").orEmpty()
             val organization = transaction.get(organizationRef)
             check(!organization.exists()) { "An organization already exists for this application. Reload before reviewing." }
             val name = application.getString("organizationName").orEmpty()
@@ -730,10 +743,20 @@ class SuperAdminApplicationReviewFragment : Fragment() {
                 "createdAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()))
         }.addOnSuccessListener {
             if (!isAdded || view == null) return@addOnSuccessListener
-            Toast.makeText(requireContext(),
-                "Organization approved. Assign its manager from Manage organization access.",
-                Toast.LENGTH_LONG).show()
-            parentFragmentManager.popBackStack()
+            // Approval makes the applicant the President (audited and notified), which opens the President workspace for them.
+            SupabaseDatabase.getInstance().organizationAccess(org.json.JSONObject().put("command", "assign").put("organizationId", organizationId)
+                .put("userId", applicantUid).put("expectedCurrent", ""))
+                .addOnSuccessListener {
+                    if (!isAdded) return@addOnSuccessListener
+                    Toast.makeText(requireContext(), "Organization approved. The applicant is now its President.", Toast.LENGTH_LONG).show()
+                    parentFragmentManager.popBackStack()
+                }
+                .addOnFailureListener { error ->
+                    if (!isAdded) return@addOnFailureListener
+                    Toast.makeText(requireContext(), "Organization approved, but the President couldn't be assigned (${error.message ?: "try again"}). Assign them in President access.",
+                        Toast.LENGTH_LONG).show()
+                    parentFragmentManager.popBackStack()
+                }
         }.addOnFailureListener { showActionError(it.message ?: "Unable to approve the application. Try again.") }
     }
 

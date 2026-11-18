@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/customBottomNav" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="64dp" android:clipChildren="false" android:clipToPadding="false" android:importantForAccessibility="no">
+    <View android:id="@+id/studentDockIndicator" android:layout_width="0dp" android:layout_height="0dp" android:alpha="0" android:importantForAccessibility="no" android:clickable="false" android:focusable="false" />
+    <com.example.kayara.StudentGlassNavigation android:id="@+id/navItemsContainer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp" android:baselineAligned="false">
+        <com.example.kayara.StudentNavItem android:id="@+id/navHome" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="56dp"
+            android:paddingTop="6dp" android:paddingBottom="6dp" android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/iconHome" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_nav_dashboard" android:contentDescription="@string/nav_home" />
+            <TextView android:id="@+id/labelHome" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center"
+                android:text="@string/nav_home" android:textSize="@dimen/ui_text_metadata" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" android:maxLines="3" />
+        </com.example.kayara.StudentNavItem>
+        <com.example.kayara.StudentNavItem android:id="@+id/navOrgs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="56dp"
+            android:paddingTop="6dp" android:paddingBottom="6dp" android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/iconOrgs" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_nav_orgs" android:contentDescription="@string/nav_organizations" />
+            <TextView android:id="@+id/labelOrgs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center"
+                android:text="Orgs" android:textSize="@dimen/ui_text_metadata" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" android:maxLines="3" />
+        </com.example.kayara.StudentNavItem>
+        <com.example.kayara.StudentNavItem android:id="@+id/navApplications" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="56dp"
+            android:paddingTop="6dp" android:paddingBottom="6dp" android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/iconApplications" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_nav_documents" android:contentDescription="@string/student_home_applications" />
+            <TextView android:id="@+id/labelApplications" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center"
+                android:text="@string/student_home_applications" android:textSize="@dimen/ui_text_metadata" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" android:maxLines="3" />
+        </com.example.kayara.StudentNavItem>
+        <com.example.kayara.StudentNavItem android:id="@+id/navMessages" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="56dp"
+            android:paddingTop="6dp" android:paddingBottom="6dp" android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/iconMessages" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/student_messages" android:contentDescription="@string/student_home_messages" />
+            <TextView android:id="@+id/labelMessages" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center"
+                android:text="@string/student_home_messages" android:textSize="@dimen/ui_text_metadata" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" android:maxLines="3" />
+        </com.example.kayara.StudentNavItem>
+        <com.example.kayara.StudentNavItem android:id="@+id/navProfile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="56dp"
+            android:paddingTop="6dp" android:paddingBottom="6dp" android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
+            <ImageView android:id="@+id/iconProfile" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_profile_person" android:contentDescription="@string/nav_profile" />
+            <TextView android:id="@+id/labelProfile" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center"
+                android:text="@string/nav_profile" android:textSize="@dimen/ui_text_metadata" android:fontFamily="@font/poppins_regular" android:includeFontPadding="false" android:maxLines="3" />
+        </com.example.kayara.StudentNavItem>
+    </com.example.kayara.StudentGlassNavigation>
+</FrameLayout>

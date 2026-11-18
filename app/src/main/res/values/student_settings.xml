@@ -1,0 +1,11 @@
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_unavailable">This device cannot open that settings page.</string>
+    <item name="settingsIdentityContent" type="id" /><item name="settingsCampusPhoto" type="id" />
+    <item name="settingsAvatarInitials" type="id" /><item name="settingsAvatarPhoto" type="id" />
+    <item name="settingsName" type="id" /><item name="settingsCourse" type="id" />
+    <item name="settingsSecurity" type="id" /><item name="settingsPrivacy" type="id" />
+    <item name="settingsNotifications" type="id" /><item name="settingsAppearance" type="id" />
+    <item name="settingsLanguage" type="id" /><item name="settingsAccessibility" type="id" />
+    <item name="settingsHelp" type="id" /><item name="settingsAbout" type="id" /><item name="settingsLogout" type="id" />
+</resources>

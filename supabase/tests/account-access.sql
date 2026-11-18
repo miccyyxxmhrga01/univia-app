@@ -64,7 +64,10 @@ begin
         '{"studentId":"access-alice","organizationId":"access-two","status":"pending"}');
     perform pg_temp.assert_access(bbco_private.document('memberships/access-alice_access-two') is not null,
         'assigned manager keeps Student membership features');
-    perform pg_temp.write_access(alice, 'adminApplications/access-application',
+    perform pg_temp.deny_access(alice, 'adminApplications/access-new-application',
+        '{"uid":"access-alice","email":"alice@bisu.edu.ph","role":"admin","status":"pending"}');
+    -- Retained pre-policy request history can still be reviewed by the Coordinator.
+    perform pg_temp.write_access(coordinator, 'adminApplications/access-application',
         '{"uid":"access-alice","email":"alice@bisu.edu.ph","role":"admin","status":"pending","organizationName":"Proposed"}');
     perform pg_temp.write_access(coordinator, 'adminApplications/access-application', '{"status":"approved"}', 'update');
     perform pg_temp.assert_access(bbco_private.document('users/access-alice')->>'role' = 'student', 'application review does not change account role');

@@ -40,30 +40,20 @@ class AccountAccessUiTest {
             assertEquals(activity.getString(R.string.sign_in_identity_hint), activity.findViewById<TextView>(R.id.etUsername).hint.toString())
         }
         for ((layout, name) in listOf(R.layout.activity_manage_org_access to "coordinator-access",
-            R.layout.activity_organization_application to "organization-application")) {
+            R.layout.activity_create_organization to "organization-creation")) {
             instrumentation.runOnMainSync {
                 activity.setContentView(layout)
                 UniviaInsets.apply(activity)
-                if (layout == R.layout.activity_organization_application) {
-                    val holder = activity.findViewById<android.widget.LinearLayout>(R.id.applicationDocumentButtons)
-                    OrganizationApplicationModel.labels.forEach { label ->
-                        holder.addView(com.google.android.material.button.MaterialButton(activity, null,
-                            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                            isAllCaps = false
-                            minHeight = (54 * resources.displayMetrics.density).toInt()
-                            text = label + "\nAttach document"
-                        }, android.widget.LinearLayout.LayoutParams(-1, -2))
-                    }
-                }
+
             }
             capture(activity, name)
-            if (layout == R.layout.activity_organization_application) {
+            if (layout == R.layout.activity_create_organization) {
                 instrumentation.runOnMainSync {
                     val scroll = activity.findViewById<androidx.core.widget.NestedScrollView>(R.id.applicationScroll)
-                    assertEquals("Application should open at its heading", 0, scroll.scrollY)
+                    assertEquals("Creation form should open at its heading", 0, scroll.scrollY)
                     scroll.fullScroll(View.FOCUS_DOWN)
                 }
-                capture(activity, "organization-application-documents")
+                capture(activity, "organization-creation-submit")
             }
             instrumentation.runOnMainSync {
                 if (layout == R.layout.activity_manage_org_access) {
@@ -71,7 +61,8 @@ class AccountAccessUiTest {
                     assertEquals(View.GONE, activity.findViewById<View>(R.id.btnAssignManager).visibility)
                 } else {
                     assertNull(activity.findViewById<View>(R.id.etPassword))
-                    assertNotNull(activity.findViewById<View>(R.id.applicationDocumentButtons))
+                    assertNull(activity.findViewById<View>(R.id.applicationDocumentButtons))
+                    assertNotNull(activity.findViewById<View>(R.id.etOrgName))
                 }
             }
         }

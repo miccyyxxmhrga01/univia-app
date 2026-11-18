@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical"
+    android:padding="24dp" android:background="@color/bg_light">
+    <TextView android:id="@+id/authCallbackStatus" style="@style/RegistrationBody"
+        android:text="@string/auth_link_checking" android:accessibilityLiveRegion="polite" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/authCallbackBack"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:visibility="gone" android:layout_marginTop="24dp" android:text="@string/verification_sign_out" />
+</LinearLayout>

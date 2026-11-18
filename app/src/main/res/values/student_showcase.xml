@@ -1,0 +1,32 @@
+<resources>
+    <string name="alerts_filter_options">Filter notifications</string>
+    <string name="showcase_feed_empty">No campus posts to show yet. New announcements and organization posts will appear here.</string>
+    <item name="studentApplicationsPage" type="id" />
+    <item name="studentOrganizationDetailsPage" type="id" />
+    <item name="showcaseProfileSettings" type="id" />
+    <item name="showcaseProfileAbout" type="id" />
+    <item name="showcaseProfileInfo" type="id" />
+    <item name="studentHomeAsk" type="id" />
+    <item name="studentHomeAskOrb" type="id" />
+    <item name="studentHomeAskLabel" type="id" />
+    <item name="studentDockSurface" type="id" />
+    <style name="Widget.Showcase.ProfileRow" parent="">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item><item name="android:padding">12dp</item><item name="android:gravity">center_vertical</item>
+        <item name="android:fontFamily">@font/poppins_regular</item><item name="android:textSize">12sp</item><item name="android:textColor">@color/home_ink</item>
+
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:clickable">true</item><item name="android:focusable">true</item><item name="android:background">@drawable/profile_soft</item>
+    </style>
+    <string name="showcase_organizations">Organizations</string>
+    <string name="showcase_directory_intro">Find an organization and apply to join.</string>
+    <string name="showcase_feed">Campus feed</string>
+    <string name="explore_back">Back</string>
+    <string name="feed_source_all">All</string>
+    <string name="feed_source_campus">Campus</string>
+    <string name="feed_source_organizations">Organizations</string>
+    <string name="showcase_feed_intro">Campus and organization posts.</string>
+    <string name="showcase_messages">Messages</string>
+    <string name="showcase_messages_intro">Group chats of the organizations you joined.</string>
+    <string name="showcase_notifications_intro">Your latest updates from applications, organizations, and campus announcements.</string>
+</resources>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="profile_details">Student ID &amp; details</string>
+    <string name="profile_photo">Profile photo</string>
+    <string name="profile_photo_hint">Change the photo shown on your profile</string>
+    <string name="profile_full_name">Full name</string>
+    <string name="profile_course">Course</string>
+    <string name="profile_interests">Interests (optional)</string>
+    <string name="profile_save_changes">Save changes</string>
+    <string name="profile_save_photo">Save photo</string>
+    <string name="profile_choose_photo">Choose a photo</string>
+    <string name="profile_save_note">Changes are saved only when you tap Save changes.</string>
+    <string name="profile_load_error">Couldn’t load your profile. Check your connection and try again.</string>
+    <string name="profile_loading">Loading your profile…</string>
+    <string name="profile_save_error">Couldn’t save your changes. Try again.</string>
+    <string name="profile_saving">Saving…</string>
+    <string name="profile_saved_success">Profile updated</string>
+    <string name="profile_required">This field is required</string>
+    <string name="profile_qr_generate">Generate my QR</string>
+    <string name="profile_qr_upload">Upload QR image</string>
+    <string name="profile_qr_upload_note">Choose an existing QR image, or generate one from your name and student ID. Uploaded QR images are saved on this device.</string>
+    <string name="profile_qr_generated">Generated from your student details</string>
+    <string name="profile_qr_uploaded">Your uploaded QR image</string>
+    <string name="profile_qr_invalid">Choose an image containing a clear QR code.</string>
+    <string name="profile_qr_processing">Checking your QR image…</string>
+    <string name="profile_qr_saved">Your QR image is saved</string>
+    <string name="profile_qr_id_missing">Your student ID is not available yet. You can upload an existing QR image.</string>
+    <string name="profile_no_memberships">You haven’t joined an organization yet.</string>
+    <item name="profileEditName" type="id" /><item name="profileEditCourse" type="id" /><item name="profileEditYear" type="id" /><item name="profileEditContact" type="id" /><item name="profileEditInterests" type="id" />
+    <item name="studentIdentityNumber" type="id" />
+    <item name="profilePageSave" type="id" /><item name="profileQrPreview" type="id" /><item name="profileQrGenerate" type="id" /><item name="profileQrUpload" type="id" /><item name="profilePhotoChoose" type="id" />
+</resources>

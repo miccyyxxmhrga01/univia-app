@@ -10,6 +10,7 @@ import org.xmlpull.v1.XmlPullParser
 class NeumorphicDrawable() : Drawable() {
     private var density = Resources.getSystem().displayMetrics.density
     private var kind = 0
+    val surfaceKind: Int get() = kind
     private var radius = 22f * density
     private var pressed = false
     private var enabled = true
@@ -34,8 +35,21 @@ class NeumorphicDrawable() : Drawable() {
         values.recycle()
     }
 
+    companion object {
+        /** An inset text field/picker: the inset look plus a resting outline of at least 3:1 (WCAG 1.4.11). */
+        const val FIELD = 3
+    }
+    private val insetLike get() = kind == 1 || kind == FIELD
+    private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
     override fun onBoundsChange(bounds: Rect) { cached = null }
     override fun isStateful() = true
+    override fun getOutline(outline: Outline) {
+        val inset = ((if (insetLike) 6f else 7f) * density).coerceAtMost(minOf(bounds.width(), bounds.height()) / 5f)
+        val r = Rect(bounds).apply { inset(inset.toInt(), inset.toInt()) }
+        outline.setRoundRect(r, if (kind == 2) r.height() / 2f else minOf(radius, r.height() / 2f))
+        outline.alpha = 0f
+    }
     override fun onStateChange(state: IntArray): Boolean {
         val nextPressed = android.R.attr.state_pressed in state
         val nextEnabled = android.R.attr.state_enabled in state
@@ -64,12 +78,18 @@ class NeumorphicDrawable() : Drawable() {
     private fun render(): Bitmap {
         val bitmap = Bitmap.createBitmap(bounds.width(), bounds.height(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
-        val inset = ((if (kind == 1) 6f else 7f) * density).coerceAtMost(minOf(bounds.width(), bounds.height()) / 5f)
+        val inset = ((if (insetLike) 6f else 7f) * density).coerceAtMost(minOf(bounds.width(), bounds.height()) / 5f)
         val r = RectF(inset, inset, bitmap.width - inset, bitmap.height - inset)
         val corner = minOf(radius, r.height() / 2f)
-        val style = if (kind == 0 && selected) 1 else kind
+        val style = if ((kind == 0 && selected) || kind == FIELD) 1 else kind
         val shapeRadius = if (style == 2) r.height() / 2f else corner
         CampusSurfaces.draw(c, r, shapeRadius, density, style, pressed, enabled, focused || selected, palette)
+        // Focus keeps its violet ring; at rest the field shows a visible boundary instead of a white edge.
+        if (kind == FIELD && enabled && !focused && !selected) {
+            outlinePaint.color = palette.fieldOutline
+            outlinePaint.strokeWidth = density
+            c.drawRoundRect(r, shapeRadius, shapeRadius, outlinePaint)
+        }
         return bitmap
     }
 

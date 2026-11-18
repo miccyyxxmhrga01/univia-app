@@ -32,15 +32,15 @@
         android:maxLines="1"
         android:ellipsize="end" />
 
-    <TextView
+    <ImageView
         android:id="@+id/btnRemoveFile"
-        android:layout_width="28dp"
+        android:layout_width="48dp"
         android:layout_height="48dp"
-        android:gravity="center"
-        android:text="✕"
-        android:textColor="@color/coral_text"
-        android:textSize="14sp"
-        android:textStyle="bold"
+        android:padding="14dp"
+        android:src="@drawable/ic_close"
+        app:tint="@color/error"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/ui_remove_file"
         android:clickable="true"
         android:focusable="true" />
 

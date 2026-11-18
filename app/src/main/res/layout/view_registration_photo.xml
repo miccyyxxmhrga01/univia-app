@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signup Photo screen (redesign 2026-11-17): live circular preview with the student's name, then gallery/camera actions. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:gravity="center_horizontal" android:paddingTop="10dp" android:paddingBottom="6dp" android:clipChildren="false" android:clipToPadding="false">
+    <FrameLayout android:id="@+id/signupPhotoChoose" android:layout_width="164dp" android:layout_height="164dp"
+        android:clickable="true" android:focusable="true" android:contentDescription="@string/signup_photo_choose" android:clipChildren="false">
+        <FrameLayout android:layout_width="150dp" android:layout_height="150dp" android:layout_gravity="center"
+            android:background="@drawable/registration_avatar_ring" android:elevation="4dp">
+            <TextView android:id="@+id/signupPhotoInitials" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:fontFamily="@font/poppins_bold" android:textSize="44sp" android:textColor="@color/home_violet"
+                android:includeFontPadding="false" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/signupPhoto" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:layout_margin="5dp" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="bottom|end" android:layout_margin="4dp"
+            android:background="@drawable/registration_photo_badge" android:padding="12dp" android:src="@drawable/student_camera"
+            app:tint="@color/white" android:importantForAccessibility="no" android:elevation="6dp" />
+    </FrameLayout>
+    <TextView android:id="@+id/signupPhotoName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:fontFamily="@font/poppins_semibold" android:textSize="17sp" android:textColor="@color/text_primary" android:gravity="center" android:includeFontPadding="false" />
+    <TextView android:id="@+id/signupPhotoMeta" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:fontFamily="@font/poppins_regular" android:textSize="12sp" android:textColor="@color/login_secondary" android:gravity="center" />
+    <TextView android:id="@+id/signupPhotoStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:fontFamily="@font/poppins_regular" android:textSize="12sp" android:textColor="@color/login_secondary" android:gravity="center"
+        android:accessibilityLiveRegion="polite" android:text="@string/signup_photo_default" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:layout_marginTop="16dp" android:baselineAligned="false">
+        <TextView android:id="@+id/signupPhotoGallery" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:minHeight="84dp" android:paddingHorizontal="10dp" android:paddingVertical="12dp" android:gravity="center"
+            android:background="@drawable/neo_raised" android:drawableTop="@drawable/ic_photo" android:drawablePadding="6dp"
+            android:drawableTint="@color/action_blue_dark" android:text="@string/signup_photo_gallery"
+            android:fontFamily="@font/poppins_semibold" android:textSize="13sp" android:textColor="@color/action_blue_dark" android:clickable="true" android:focusable="true" />
+        <TextView android:id="@+id/signupPhotoCamera" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:layout_marginStart="10dp" android:minHeight="84dp" android:paddingHorizontal="10dp" android:paddingVertical="12dp" android:gravity="center"
+            android:background="@drawable/neo_raised" android:drawableTop="@drawable/student_camera" android:drawablePadding="6dp"
+            android:drawableTint="@color/action_blue_dark" android:text="@string/signup_photo_camera"
+            android:fontFamily="@font/poppins_semibold" android:textSize="13sp" android:textColor="@color/action_blue_dark" android:clickable="true" android:focusable="true" />
+    </LinearLayout>
+    <TextView android:id="@+id/signupPhotoRemove" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp"
+        android:layout_marginTop="6dp" android:paddingHorizontal="16dp" android:gravity="center" android:background="?attr/selectableItemBackground"
+        android:text="@string/signup_photo_remove" android:fontFamily="@font/poppins_semibold" android:textSize="13sp" android:textColor="@color/error"
+        android:visibility="gone" android:clickable="true" android:focusable="true" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:background="@drawable/registration_card" android:paddingHorizontal="14dp" android:paddingVertical="12dp"
+        android:drawableStart="@drawable/co_ic_info" android:drawablePadding="10dp" android:drawableTint="@color/action_blue_dark"
+        android:text="@string/signup_photo_tips" android:fontFamily="@font/poppins_regular" android:textSize="12sp" android:textColor="@color/login_secondary" />
+</LinearLayout>

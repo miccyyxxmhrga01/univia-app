@@ -14,7 +14,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.example.kayara.data.SupabaseDatabase
-import com.google.firebase.auth.FirebaseAuth
+import com.example.kayara.auth.SupabaseAuth
 
 class VerifyEmailActivity : AppCompatActivity() {
     private val model: EmailVerificationModel by viewModels()
@@ -26,43 +26,62 @@ class VerifyEmailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) { signOut(); return }
+        val address = SupabaseAuth.getInstance().verificationEmail
+        if (address == null) { signOut(); return }
         setContentView(R.layout.activity_verify_email)
         UniviaInsets.apply(this)
-        findViewById<TextView>(R.id.verificationEmail).text = user.email
-        if (intent.getBooleanExtra(FROM_REGISTRATION, false)) {
-            findViewById<TextView>(R.id.verificationRegistrationProgress).apply {
-                visibility = View.VISIBLE
-                text = getString(R.string.registration_progress, 5, 5, getString(R.string.registration_verify))
-            }
-            findViewById<TextView>(R.id.verificationTitle).setText(R.string.registration_verification_title)
-        }
+        installKeyboardLayout(this)
+        findViewById<TextView>(R.id.verificationEmail).text = address.take(2) + "•••@" + address.substringAfter('@')
+        findViewById<RegistrationProgressView>(R.id.verificationStepProgress).render(RegistrationStep.VERIFY)
+        findViewById<TextView>(R.id.verificationTitle).text = "Verify Your Email"
         val code = findViewById<EditText>(R.id.verificationCode)
-        findViewById<View>(R.id.checkVerification).setOnClickListener { model.verify(code.text.toString().trim()) }
+        fun submit() {
+            code.clearFocus()
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+            model.verify(code.text.toString().trim())
+        }
+        findViewById<View>(R.id.checkVerification).setOnClickListener { submit() }
         code.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_DONE) { model.verify(code.text.toString().trim()); true } else false
+            if (action == EditorInfo.IME_ACTION_DONE) { submit(); true } else false
         }
         findViewById<View>(R.id.resendVerification).setOnClickListener { code.text.clear(); model.resend() }
         findViewById<View>(R.id.verificationSignOut).setOnClickListener { signOut() }
+        findViewById<View>(R.id.verificationBack).setOnClickListener { signOut() }
+        listOf(R.id.checkVerification, R.id.openVerificationEmail, R.id.resendVerification, R.id.verificationSignOut).forEach { id ->
+            findViewById<View>(id).accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info); info.className = "android.widget.Button"
+                }
+            }
+        }
         findViewById<View>(R.id.openVerificationEmail).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_EMAIL)) }
             catch (_: ActivityNotFoundException) { Toast.makeText(this, R.string.verification_mail_missing, Toast.LENGTH_LONG).show() }
         }
+        // System Back is easy to trigger by accident (gesture navigation); confirm before abandoning
+        // the pending verification. The labelled Change Email / Back control remains a direct exit.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { signOut() }
+            override fun handleOnBackPressed() {
+                androidx.appcompat.app.AlertDialog.Builder(this@VerifyEmailActivity)
+                    .setTitle(R.string.ui_verify_leave_title)
+                    .setMessage(getString(R.string.ui_verify_leave_message, address))
+                    .setNegativeButton(R.string.ui_unsaved_keep, null)
+                    .setPositiveButton(R.string.ui_verify_leave_confirm) { _, _ -> signOut() }
+                    .show()
+            }
         })
         model.state.observe(this) { state ->
             val useCode = state.method == EmailVerificationMethod.CODE
             findViewById<View>(R.id.verificationCodeLabel).visibility = if (useCode) View.VISIBLE else View.GONE
             code.visibility = if (useCode) View.VISIBLE else View.GONE
-            findViewById<TextView>(R.id.verificationInstruction).setText(
-                if (useCode) R.string.verification_instruction else R.string.verification_link_instruction)
+            findViewById<TextView>(R.id.verificationInstruction).text =
+                if (useCode) "We’ve sent a 6-digit verification code to your university email." else getString(R.string.verification_link_instruction)
             findViewById<TextView>(R.id.checkVerification).setText(
                 if (useCode) R.string.verification_check else R.string.verification_link_check)
             findViewById<TextView>(R.id.verificationStatus).apply {
                 setText(state.message)
                 setTextColor(getColor(if (state.error) R.color.error else R.color.text_primary))
+                setBackgroundColor(if (state.error) getColor(R.color.error_soft) else android.graphics.Color.TRANSPARENT)
             }
             renderButtons()
             if (state.verified && !navigating) openAccount()
@@ -98,26 +117,7 @@ class VerifyEmailActivity : AppCompatActivity() {
             if (!access.coordinator && !access.emailVerified) {
                 navigating = false; model.report(R.string.verification_network_error); return@addOnSuccessListener
             }
-            if (intent.getBooleanExtra(FROM_REGISTRATION, false)) {
-                if (!access.hasProfile || !access.emailVerified) {
-                    navigating = false; model.report(R.string.verification_network_error); return@addOnSuccessListener
-                }
-                val email = FirebaseAuth.getInstance().currentUser?.email
-                FirebaseAuth.getInstance().signOut()
-                startActivity(Intent(this, StudentLoginActivity::class.java)
-                    .putExtra(StudentLoginActivity.VERIFIED_REGISTRATION_EMAIL, email)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                finish()
-                return@addOnSuccessListener
-            }
-            val target = when {
-                access.coordinator -> SuperAdminDashboardActivity::class.java
-                access.hasProfile -> StudentDashboardActivity::class.java
-                else -> StudentSignUpActivity::class.java
-            }
-            StartupDestinationCache.remember(this, access)
-            startActivity(Intent(this, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            finish()
+            RegistrationNavigation.open(this, access)
         }.addOnFailureListener(this) {
             navigating = false
             model.report(R.string.verification_network_error)
@@ -125,7 +125,9 @@ class VerifyEmailActivity : AppCompatActivity() {
     }
 
     private fun signOut() {
-        FirebaseAuth.getInstance().signOut()
+        if (model.state.value?.busy == true) return
+        SupabaseAuth.getInstance().signOut()
+        SupabaseAuth.getInstance().abandonVerification()
         startActivity(Intent(this, StudentLoginActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         finish()
@@ -134,5 +136,15 @@ class VerifyEmailActivity : AppCompatActivity() {
     companion object {
         const val SEND_ON_OPEN = "verification.sendOnOpen"
         const val FROM_REGISTRATION = "verification.fromRegistration"
+        fun installKeyboardLayout(activity: AppCompatActivity) {
+            val root = (activity.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0)
+            root.viewTreeObserver.addOnGlobalLayoutListener {
+                val editing = androidx.core.view.ViewCompat.getRootWindowInsets(root)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+                activity.findViewById<RegistrationProgressView>(R.id.verificationStepProgress)?.setCompact(editing)
+                listOf(R.id.verificationHeader, R.id.verificationMailIcon, R.id.verificationTitle, R.id.verificationInstruction, R.id.openVerificationEmail).forEach { id ->
+                    activity.findViewById<View>(id)?.visibility = if (editing) View.GONE else View.VISIBLE
+                }
+            }
+        }
     }
 }

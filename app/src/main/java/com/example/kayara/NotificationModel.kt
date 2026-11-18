@@ -26,5 +26,10 @@ data class NotificationModel(
     // Optional specific references
     val studentId: String = "",
 
-    val postId: String = ""
+    val postId: String = "",
+    val createdAtMillis: Long = 0L,
+    val imageUrl: String = "",
+    val eventId: String = "",
+    // Addressed to the signed-in account itself (userId), e.g. "Application update", as opposed to the organization's alerts.
+    val personal: Boolean = false
 )

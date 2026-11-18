@@ -174,6 +174,12 @@ fun openUrl(
     url: String
 ) {
 
+    // Private documents open through a short-lived signed link after the server checks access.
+    if (PrivateFiles.isPrivate(url)) {
+        PrivateFiles.open(context, url)
+        return
+    }
+
     try {
 
         context.startActivity(
