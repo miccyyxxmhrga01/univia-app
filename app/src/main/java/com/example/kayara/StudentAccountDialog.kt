@@ -2,9 +2,13 @@ package com.example.kayara
 
 import android.app.Dialog
 import android.content.Context
-import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -14,6 +18,7 @@ import androidx.fragment.app.FragmentManager
 import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.kayara.CoordinatorKit as K
 
 /** Lifecycle-restored Student ID window. Opening or cancelling never changes the session. */
 class StudentAccountDialog : DialogFragment() {
@@ -45,8 +50,12 @@ class StudentAccountDialog : DialogFragment() {
                 if (!isAdded || body == null || SupabaseAuth.getInstance().currentUser?.uid != uid) return@addOnSuccessListener
                 if (!document.exists()) { showError(); return@addOnSuccessListener }
                 body?.removeAllViews()
-                fun value(key: String) = document.getString(key).orEmpty().ifBlank { getString(R.string.student_premium_not_set) }
-                body?.addView(identityCard(requireContext(), value("fullName"), value("studentId"), value("course"), value("yearLevel")), LinearLayout.LayoutParams(-1, -2))
+                fun raw(key: String) = document.getString(key).orEmpty()
+                fun value(key: String) = raw(key).ifBlank { getString(R.string.student_premium_not_set) }
+                body?.addView(
+                    identityCard(requireContext(), value("fullName"), value("studentId"), value("course"), value("yearLevel"), raw("profileImageUrl")),
+                    LinearLayout.LayoutParams(-1, -2)
+                )
             }.addOnFailureListener { if (isAdded && body != null) showError() }
     }
 
@@ -69,23 +78,74 @@ class StudentAccountDialog : DialogFragment() {
 
     companion object {
         const val ID_TAG = "studentIdentityWindow"
-        internal fun identityCard(context: Context, name: String, studentId: String, course: String, year: String): View {
-            val dp = context.resources.displayMetrics.density
+        internal fun identityCard(context: Context, name: String, studentId: String, course: String, year: String, photoUrl: String = ""): View {
+            val wrapper = K.column(context)
             val card = LinearLayout(context).apply {
-                background = CoordinatorKit.surface(context, CoordinatorSurface.GLASS, 20f)
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(0xFF240E4D.toInt(), 0xFF4C1D95.toInt(), 0xFF1558BB.toInt())
+                ).apply {
+                    cornerRadius = K.dp(context, 22).toFloat()
+                    setStroke(K.dp(context, 1), 0x45FFFFFF)
+                }
                 orientation = LinearLayout.VERTICAL
-                val inset = (16 * dp).toInt(); setPadding(inset, inset, inset, inset)
+                val inset = K.dp(context, 18); setPadding(inset, inset, inset, inset)
             }
-            fun line(text: String, title: Boolean = false): TextView = TextView(context).apply {
-                this.text = text
-                setTextAppearance(if (title) R.style.TextAppearance_Profile_Name else R.style.TextAppearance_Home_Body)
-                setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
-                if (title) ViewCompat.setAccessibilityHeading(this, true)
-            }.also { card.addView(it) }
-            line(name, true)
-            line(context.getString(R.string.profile_id_value, studentId)).id = R.id.studentIdentityNumber
-            line(course); line(year); line(context.getString(R.string.profile_campus))
-            return card
+            val top = K.hRow(context)
+            top.addView(K.text(context, context.getString(R.string.profile_campus), 11.5f, 1, 0xE6FFFFFF.toInt()),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            top.addView(K.text(context, "OFFICIAL STUDENT ID", 9.5f, 1, Color.WHITE).apply {
+                setPadding(K.dp(context, 8), K.dp(context, 3), K.dp(context, 8), K.dp(context, 3))
+                background = GradientDrawable().apply { setColor(0x28FFFFFF); cornerRadius = K.dp(context, 99).toFloat() }
+            })
+            card.addView(top)
+
+            val main = K.hRow(context).apply { setPadding(0, K.dp(context, 14), 0, K.dp(context, 14)) }
+            main.addView(StudentShowcaseUi.avatar(context, name, photoUrl, 48), LinearLayout.LayoutParams(K.dp(context, 48), K.dp(context, 48)).apply {
+                marginEnd = K.dp(context, 12)
+            })
+            val copy = K.column(context)
+            copy.addView(K.text(context, name, 17f, 2, Color.WHITE).apply { ViewCompat.setAccessibilityHeading(this, true) })
+            val metaText = listOf(course, year).filter { it.isNotBlank() && it != "Not set" }.joinToString(" · ")
+            if (metaText.isNotBlank()) {
+                copy.addView(K.text(context, metaText, 11.5f, 0, 0xD9FFFFFF.toInt()).apply { setPadding(0, K.dp(context, 3), 0, 0) })
+            }
+            main.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+            card.addView(main)
+
+            card.addView(View(context).apply { setBackgroundColor(0x30FFFFFF) },
+                LinearLayout.LayoutParams(-1, maxOf(1, K.dp(context, 1))).apply { bottomMargin = K.dp(context, 12) })
+
+            val foot = K.column(context).apply {
+                setPadding(K.dp(context, 10), K.dp(context, 7), K.dp(context, 10), K.dp(context, 7))
+                background = GradientDrawable().apply { setColor(0x20FFFFFF); cornerRadius = K.dp(context, 12).toFloat() }
+            }
+            foot.addView(K.text(context, "STUDENT ID", 9.5f, 1, 0xCCFFFFFF.toInt()))
+            foot.addView(K.text(context, studentId, 14f, 2, Color.WHITE).apply { id = R.id.studentIdentityNumber })
+            card.addView(foot)
+            wrapper.addView(card)
+
+            val qrSide = K.dp(context, 172)
+            val qrBmp = runCatching {
+                StudentProfileQr.bitmap(name, studentId, context.getString(R.string.profile_campus), qrSide, course, year)
+            }.getOrNull()
+            if (qrBmp != null) {
+                val qrFrame = FrameLayout(context).apply {
+                    background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = K.dp(context, 18).toFloat(); setStroke(K.dp(context, 1), 0xFFECE4FA.toInt()) }
+                    setPadding(K.dp(context, 10), K.dp(context, 10), K.dp(context, 10), K.dp(context, 10))
+                    addView(ImageView(context).apply {
+                        setImageBitmap(qrBmp); scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription = context.getString(R.string.profile_qr_description)
+                    }, FrameLayout.LayoutParams(qrSide, qrSide, Gravity.CENTER))
+                }
+                wrapper.addView(qrFrame, LinearLayout.LayoutParams(-2, -2).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL; topMargin = K.dp(context, 14)
+                })
+                wrapper.addView(K.secondary(context, "Scan to view pass or open Univia", 11.5f).apply {
+                    gravity = Gravity.CENTER; setPadding(0, K.dp(context, 6), 0, 0)
+                })
+            }
+            return wrapper
         }
         /** The Student ID window. Sign out uses the shared AccountScreens confirmation in every role. */
         fun show(manager: FragmentManager) {

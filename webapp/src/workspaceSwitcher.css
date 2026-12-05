@@ -19,6 +19,8 @@
   color: var(--ws-ink, #171044);
   font: 500 12px/1.2 "Poppins", system-ui, sans-serif;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -207,7 +209,7 @@
 .sh-role-scrim {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 1200;
   background: rgba(23, 16, 68, 0.34);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -221,6 +223,8 @@
   width: min(calc(100vw - 32px), 360px);
   max-height: min(78dvh, 540px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 14px;
   border-radius: 22px;
   background: linear-gradient(180deg, #FDFCFF 0%, #F5F0FE 100%);
@@ -370,6 +374,8 @@
   gap: 12px;
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   animation: ws-row-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--ws-i, 0) * 26ms);
   transition:
@@ -553,14 +559,42 @@
     top: auto;
     bottom: 0;
     width: 100%;
-    max-height: 84dvh;
-    padding: 10px 14px calc(var(--safe-bottom, 0px) + 18px);
+    max-width: 100%;
+    box-sizing: border-box;
+    max-height: 86dvh;
+    padding: 14px 18px calc(max(var(--safe-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 28px);
     border-radius: 26px 26px 0 0;
     border-bottom: 0;
     animation: ws-sheet-up 230ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .ws-handle {
     display: block;
+    margin-bottom: 14px;
+  }
+  .ws-menu-head {
+    padding: 2px 2px 14px;
+  }
+  .ws-close-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .ws-list {
+    gap: 10px;
+  }
+  .ws-item {
+    min-height: 68px;
+    padding: 12px 14px;
+    gap: 13px;
+  }
+  .ws-item-tile {
+    width: 44px;
+    height: 44px;
+  }
+  .ws-item-copy strong {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 }
 

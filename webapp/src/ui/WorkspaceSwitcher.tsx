@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { go } from "../lib/hooks";
 import { initials, text } from "../lib/format";
 import { isCurrentRole, type WorkspaceKind, type WorkspaceRole } from "../lib/roles";
@@ -184,11 +185,16 @@ export function WorkspaceSwitcherPanel({
   const accountPrimary = accountName || accountEmail;
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [onClose]);
 
   const orgRoles = roles.filter((r) => r.workspace === "president" || r.workspace === "officer");
@@ -237,7 +243,7 @@ export function WorkspaceSwitcherPanel({
     ? ({ "--ws-pop-left": `${anchor.left}px`, "--ws-pop-top": `${anchor.top}px` } as CSSProperties)
     : undefined;
 
-  return (
+  return createPortal(
     <div className="sh-role-scrim" role="presentation" onClick={onClose}>
       <div
         className="sh-role-menu"
@@ -295,6 +301,7 @@ export function WorkspaceSwitcherPanel({
           renderRows(roles)
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

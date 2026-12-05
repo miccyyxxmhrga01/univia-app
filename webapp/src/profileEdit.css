@@ -146,3 +146,351 @@
 .pe-id-card p { margin: 0; padding: 4px 0; font-size: 13px; color: #36204F; }
 .pe-fine { padding: 0 2px; margin: 0 0 20px; font-size: 11px; line-height: 1.45; color: #665672; }
 
+/* Digital Student ID Hero Card (Details & Full ID dialog) */
+.pe-digital-id {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 18px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, #240E4D 0%, #4C1D95 52%, #1558BB 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 18px 36px -16px rgba(36, 14, 77, 0.56);
+}
+.pe-digital-id::before {
+  content: "";
+  position: absolute;
+  right: -46px;
+  top: -54px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 70%);
+  pointer-events: none;
+}
+.pe-digital-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pe-digital-campus {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.01em;
+}
+.pe-digital-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #fff;
+  white-space: nowrap;
+}
+.pe-digital-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.pe-digital-avatar {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.pe-digital-avatar > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #6D28D9, #2563EB);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+.pe-digital-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pe-digital-copy {
+  flex: 1;
+  min-width: 0;
+}
+.pe-digital-copy h2 {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.pe-digital-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pe-digital-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.96);
+}
+.pe-digital-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+.pe-digital-idnum {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 6px 10px;
+  text-align: left;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.pe-digital-idnum small {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.pe-digital-idnum strong {
+  display: block;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+.pe-digital-idnum svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.85;
+  flex: none;
+}
+.pe-mini-qr {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pe-mini-qr img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.pe-mini-qr svg {
+  width: 24px;
+  height: 24px;
+  color: #3B176A;
+}
+
+/* Quick action bar below Digital ID */
+.pe-id-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.pe-id-action {
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(244, 239, 251, 0.88));
+  box-shadow: 0 3px 10px -4px rgba(59, 23, 106, 0.16);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.pe-id-action span strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3B176A;
+}
+.pe-id-action span small {
+  display: block;
+  font-size: 11px;
+  color: #665672;
+}
+.pe-interest-row {
+  padding: 12px 14px 14px;
+}
+.pe-interest-row small {
+  display: block;
+  font-size: 11.5px;
+  color: #665672;
+  margin-bottom: 7px;
+}
+.pe-interest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pe-interest-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #EFE7FD;
+  color: #5B21B6;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* Full Student ID modal */
+.pe-id-dialog {
+  width: min(100%, 380px);
+  padding: 18px;
+  border-radius: 26px;
+}
+.pe-id-dialog-qr {
+  margin: 12px auto 6px;
+  padding: 12px;
+  width: 188px;
+  height: 188px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #ECE4FA;
+  box-shadow: 0 4px 14px -4px rgba(59, 23, 106, 0.14);
+  display: grid;
+  place-items: center;
+}
+.pe-id-dialog-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pe-id-dialog-cap { text-align: center; font-size: 11.5px; color: #665672; margin-bottom: 6px; }
+
+/* Upgraded My QR card & app link banner */
+.pe-qr-card {
+  padding: 18px 16px 16px;
+  border-radius: 24px;
+  margin-bottom: 14px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(244, 239, 251, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 26px -14px rgba(59, 23, 106, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.pe-qr-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pe-qr-card-head strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3B176A;
+}
+.pe-qr-mode {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #EFE7FD;
+  color: #5B21B6;
+}
+.pe-qr-mode.uploaded {
+  background: #E3EEFF;
+  color: #1558BB;
+}
+.pe-qr-card .pe-qr-box {
+  width: min(228px, calc(100vw - 88px));
+  height: min(228px, calc(100vw - 88px));
+  margin: 0 auto 12px;
+  padding: 10px;
+  border-radius: 20px;
+  border: 1px solid #EAE2F8;
+  box-shadow: 0 6px 18px -6px rgba(59, 23, 106, 0.16);
+}
+.pe-qr-owner {
+  font-size: 15px;
+  font-weight: 700;
+  color: #3B176A;
+}
+.pe-qr-sid {
+  margin-top: 2px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12.5px;
+  color: #665672;
+}
+.pe-qr-url {
+  margin-top: 8px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #F4EFFB;
+  color: #5B21B6;
+  font-size: 11px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-qr-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.pe-qr-convert {
+  padding: 14px;
+  border-radius: 18px;
+  margin-bottom: 14px;
+  background: #EFE7FD;
+  border: 1px solid rgba(109, 40, 217, 0.22);
+}
+.pe-qr-convert strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3B176A;
+}
+.pe-qr-convert p {
+  margin: 3px 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4E376D;
+}
+
+

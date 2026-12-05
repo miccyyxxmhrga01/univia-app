@@ -616,16 +616,106 @@ export function ProfilePhotoPage() {
   );
 }
 
-/** Shared identity card used by Details and My QR (AccountScreens.identity with campus instead of email). */
+/** Canonical web/deep-link landing page that guides QR scanners into Univia or opens the web/download page. */
+const UNIVIA_ID_URL = "https://univia-app-sigma.vercel.app/id";
+
+export function buildStudentQrUrl(data: LoadedProfile, ref = "") {
+  const params = new URLSearchParams();
+  if (data.studentId.trim()) params.set("sid", data.studentId.trim());
+  if (data.name.trim()) params.set("name", data.name.trim());
+  if (data.course.trim()) params.set("course", data.course.trim());
+  if (data.year.trim()) params.set("year", data.year.trim());
+  const trimmedRef = ref.trim();
+  if (trimmedRef && !trimmedRef.startsWith(UNIVIA_ID_URL)) {
+    params.set("ref", trimmedRef.slice(0, 240));
+  }
+  const qs = params.toString();
+  return qs ? `${UNIVIA_ID_URL}?${qs}` : "https://univia-app-sigma.vercel.app/";
+}
+
+/** Digital campus Student ID pass (Details header card + Full ID dialog). */
+function DigitalStudentIdCard({
+  data,
+  miniQr,
+  onQrClick,
+}: {
+  data: LoadedProfile;
+  miniQr?: string;
+  onQrClick?: () => void;
+}) {
+  const abbr = initials(data.name || "Student");
+  const copyId = async () => {
+    if (!data.studentId.trim()) return;
+    try {
+      await navigator.clipboard.writeText(data.studentId);
+      toast("School ID copied");
+    } catch {
+      /* unavailable */
+    }
+  };
+  const chips = [data.course.trim(), data.year.trim()].filter(Boolean);
+
+  return (
+    <div className="pe-digital-id">
+      <div className="pe-digital-top">
+        <span className="pe-digital-campus">BISU Balilihan Campus</span>
+        <span className="pe-digital-badge">OFFICIAL STUDENT ID</span>
+      </div>
+      <div className="pe-digital-main">
+        <div className="pe-digital-avatar" aria-hidden="true">
+          <span>
+            {data.photoUrl.startsWith("https://")
+              ? <img src={data.photoUrl} alt="" />
+              : abbr}
+          </span>
+        </div>
+        <div className="pe-digital-copy">
+          <h2>{data.name || "Student"}</h2>
+          {chips.length > 0 && (
+            <div className="pe-digital-pills">
+              {chips.map((c) => <span key={c} className="pe-digital-pill">{c}</span>)}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="pe-digital-foot">
+        <button
+          type="button"
+          className="pe-digital-idnum"
+          onClick={() => void copyId()}
+          aria-label={data.studentId ? `School ID ${data.studentId}. Copy` : "Student ID not set"}
+        >
+          <span>
+            <small>Student ID</small>
+            <strong>{data.studentId.trim() || "Not set"}</strong>
+          </span>
+          {data.studentId.trim() && <I.copy />}
+        </button>
+        {onQrClick && (
+          <button
+            type="button"
+            className="pe-mini-qr"
+            onClick={onQrClick}
+            aria-label="Open My QR & Univia app link"
+          >
+            {miniQr ? <img src={miniQr} alt="" /> : <I.idCard />}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Shared identity card used by My QR (AccountScreens.identity with campus instead of email). */
 function ProfileIdentityCard({ data }: { data: LoadedProfile }) {
-  const initials = (data.name || "Student").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase() || "?";
+  const abbr = (data.name || "Student").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase() || "?";
   const copyId = async () => { try { await navigator.clipboard.writeText(data.studentId); toast("School ID copied"); } catch { /* unavailable */ } };
   return (
     <div className="k-card k-identity">
       <div className="k-identity-top">
         <div className="k-avatar" aria-hidden="true">
           <span className="k-avatar-ring" /><span className="k-avatar-gap" />
-          <span className="k-avatar-face">{initials}{data.photoUrl.startsWith("https://") && <img src={data.photoUrl} alt="" />}</span>
+          <span className="k-avatar-face">{abbr}{data.photoUrl.startsWith("https://") && <img src={data.photoUrl} alt="" />}</span>
         </div>
         <div className="k-identity-copy">
           <h2>{data.name || "Student"}</h2>
@@ -639,12 +729,32 @@ function ProfileIdentityCard({ data }: { data: LoadedProfile }) {
   );
 }
 
-/** StudentProfilePage.DETAILS + StudentAccountDialog (Student ID popup). */
+/** StudentProfilePage.DETAILS + StudentAccountDialog (Digital Student ID & Smart QR). */
 export function ProfileDetailsPage() {
   const { data, loading, loadError, retry } = useProfileRecord();
   const [idOpen, setIdOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
   const back = () => (history.length > 1 ? history.back() : go("profile"));
   const shown = (v: string) => v.trim() || "Not set";
+  const appLink = data ? buildStudentQrUrl(data) : "";
+
+  useEffect(() => {
+    if (!data || !appLink) { setQrDataUrl(""); return; }
+    let live = true;
+    QRCode.toDataURL(appLink, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 360,
+      color: { dark: "#171044", light: "#FFFFFF" },
+    }).then((url) => { if (live) setQrDataUrl(url); }).catch(() => { if (live) setQrDataUrl(""); });
+    return () => { live = false; };
+  }, [data, appLink]);
+
+  const copyText = async (value: string, msg: string) => {
+    if (!value.trim()) return;
+    try { await navigator.clipboard.writeText(value); toast(msg); } catch { /* unavailable */ }
+  };
+  const interestList = data ? splitTokens(data.interests) : [];
 
   return (
     <div className="pe-shell">
@@ -652,6 +762,11 @@ export function ProfileDetailsPage() {
         <header className="pe-header">
           <button type="button" className="pe-back" onClick={back} aria-label="Back"><I.coBack /></button>
           <h1>Student ID &amp; details</h1>
+          {data && (
+            <button type="button" className="k-button k-edit" onClick={() => go("profile/edit")} aria-label="Edit profile">
+              <I.pen />Edit
+            </button>
+          )}
         </header>
         <div className="pe-body">
           {loadError ? (<>
@@ -660,16 +775,50 @@ export function ProfileDetailsPage() {
           </>) : !data ? (
             loading && <p className="pe-status" role="status">Loading your profile…</p>
           ) : (<>
-            <ProfileIdentityCard data={data} />
-            <KGroup gap={16}>
-              <div className="k-kv-row"><span>Email address</span><strong>{shown(data.email)}</strong></div>
-              <div className="k-kv-row"><span>Contact number</span><strong>{shown(data.contact)}</strong></div>
-              <div className="k-kv-row"><span>Year level</span><strong>{shown(data.year)}</strong></div>
-              <div className="k-kv-row"><span>Course</span><strong>{shown(data.course)}</strong></div>
-              <div className="k-kv-row"><span>Gender</span><strong>{shown(data.gender)}</strong></div>
+            <DigitalStudentIdCard data={data} miniQr={qrDataUrl} onQrClick={() => go("profile/qr")} />
+
+            <div className="pe-id-quick">
+              <button type="button" className="pe-id-action" onClick={() => go("profile/qr")}>
+                <KTile icon={I.idCard} tone="violet" />
+                <span><strong>My QR</strong><small>App pass &amp; link</small></span>
+              </button>
+              <button type="button" className="pe-id-action" onClick={() => setIdOpen(true)}>
+                <KTile icon={I.zoomIn} tone="blue" />
+                <span><strong>Full ID card</strong><small>Scannable view</small></span>
+              </button>
+            </div>
+
+            <KSection title="Academic information" />
+            <KGroup gap={18}>
+              <KRow lead={<KTile icon={I.book} tone="blue" />} title={shown(data.course)} meta="Course / Program" chevron={false} />
+              <KRow lead={<KTile icon={I.calendar} tone="violet" />} title={shown(data.year)} meta="Year level" chevron={false} />
+              {data.college.trim() && (
+                <KRow lead={<KTile icon={I.building} tone="green" />} title={data.college.trim()} meta="College" chevron={false} />
+              )}
+              <KRow lead={<KTile icon={I.building} tone="slate" />} title="BISU Balilihan Campus" meta="Campus" chevron={false} />
             </KGroup>
-            <button type="button" className="k-button pe-btn" onClick={() => setIdOpen(true)}>Student ID</button>
-            <button type="button" className="k-button pe-btn" onClick={() => go("profile/qr")}>My QR</button>
+
+            <KSection title="Personal &amp; contact" />
+            <KGroup gap={18}>
+              <KRow
+                lead={<KTile icon={I.mail} tone="blue" />}
+                title={shown(data.email)}
+                meta={data.email.trim() ? "Email address · Tap to copy" : "Email address"}
+                chevron={false}
+                onClick={data.email.trim() ? () => void copyText(data.email, "Email copied") : undefined}
+              />
+              <KRow lead={<KTile icon={I.message} tone="green" />} title={shown(data.contact)} meta="Contact number" chevron={false} />
+              <KRow lead={<KTile icon={I.user} tone="violet" />} title={shown(data.gender)} meta="Gender" chevron={false} />
+              {interestList.length > 0 && (
+                <div className="pe-interest-row">
+                  <small>Interests</small>
+                  <div className="pe-interest-tags">
+                    {interestList.map((tag) => <span key={tag} className="pe-interest-tag">{tag}</span>)}
+                  </div>
+                </div>
+              )}
+            </KGroup>
+
             <button type="button" className="k-button primary pe-btn" onClick={() => go("profile/edit")}>Edit profile</button>
           </>)}
         </div>
@@ -677,16 +826,21 @@ export function ProfileDetailsPage() {
 
       {idOpen && data && (
         <div className="sh-scrim" role="presentation" onClick={() => setIdOpen(false)}>
-          <div className="sh-dialog" role="dialog" aria-modal="true" aria-label="Student ID" onClick={(e) => e.stopPropagation()}>
+          <div className="sh-dialog pe-id-dialog" role="dialog" aria-modal="true" aria-label="Student ID" onClick={(e) => e.stopPropagation()}>
             <h2>Student ID</h2>
-            <div className="pe-id-card">
-              <strong>{shown(data.name)}</strong>
-              <p>Student ID: {shown(data.studentId)}</p>
-              <p>{shown(data.course)}</p>
-              <p>{shown(data.year)}</p>
-              <p>BISU Balilihan Campus</p>
+            <div style={{ marginTop: 12 }}>
+              <DigitalStudentIdCard data={data} />
             </div>
+            {qrDataUrl && (
+              <>
+                <div className="pe-id-dialog-qr">
+                  <img src={qrDataUrl} alt="Scannable Univia Student ID QR code" />
+                </div>
+                <p className="pe-id-dialog-cap">Scan to view pass or open Univia</p>
+              </>
+            )}
             <div className="sh-dialog-actions">
+              <button type="button" className="muted" onClick={() => void copyText(appLink, "App link copied")}>Copy link</button>
               <button type="button" className="confirm" onClick={() => setIdOpen(false)}>OK</button>
             </div>
           </div>
@@ -697,14 +851,31 @@ export function ProfileDetailsPage() {
 }
 
 const qrKey = (uid: string) => `univia-qr:${uid}`;
+const qrRefKey = (uid: string) => `univia-qr-ref:${uid}`;
 
-/** StudentProfilePage.QR + StudentProfileQr + StudentProfileQrStore. */
+async function detectQrPayload(img: HTMLImageElement): Promise<string> {
+  const Ctor = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (src: HTMLImageElement) => Promise<{ rawValue?: string }[]> } }).BarcodeDetector;
+  if (!Ctor) return "";
+  try {
+    const detector = new Ctor({ formats: ["qr_code"] });
+    const found = await detector.detect(img);
+    return text(found?.[0]?.rawValue);
+  } catch {
+    return "";
+  }
+}
+
+/** StudentProfilePage.QR + StudentProfileQr + StudentProfileQrStore (Smart Univia App-Link QR). */
 export function ProfileQrPage() {
   const { uid } = useSession();
   const { data, loading, loadError, retry } = useProfileRecord();
   const [uploadedQr, setUploadedQr] = useState<string>(() => {
     try { return localStorage.getItem(qrKey(uid)) || ""; } catch { return ""; }
   });
+  const [wrappedRef, setWrappedRef] = useState<string>(() => {
+    try { return localStorage.getItem(qrRefKey(uid)) || ""; } catch { return ""; }
+  });
+  const [uploadedText, setUploadedText] = useState("");
   const [generatedUrl, setGeneratedUrl] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -712,38 +883,50 @@ export function ProfileQrPage() {
 
   useEffect(() => {
     try { setUploadedQr(localStorage.getItem(qrKey(uid)) || ""); } catch { setUploadedQr(""); }
+    try { setWrappedRef(localStorage.getItem(qrRefKey(uid)) || ""); } catch { setWrappedRef(""); }
   }, [uid]);
+
+  const smartUrl = data ? buildStudentQrUrl(data, wrappedRef) : "";
 
   useEffect(() => {
     if (!data) return;
     if (uploadedQr) {
-      setStatus((prev) => (prev === "Your QR image is saved" ? prev : "Your uploaded QR image"));
+      setStatus((prev) => (prev === "Your QR image is saved" ? prev : "Showing your uploaded QR image"));
       return;
     }
-    if (!data.studentId.trim()) {
+    if (!smartUrl) {
       setGeneratedUrl("");
       setStatus("Your student ID is not available yet. You can upload an existing QR image.");
       return;
     }
-    const content = `${data.name}\nStudent ID: ${data.studentId}\nBISU Balilihan Campus`;
     let live = true;
-    QRCode.toDataURL(content, {
+    QRCode.toDataURL(smartUrl, {
       errorCorrectionLevel: "M",
-      margin: 4,
-      width: 480,
-      color: { dark: "#11134F", light: "#FFFFFF" },
+      margin: 3,
+      width: 512,
+      color: { dark: "#171044", light: "#FFFFFF" },
     }).then((url) => {
-      if (live) { setGeneratedUrl(url); setStatus("Generated from your student details"); }
+      if (live) {
+        setGeneratedUrl(url);
+        setStatus(wrappedRef ? "Smart App-Link QR active (wrapped from your QR)" : "Smart App-Link QR ready — scans open Univia");
+      }
     }).catch(() => {
-      if (live) setStatus("Your student ID is not available yet. You can upload an existing QR image.");
+      if (live) setStatus("Could not build your QR image. Try again.");
     });
     return () => { live = false; };
-  }, [data, uploadedQr]);
+  }, [data, uploadedQr, smartUrl, wrappedRef]);
 
-  function useGenerated() {
-    if (busy || !data?.studentId.trim()) return;
-    try { localStorage.removeItem(qrKey(uid)); } catch { /* private mode */ }
+  function useGenerated(nextRef = "") {
+    if (busy || !data) return;
+    try {
+      localStorage.removeItem(qrKey(uid));
+      if (nextRef) localStorage.setItem(qrRefKey(uid), nextRef);
+      else localStorage.removeItem(qrRefKey(uid));
+    } catch { /* private mode */ }
+    setWrappedRef(nextRef);
     setUploadedQr("");
+    setUploadedText("");
+    toast(nextRef ? "Converted to Smart App-Link QR" : "Generated Smart App-Link QR");
   }
 
   function importQr(files: FileList | null) {
@@ -755,23 +938,42 @@ export function ProfileQrPage() {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 800;
-        const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/png");
-        try { localStorage.setItem(qrKey(uid), dataUrl); } catch { /* quota */ }
-        setUploadedQr(dataUrl);
-        setStatus("Your QR image is saved");
-        setBusy(false);
+        void (async () => {
+          const decoded = await detectQrPayload(img);
+          const max = 800;
+          const scale = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/png");
+          try { localStorage.setItem(qrKey(uid), dataUrl); } catch { /* quota */ }
+          setUploadedText(decoded);
+          setUploadedQr(dataUrl);
+          setStatus("Your QR image is saved");
+          setBusy(false);
+        })();
       };
       img.onerror = () => { setBusy(false); setStatus("Choose an image containing a clear QR code."); };
       img.src = String(reader.result || "");
     };
     reader.onerror = () => { setBusy(false); setStatus("Choose an image containing a clear QR code."); };
     reader.readAsDataURL(file);
+  }
+
+  async function copyAppLink() {
+    if (!smartUrl) return;
+    try { await navigator.clipboard.writeText(smartUrl); toast("App link copied"); } catch { toast("Couldn't copy link"); }
+  }
+
+  function downloadQr() {
+    const img = uploadedQr || generatedUrl;
+    if (!img) return;
+    const link = document.createElement("a");
+    link.href = img;
+    link.download = `univia-qr-${(data?.studentId || "student").replace(/[^a-zA-Z0-9_-]/g, "")}.png`;
+    link.click();
+    toast("QR image downloaded");
   }
 
   const back = () => (history.length > 1 ? history.back() : go("profile/details"));
@@ -793,16 +995,53 @@ export function ProfileQrPage() {
           ) : (<>
             {status && <p className="pe-status" role="status">{status}</p>}
             <ProfileIdentityCard data={data} />
-            <div className="pe-qr-box" role="img" aria-label="QR code containing your displayed name and student ID">
-              {shownImg ? <img src={shownImg} alt="" /> : <I.idCard />}
+
+            <div className="pe-qr-card">
+              <div className="pe-qr-card-head">
+                <strong>BISU Balilihan Campus</strong>
+                <span className={uploadedQr ? "pe-qr-mode uploaded" : "pe-qr-mode"}>
+                  {uploadedQr ? "Uploaded QR" : "Opens Univia App"}
+                </span>
+              </div>
+              <div className="pe-qr-box" role="img" aria-label="Scannable QR code guiding to Univia Student Pass">
+                {shownImg ? <img src={shownImg} alt="" /> : <I.idCard />}
+              </div>
+              <strong className="pe-qr-owner">{data.name || "Student"}</strong>
+              <span className="pe-qr-sid">{data.studentId.trim() ? `ID ${data.studentId}` : "BISU Balilihan"}</span>
+              {!uploadedQr && smartUrl && (
+                <span className="pe-qr-url">{smartUrl.replace(/^https?:\/\//, "")}</span>
+              )}
             </div>
-            <p className="pe-note">Choose an existing QR image, or generate one from your name and student ID. Uploaded QR images are saved on this device.</p>
+
+            {uploadedQr && (
+              <div className="pe-qr-convert">
+                <strong>Guide scanners directly to Univia</strong>
+                <p>
+                  Uploaded QR images keep their original target. Convert yours into a Smart App-Link QR so scanning opens your pass in Univia (or opens the app download page if not installed).
+                </p>
+                <button type="button" className="k-button primary" style={{ width: "100%" }} onClick={() => useGenerated(uploadedText || "uploaded")}>
+                  Convert to Smart App-Link QR
+                </button>
+              </div>
+            )}
+
+            <div className="pe-qr-actions">
+              <button type="button" className="k-button" disabled={!smartUrl} onClick={() => void copyAppLink()}>
+                <I.copy />Copy app link
+              </button>
+              <button type="button" className="k-button" disabled={!shownImg} onClick={downloadQr}>
+                <I.download />Download QR
+              </button>
+            </div>
+
             <input ref={picker} type="file" accept="image/*" className="pe-file-input"
               onChange={(e) => { importQr(e.target.files); e.target.value = ""; }} />
-            <button type="button" className="k-button primary pe-btn" disabled={busy || !data.studentId.trim()} onClick={useGenerated}>
-              Generate my QR
-            </button>
-            <button type="button" className="k-button primary pe-btn" disabled={busy} onClick={() => picker.current?.click()}>
+            {uploadedQr && (
+              <button type="button" className="k-button primary pe-btn" disabled={busy || !smartUrl} onClick={() => useGenerated("")}>
+                Generate Smart App QR
+              </button>
+            )}
+            <button type="button" className={uploadedQr ? "k-button pe-btn" : "k-button primary pe-btn"} disabled={busy} onClick={() => picker.current?.click()}>
               Upload QR image
             </button>
           </>)}

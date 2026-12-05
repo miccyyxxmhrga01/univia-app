@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-platform="desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Univia · Student ID</title>
+<meta name="description" content="View this BISU Balilihan student pass and open Univia on Android or iPhone.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Univia">
+<script>
+  (function () {
+    var ua = navigator.userAgent;
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var platform = ios ? "ios" : /Android/i.test(ua) ? "android" : "desktop";
+    var forced = new URLSearchParams(location.search).get("platform");
+    if (forced === "ios" || forced === "android" || forced === "desktop") platform = forced;
+    document.documentElement.dataset.platform = platform;
+  })();
+</script>
+<style>
+  @font-face { font-family: "Poppins"; src: url("/fonts/poppins-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("/fonts/poppins-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("/fonts/poppins-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+
+  :root {
+    --deep: #3b176a; --violet: #7c3aed; --ink: #36204f; --muted: #665672; --line: #e7def4;
+    --lavender: #f4effb; --action: linear-gradient(135deg, #103e8c 0%, #1558bb 55%, #0875c1 100%);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: #fff; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .aura { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+  .aura::before, .aura::after { content: ""; position: absolute; border-radius: 50%; filter: blur(72px); }
+  .aura::before { width: 520px; height: 440px; left: -160px; top: -180px; background: radial-gradient(circle, #d9c6fb 0%, #ece3fd 45%, transparent 72%); }
+  .aura::after { width: 440px; height: 380px; right: -160px; top: -120px; background: radial-gradient(circle, #dbeafe 0%, #eff6ff 45%, transparent 72%); }
+
+  .wrap { max-width: 500px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px max(32px, env(safe-area-inset-bottom)); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 18px; }
+  .brand img { width: 38px; height: 38px; border-radius: 10px; }
+  .brand strong { font-size: 19px; color: var(--deep); letter-spacing: -0.01em; }
+  .brand small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: -2px; }
+
+  .id-card {
+    position: relative; overflow: hidden; border-radius: 24px; padding: 20px;
+    background: linear-gradient(135deg, #240e4d 0%, #4c1d95 52%, #1558bb 100%);
+    color: #fff; box-shadow: 0 22px 44px -18px rgba(36, 14, 77, 0.55), inset 0 1px 0 rgba(255,255,255,0.28);
+  }
+  .id-card::before {
+    content: ""; position: absolute; right: -44px; top: -48px; width: 180px; height: 180px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.24), transparent 70%); pointer-events: none;
+  }
+  .id-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .id-campus { font-size: 12px; font-weight: 600; opacity: 0.92; letter-spacing: 0.01em; }
+  .id-tag {
+    padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.22); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em;
+  }
+  .id-name { position: relative; margin: 18px 0 6px; font-size: 22px; font-weight: 700; line-height: 1.25; color: #fff; word-break: break-word; }
+  .id-chips { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .id-chip {
+    display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.20); font-size: 12px; font-weight: 500;
+  }
+  .id-foot {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.18);
+  }
+  .id-num-label { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.72; }
+  .id-num { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; }
+  .copy-btn {
+    border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.16); color: #fff;
+    padding: 8px 13px; border-radius: 999px; font: 600 12px "Poppins", system-ui, sans-serif; cursor: pointer;
+  }
+  .ref-note {
+    margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #faf7ff; border: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); word-break: break-all;
+  }
+  .ref-note strong { color: var(--deep); }
+
+  .panel {
+    margin-top: 18px; padding: 20px; border-radius: 22px; background: rgba(255,255,255,0.92);
+    border: 1px solid var(--line); box-shadow: 0 12px 30px -20px rgba(59, 23, 106, 0.35);
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 17px; color: var(--deep); }
+  .panel > p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+  .btn-stack { display: grid; gap: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px;
+    border-radius: 16px; text-decoration: none; font: 600 14px "Poppins", system-ui, sans-serif; cursor: pointer;
+  }
+  .btn.primary { background: var(--action); color: #fff; box-shadow: 0 10px 22px -12px rgba(21, 88, 187, 0.6); }
+  .btn.secondary { background: var(--lavender); color: var(--deep); border: 1px solid #dfd3f5; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+
+  .guide { display: none; }
+  html[data-platform="android"] .guide-android,
+  html[data-platform="ios"] .guide-ios,
+  html[data-platform="desktop"] .guide-desktop { display: block; }
+  .hint { margin: 12px 2px 0; font-size: 12px; color: var(--muted); }
+  .hint b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+<main class="wrap">
+  <a class="brand" href="/">
+    <img src="/assets/univia-logo.png" alt="" width="38" height="38">
+    <span><strong>Univia</strong><small>BISU Balilihan Campus</small></span>
+  </a>
+
+  <section class="id-card" aria-label="Student pass">
+    <div class="id-top">
+      <span class="id-campus">BISU Balilihan Campus</span>
+      <span class="id-tag">STUDENT PASS</span>
+    </div>
+    <h1 class="id-name" id="id-name">Univia Student</h1>
+    <div class="id-chips" id="id-chips"></div>
+    <div class="id-foot">
+      <div>
+        <span class="id-num-label">Student ID</span>
+        <span class="id-num" id="id-sid">Verified pass</span>
+      </div>
+      <button type="button" class="copy-btn" id="copy-sid" hidden>Copy ID</button>
+    </div>
+  </section>
+
+  <div class="ref-note" id="ref-note" hidden>
+    <strong>Attached QR data:</strong> <span id="ref-val"></span>
+  </div>
+
+  <section class="panel guide guide-android" aria-label="Open on Android">
+    <h2>Open in Univia</h2>
+    <p>Launch the Univia app on your Android phone, or download the latest APK if it isn&apos;t installed yet.</p>
+    <div class="btn-stack">
+      <a class="btn primary" id="android-open" href="/download">Open in Univia App</a>
+      <a class="btn secondary" href="/download" download>Download Android APK</a>
+      <a class="btn ghost" href="/app/">Open Web App instead</a>
+    </div>
+    <p class="hint">If the Univia app is not installed, tapping <b>Open in Univia App</b> guides you straight to the download page.</p>
+  </section>
+
+  <section class="panel guide guide-ios" aria-label="Open on iPhone">
+    <h2>Use Univia on iPhone</h2>
+    <p>Open the Univia web app in Safari, sign in, and tap <b>Share &rarr; Add to Home Screen</b> for an app-like experience.</p>
+    <div class="btn-stack">
+      <a class="btn primary" href="/app/">Open Univia Web App</a>
+      <a class="btn ghost" href="/?platform=android">Download Android APK</a>
+    </div>
+  </section>
+
+  <section class="panel guide guide-desktop" aria-label="Open Univia">
+    <h2>Open Univia</h2>
+    <p>Continue in the Univia web app in your browser, or download the Android APK for your phone.</p>
+    <div class="btn-stack">
+      <a class="btn primary" href="/app/">Open Univia Web App</a>
+      <a class="btn secondary" href="/">Get the Android App</a>
+    </div>
+  </section>
+</main>
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var sid = (params.get("sid") || "").trim();
+    var name = (params.get("name") || "").trim();
+    var course = (params.get("course") || "").trim();
+    var year = (params.get("year") || "").trim();
+    var ref = (params.get("ref") || "").trim();
+
+    if (name) document.getElementById("id-name").textContent = name;
+    var chips = document.getElementById("id-chips");
+    [course, year].filter(Boolean).forEach(function (val) {
+      var chip = document.createElement("span");
+      chip.className = "id-chip";
+      chip.textContent = val;
+      chips.appendChild(chip);
+    });
+    if (!chips.childElementCount) chips.style.display = "none";
+
+    var sidEl = document.getElementById("id-sid");
+    var copyBtn = document.getElementById("copy-sid");
+    if (sid) {
+      sidEl.textContent = sid;
+      copyBtn.hidden = false;
+      copyBtn.addEventListener("click", function () {
+        navigator.clipboard.writeText(sid).then(function () {
+          copyBtn.textContent = "Copied";
+          setTimeout(function () { copyBtn.textContent = "Copy ID"; }, 1800);
+        }).catch(function () {});
+      });
+    }
+
+    if (ref) {
+      document.getElementById("ref-note").hidden = false;
+      document.getElementById("ref-val").textContent = ref;
+    }
+
+    var fallback = encodeURIComponent("https://univia-app-sigma.vercel.app/?from=qr");
+    var q = location.search || "";
+    var androidIntent = "intent://id" + q + "#Intent;scheme=univia;package=com.example.kayara;S.browser_fallback_url=" + fallback + ";end";
+    document.getElementById("android-open").setAttribute("href", androidIntent);
+  })();
+</script>
+</body>
+</html>

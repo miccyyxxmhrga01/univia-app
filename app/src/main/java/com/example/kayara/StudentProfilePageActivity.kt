@@ -1,5 +1,7 @@
 package com.example.kayara
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -305,13 +307,32 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
                 ui.button(R.string.profile_save_changes, R.id.profilePageSave, action = ::saveProfile)
             }
             StudentProfilePage.DETAILS -> {
-                ui.identity(data)
+                ui.headerAction("Edit", R.drawable.co_ic_pen) { open(StudentProfilePage.EDIT) }
+                val miniQr = runCatching {
+                    if (data.studentId.isBlank() && data.name.isBlank()) null
+                    else StudentProfileQr.bitmap(data.name, data.studentId, getString(R.string.profile_campus), K.dp(this, 104), data.course, data.year)
+                }.getOrNull()
+                ui.digitalIdCard(data, miniQr, { copyValue(data.studentId, "School ID copied") }) { open(StudentProfilePage.QR) }
+                ui.quickIdActions({ open(StudentProfilePage.QR) }, { StudentAccountDialog.show(supportFragmentManager) })
+
                 fun shown(value: String) = value.ifBlank { getString(R.string.student_premium_not_set) }
-                ui.facts(listOf(getString(R.string.student_premium_email) to shown(data.email), getString(R.string.student_premium_contact) to shown(data.contact),
-                    getString(R.string.student_premium_year) to shown(data.year), getString(R.string.profile_course) to shown(data.course),
-                    getString(R.string.profile_gender) to shown(data.gender)))
-                ui.button(R.string.profile_student_id, R.id.profileShowStudentId, secondary = true) { StudentAccountDialog.show(supportFragmentManager) }
-                ui.button(R.string.profile_qr, R.id.profileOpenQr, secondary = true) { open(StudentProfilePage.QR) }
+                ui.sectionTitle("Academic information")
+                val academic = ui.infoGroup(18)
+                ui.detailRow(academic, R.drawable.smart_ic_book, K.Tone.BLUE, shown(data.course), "Course / Program")
+                ui.detailRow(academic, R.drawable.co_ic_calendar, K.Tone.VIOLET, shown(data.year), "Year level")
+                if (data.college.isNotBlank()) ui.detailRow(academic, R.drawable.co_ic_building, K.Tone.GREEN, data.college, "College")
+                ui.detailRow(academic, R.drawable.co_ic_building, K.Tone.SLATE, getString(R.string.profile_campus), "Campus")
+
+                ui.sectionTitle("Personal & contact")
+                val personal = ui.infoGroup(18)
+                ui.detailRow(personal, R.drawable.glass_mail_outline, K.Tone.BLUE, shown(data.email),
+                    if (data.email.isNotBlank()) "Email address · Tap to copy" else "Email address",
+                    data.email.takeIf { it.isNotBlank() }?.let { email -> { copyValue(email, "Email copied") } })
+                ui.detailRow(personal, R.drawable.co_ic_message, K.Tone.GREEN, shown(data.contact), "Contact number")
+                ui.detailRow(personal, R.drawable.co_ic_user, K.Tone.VIOLET, shown(data.gender), "Gender")
+                val interestTags = splitTokens(data.interests)
+                if (interestTags.isNotEmpty()) ui.interestTagsRow(personal, interestTags)
+
                 ui.button(R.string.student_premium_edit) { open(StudentProfilePage.EDIT) }
             }
             StudentProfilePage.QR -> renderQr(data)
@@ -397,23 +418,72 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
         }
     }
 
+    private fun copyValue(value: String, toastMessage: String) {
+        if (value.isBlank()) return
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        cm.setPrimaryClip(ClipData.newPlainText("Univia", value))
+        Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun qrPrefs() = getSharedPreferences("univia.profile.qr", Context.MODE_PRIVATE)
+    private fun qrRefPrefKey() = "ref_$uid"
+    private fun savedQrRef(): String = qrPrefs().getString(qrRefPrefKey(), "").orEmpty()
+    private fun saveQrRef(ref: String) {
+        val edit = qrPrefs().edit()
+        if (ref.isBlank()) edit.remove(qrRefPrefKey()) else edit.putString(qrRefPrefKey(), ref)
+        edit.apply()
+    }
+
+    private var lastDecodedQrText = ""
+
     private fun renderQr(data: StudentProfileData) {
-        ui.identity(data)
-        val image = ui.preview()
-        ui.line(getString(R.string.profile_qr_upload_note))
-        fun generated() {
-            if (data.studentId.isBlank()) { ui.message(getString(R.string.profile_qr_id_missing)); return }
-            val side = (minOf(240, resources.configuration.screenWidthDp - 64) * ui.dp).toInt()
-            image.setImageBitmap(StudentProfileQr.bitmap(data.name, data.studentId, getString(R.string.profile_campus), side))
-            ui.message(getString(R.string.profile_qr_generated))
-        }
+        ui.clear()
         val store = StudentProfileQrStore(this, uid)
-        store.uploaded()?.let { file -> Glide.with(this).load(file).signature(ObjectKey(file.lastModified())).into(image)
-            ui.message(getString(R.string.profile_qr_uploaded)) } ?: generated()
-        ui.button(R.string.profile_qr_generate, R.id.profileQrGenerate) {
-            if (!busy) { store.useGenerated(); generated() }
-        }.isEnabled = data.studentId.isNotBlank()
-        ui.button(R.string.profile_qr_upload, R.id.profileQrUpload) { if (!busy) picker.launch(arrayOf("image/*")) }
+        val uploadedFile = store.uploaded()
+        val appLink = StudentProfileQr.appLink(data.name, data.studentId, data.course, data.year, savedQrRef())
+        val image = ui.qrPassCard(
+            data = data,
+            modeText = if (uploadedFile != null) "Uploaded QR" else "Opens Univia App",
+            isUploaded = uploadedFile != null,
+            linkPreview = if (uploadedFile == null) appLink else null,
+        )
+        fun showSmartQr() {
+            if (data.studentId.isBlank() && data.name.isBlank()) { ui.message(getString(R.string.profile_qr_id_missing)); return }
+            val side = (minOf(228, resources.configuration.screenWidthDp - 88) * ui.dp).toInt()
+            image.setImageBitmap(StudentProfileQr.bitmap(data.name, data.studentId, getString(R.string.profile_campus), side, data.course, data.year, savedQrRef()))
+            ui.message("Smart App-Link QR ready — scans open Univia")
+        }
+        if (uploadedFile != null) {
+            Glide.with(this).load(uploadedFile).signature(ObjectKey(uploadedFile.lastModified())).into(image)
+            ui.message(getString(R.string.profile_qr_uploaded))
+            ui.qrConvertBanner {
+                if (busy) return@qrConvertBanner
+                store.useGenerated()
+                saveQrRef(lastDecodedQrText.ifBlank { "uploaded" })
+                Toast.makeText(this, "Converted to Smart App-Link QR", Toast.LENGTH_SHORT).show()
+                renderQr(data)
+            }
+        } else {
+            showSmartQr()
+        }
+        ui.button(R.string.profile_qr_generate, R.id.profileQrGenerate, secondary = uploadedFile == null) {
+            if (!busy) {
+                store.useGenerated()
+                saveQrRef("")
+                if (uploadedFile != null) renderQr(data) else showSmartQr()
+            }
+        }.isEnabled = data.studentId.isNotBlank() || data.name.isNotBlank()
+        ui.button(R.string.profile_qr_upload, R.id.profileQrUpload, secondary = uploadedFile != null) {
+            if (!busy) picker.launch(arrayOf("image/*"))
+        }
+        val shareBtn = K.button(this, "Copy / share Univia app link", K.Style.SECONDARY, R.drawable.co_ic_share) {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, appLink)
+            }
+            startActivity(Intent.createChooser(intent, "Share Univia pass link"))
+        }
+        K.add(ui.content, shareBtn, 10)
         pendingImage?.let { importQr(it) }
     }
 
@@ -430,13 +500,19 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
                 val bitmap = contentResolver.openInputStream(uri).use {
                     BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
                 } ?: error("Unreadable image")
-                try { check(active()); StudentProfileQrStore(this, uid).import(bitmap) } finally { bitmap.recycle() }
+                try {
+                    check(active())
+                    val decoded = runCatching { StudentProfileQrStore.decode(bitmap) }.getOrDefault("")
+                    val file = StudentProfileQrStore(this, uid).import(bitmap)
+                    decoded to file
+                } finally { bitmap.recycle() }
             }
             runOnUiThread {
                 if (!active()) return@runOnUiThread
                 pendingImage = null; setBusy(false)
-                result.onSuccess { file ->
-                    Glide.with(this).load(file).signature(ObjectKey(file.lastModified())).into(findViewById<ImageView>(R.id.profileQrPreview))
+                result.onSuccess { (decoded, _) ->
+                    lastDecodedQrText = decoded
+                    profile?.let { renderQr(it) }
                     ui.message(getString(R.string.profile_qr_saved))
                 }.onFailure { ui.message(getString(R.string.profile_qr_invalid)) }
             }

@@ -2,9 +2,11 @@ package com.example.kayara
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.Editable
 import android.util.TypedValue
@@ -14,6 +16,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -427,5 +430,222 @@ class StudentProfilePageUi(val root: View, val page: StudentProfilePage) {
             dialog.behavior.skipCollapsed = true
         }
         dialog.show()
+    }
+
+    // ---------- Upgraded Digital Student ID Card & Smart App-Link QR Pass ----------
+
+    fun headerAction(label: String, iconRes: Int, onClick: () -> Unit) {
+        val bar = root.findViewById<View>(R.id.profilePageTitle)?.parent as? LinearLayout ?: return
+        val existing = bar.findViewWithTag<View>("peHeaderAction")
+        if (existing != null) bar.removeView(existing)
+        val btn = K.button(context, label, K.Style.SECONDARY, iconRes, onClick).apply {
+            tag = "peHeaderAction"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setPadding(K.dp(context, 14), K.dp(context, 4), K.dp(context, 16), K.dp(context, 6))
+        }
+        bar.addView(btn, LinearLayout.LayoutParams(-2, -2).apply { marginStart = K.dp(context, 8) })
+    }
+
+    fun digitalIdCard(
+        data: StudentProfileData,
+        qrBitmap: Bitmap?,
+        onCopyId: () -> Unit,
+        onQrClick: (() -> Unit)? = null,
+    ) {
+        group = null
+        val c = context
+        val card = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF240E4D.toInt(), 0xFF4C1D95.toInt(), 0xFF1558BB.toInt())
+            ).apply {
+                cornerRadius = K.dp(c, 24).toFloat()
+                setStroke(K.dp(c, 1), 0x45FFFFFF)
+            }
+            elevation = K.dp(c, 6).toFloat()
+            val inset = K.dp(c, 18)
+            setPadding(inset, inset, inset, inset)
+        }
+        val top = K.hRow(c)
+        top.addView(K.text(c, c.getString(R.string.profile_campus), 11.5f, 1, 0xE6FFFFFF.toInt()),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(K.text(c, "OFFICIAL STUDENT ID", 9.5f, 1, Color.WHITE).apply {
+            setPadding(K.dp(c, 8), K.dp(c, 3), K.dp(c, 8), K.dp(c, 3))
+            background = GradientDrawable().apply {
+                setColor(0x28FFFFFF); cornerRadius = K.dp(c, 99).toFloat(); setStroke(K.dp(c, 1), 0x38FFFFFF)
+            }
+        })
+        card.addView(top)
+
+        val main = K.hRow(c).apply { setPadding(0, K.dp(c, 14), 0, K.dp(c, 14)) }
+        main.addView(StudentShowcaseUi.avatar(c, data.name.ifBlank { "Student" }, data.photoUrl, 52),
+            LinearLayout.LayoutParams(K.dp(c, 52), K.dp(c, 52)).apply { marginEnd = K.dp(c, 13) })
+        val copy = K.column(c)
+        copy.addView(K.text(c, data.name.ifBlank { "Student" }, 18f, 2, Color.WHITE).apply {
+            ViewCompat.setAccessibilityHeading(this, true)
+        })
+        val pills = AccountScreens.Flow(c, K.dp(c, 6), K.dp(c, 5))
+        listOf(data.course, data.year).filter { it.isNotBlank() }.forEach { label ->
+            pills.addView(K.text(c, label, 11f, 0, Color.WHITE).apply {
+                setPadding(K.dp(c, 9), K.dp(c, 3), K.dp(c, 9), K.dp(c, 3))
+                background = GradientDrawable().apply {
+                    setColor(0x26FFFFFF); cornerRadius = K.dp(c, 99).toFloat(); setStroke(K.dp(c, 1), 0x33FFFFFF)
+                }
+            })
+        }
+        if (pills.childCount > 0) copy.addView(pills, LinearLayout.LayoutParams(-1, -2).apply { topMargin = K.dp(c, 6) })
+        main.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(main)
+
+        card.addView(View(c).apply { setBackgroundColor(0x30FFFFFF) },
+            LinearLayout.LayoutParams(-1, maxOf(1, K.dp(c, 1))).apply { bottomMargin = K.dp(c, 12) })
+
+        val foot = K.hRow(c)
+        val idBtn = K.hRow(c).apply {
+            setPadding(K.dp(c, 10), K.dp(c, 6), K.dp(c, 10), K.dp(c, 6))
+            background = GradientDrawable().apply { setColor(0x20FFFFFF); cornerRadius = K.dp(c, 12).toFloat() }
+            isClickable = true; isFocusable = true; setOnClickListener { onCopyId() }
+            contentDescription = if (data.studentId.isNotBlank()) "School ID ${data.studentId}. Tap to copy" else "Student ID not set"
+            CoordinatorUi.interactive(this, 12)
+            addView(K.column(c).apply {
+                addView(K.text(c, "STUDENT ID", 9.5f, 1, 0xCCFFFFFF.toInt()))
+                addView(K.text(c, data.studentId.ifBlank { "Not set" }, 14f, 2, Color.WHITE))
+            })
+            if (data.studentId.isNotBlank()) {
+                addView(K.icon(c, R.drawable.co_ic_copy, 0xDDFFFFFF.toInt(), 14),
+                    LinearLayout.LayoutParams(K.dp(c, 14), K.dp(c, 14)).apply { marginStart = K.dp(c, 8) })
+            }
+        }
+        foot.addView(idBtn, LinearLayout.LayoutParams(-2, -2))
+        foot.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+
+        if (onQrClick != null) {
+            val qrTile = FrameLayout(c).apply {
+                val side = K.dp(c, 52)
+                layoutParams = LinearLayout.LayoutParams(side, side)
+                setPadding(K.dp(c, 4), K.dp(c, 4), K.dp(c, 4), K.dp(c, 4))
+                background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = K.dp(c, 12).toFloat() }
+                elevation = K.dp(c, 3).toFloat()
+                if (qrBitmap != null) {
+                    addView(ImageView(c).apply { setImageBitmap(qrBitmap); scaleType = ImageView.ScaleType.FIT_CENTER },
+                        FrameLayout.LayoutParams(-1, -1))
+                } else {
+                    addView(K.icon(c, R.drawable.co_ic_id_card, c.getColor(R.color.co_deep), 22),
+                        FrameLayout.LayoutParams(K.dp(c, 22), K.dp(c, 22), Gravity.CENTER))
+                }
+                contentDescription = "Open My QR & Univia app link"
+                isClickable = true; isFocusable = true; setOnClickListener { onQrClick() }
+                CoordinatorUi.interactive(this, 12)
+            }
+            foot.addView(qrTile)
+        }
+        card.addView(foot)
+        K.add(content, card, 14)
+    }
+
+    fun quickIdActions(onQrClick: () -> Unit, onFullIdClick: () -> Unit) {
+        group = null
+        val c = context
+        fun actionTile(iconRes: Int, tone: K.Tone, title: String, sub: String, click: () -> Unit) = K.hRow(c).apply {
+            setPadding(K.dp(c, 12), K.dp(c, 12), K.dp(c, 12), K.dp(c, 12))
+            background = K.surface(c, CoordinatorSurface.RAISED, 18f)
+            isClickable = true; isFocusable = true; setOnClickListener { click() }
+            CoordinatorUi.interactive(this, 18)
+            addView(K.tile(c, iconRes, tone, 38), LinearLayout.LayoutParams(K.dp(c, 38), K.dp(c, 38)).apply { marginEnd = K.dp(c, 10) })
+            addView(K.column(c).apply {
+                addView(K.text(c, title, 13f, 1, c.getColor(R.color.co_deep)))
+                addView(K.secondary(c, sub, 11f))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        val row = K.hRow(c).apply { isBaselineAligned = false }
+        row.addView(actionTile(R.drawable.co_ic_id_card, K.Tone.VIOLET, "My QR", "App pass & link", onQrClick),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = K.dp(c, 5) })
+        row.addView(actionTile(R.drawable.co_ic_zoom_in, K.Tone.BLUE, "Full ID card", "Scannable view", onFullIdClick),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = K.dp(c, 5) })
+        K.add(content, row, 18)
+    }
+
+    fun infoGroup(gap: Int = 18): LinearLayout {
+        group = null
+        return K.group(content, gap)
+    }
+
+    internal fun detailRow(targetGroup: LinearLayout, iconRes: Int, tone: K.Tone, value: String, label: String, onClick: (() -> Unit)? = null) {
+        K.row(targetGroup, K.tile(context, iconRes, tone), value, label, click = onClick)
+    }
+
+    fun interestTagsRow(targetGroup: LinearLayout, tags: List<String>) {
+        if (tags.isEmpty()) return
+        val c = context
+        if (targetGroup.childCount > 0) {
+            targetGroup.addView(View(c).apply { setBackgroundColor(c.getColor(R.color.co_line)) },
+                LinearLayout.LayoutParams(-1, maxOf(1, K.dp(c, 1))).apply { marginStart = K.dp(c, 14); marginEnd = K.dp(c, 14) })
+        }
+        val wrap = K.column(c).apply { setPadding(K.dp(c, 14), K.dp(c, 10), K.dp(c, 14), K.dp(c, 12)) }
+        wrap.addView(K.secondary(c, "Interests", 11.5f))
+        val flow = AccountScreens.Flow(c, K.dp(c, 6), K.dp(c, 6))
+        tags.forEach { tag -> flow.addView(K.pill(c, tag, K.Pill.VIOLET, false)) }
+        wrap.addView(flow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = K.dp(c, 6) })
+        targetGroup.addView(wrap)
+    }
+
+    fun qrPassCard(data: StudentProfileData, modeText: String, isUploaded: Boolean, linkPreview: String?): ImageView {
+        group = null
+        val c = context
+        val card = K.card(content, 14)
+        val top = K.hRow(c)
+        top.addView(K.text(c, c.getString(R.string.profile_campus), 13f, 1, c.getColor(R.color.co_deep)),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(K.pill(c, modeText, if (isUploaded) K.Pill.MUTED else K.Pill.VIOLET, false))
+        K.add(card, top, 12)
+
+        val side = K.dp(c, minOf(228, c.resources.configuration.screenWidthDp - 88))
+        val frame = FrameLayout(c).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE); cornerRadius = K.dp(c, 20).toFloat(); setStroke(K.dp(c, 1), 0xFFEAE2F8.toInt())
+            }
+            elevation = K.dp(c, 3).toFloat()
+            setPadding(K.dp(c, 10), K.dp(c, 10), K.dp(c, 10), K.dp(c, 10))
+        }
+        val qrImage = ImageView(c).apply {
+            id = R.id.profileQrPreview
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = c.getString(R.string.profile_qr_description)
+        }
+        frame.addView(qrImage, FrameLayout.LayoutParams(side, side, Gravity.CENTER))
+        card.addView(frame, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = K.dp(c, 12) })
+
+        card.addView(K.text(c, data.name.ifBlank { "Student" }, 15f, 2, c.getColor(R.color.co_deep)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+        card.addView(K.secondary(c, if (data.studentId.isNotBlank()) "ID ${data.studentId}" else c.getString(R.string.profile_campus), 12f).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, K.dp(c, 2), 0, 0)
+        })
+        if (!linkPreview.isNullOrBlank()) {
+            card.addView(K.text(c, linkPreview.removePrefix("https://"), 11f, 1, 0xFF5B21B6.toInt()).apply {
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(K.dp(c, 10), K.dp(c, 4), K.dp(c, 10), K.dp(c, 4))
+                background = GradientDrawable().apply { setColor(0xFFF4EFFB.toInt()); cornerRadius = K.dp(c, 99).toFloat() }
+            }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = K.dp(c, 8) })
+        }
+        return qrImage
+    }
+
+    fun qrConvertBanner(onConvert: () -> Unit) {
+        group = null
+        val c = context
+        val box = K.column(c).apply {
+            setPadding(K.dp(c, 14), K.dp(c, 14), K.dp(c, 14), K.dp(c, 14))
+            background = GradientDrawable().apply {
+                setColor(0xFFEFE7FD.toInt()); cornerRadius = K.dp(c, 18).toFloat(); setStroke(K.dp(c, 1), 0x386D28D9)
+            }
+        }
+        box.addView(K.text(c, "Guide scanners directly to Univia", 13f, 1, c.getColor(R.color.co_deep)))
+        box.addView(K.secondary(c, "Convert your uploaded QR image into a Smart App-Link QR so scanning opens your pass in Univia (or opens the app download page if not installed).", 12f).apply {
+            setPadding(0, K.dp(c, 4), 0, K.dp(c, 10))
+        })
+        box.addView(K.button(c, "Convert to Smart App-Link QR", K.Style.PRIMARY) { onConvert() })
+        K.add(content, box, 12)
     }
 }
