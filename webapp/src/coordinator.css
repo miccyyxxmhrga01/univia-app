@@ -49,7 +49,8 @@
 .coord-brand > img { width: 38px; height: 38px; flex: none; }
 .coord-brand-copy { flex: 1; min-width: 0; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-start; }
 .coord-brand-copy h1 { font-weight: 700; font-size: 19px; line-height: 1.25; color: #3B176A; }
-.coord-brand-copy small { margin-top: 2px; font-size: 11px; line-height: 1.3; color: #665672; }
+.coord-brand-copy small,
+.coord-brand-sub { margin-top: 2px; font-size: 11px; line-height: 1.3; color: #665672; }
 
 /* Requests dock badge (CoordinatorBadgeIcon.kt) */
 .coord-dock-icon { position: relative; display: grid; place-items: center; width: 24px; height: 24px; }

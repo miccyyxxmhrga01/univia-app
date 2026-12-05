@@ -3,8 +3,9 @@ import { useSession, type Org } from "../lib/session";
 import { getDoc, query } from "../lib/db";
 import { useLive, go } from "../lib/hooks";
 import { ago, colorFor, greeting, text } from "../lib/format";
-import { isCurrentRole, workspaceRoles } from "../lib/roles";
+import { workspaceRoles } from "../lib/roles";
 import { AndroidIcon as I } from "../ui/androidIcons";
+import { WorkspaceRoleChip } from "../ui/WorkspaceSwitcher";
 import { toPost, toggleLike, type Post } from "./Posts";
 import { useNotifications } from "./Notifications";
 import { CommentsSheet } from "./StudentDetails";
@@ -82,29 +83,8 @@ async function sharePost(shareText: string) {
 /** WorkspaceRoleSwitcher: the "Student ▾" chip and its "Switch workspace role" list. */
 function RoleChip() {
   const { access, memberships, orgs } = useSession();
-  const [open, setOpen] = useState(false);
   const roles = workspaceRoles(access, memberships, orgs);
-  return (<>
-    <button type="button" className="sh-chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} aria-label="Workspace role: Student. Switch workspace role">
-      Student<I.chevronDown />
-    </button>
-    {open && (
-      <div className="sh-role-scrim" role="presentation" onClick={() => setOpen(false)}>
-        <div className="sh-role-menu" role="menu" aria-label="Switch workspace role" onClick={(e) => e.stopPropagation()}>
-          <p className="sh-role-title">SWITCH WORKSPACE ROLE</p>
-          {roles.map((r) => {
-            const current = isCurrentRole(r, "student");
-            return (
-              <button key={r.key} type="button" role="menuitemradio" aria-checked={current} className={current ? "on" : ""}
-                onClick={() => { setOpen(false); if (!current) go(r.path); }}>
-                <span>{r.label}</span>{current && <I.check />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    )}
-  </>);
+  return <WorkspaceRoleChip label="Student" roles={roles} current="student" plainClassName="sh-role-plain" />;
 }
 
 /** The notification bell on a tool icon's violet gem, with the rose unread badge (UniviaGlass.bell / badge). */

@@ -41,8 +41,6 @@
 .off-brand-copy { flex: 1; min-width: 0; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-start; }
 .off-brand-copy h1 { font-weight: 700; font-size: 19px; line-height: 1.25; color: #3B176A; }
 .off-brand-sub { margin-top: 2px; font-size: 11px; line-height: 1.3; color: #665672; }
-.officer-shell .sh-chip { color: #3B176A; max-width: 100%; }
-.officer-shell .sh-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .officer-shell .sh-hero { margin-bottom: 20px; }
 
 /* Green glossy gem (UniviaGlass.Gem.GREEN) for Student Home tool */

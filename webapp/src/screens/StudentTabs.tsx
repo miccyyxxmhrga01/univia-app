@@ -5,6 +5,7 @@ import { useLive, go } from "../lib/hooks";
 import { colorFor, text } from "../lib/format";
 import { isCurrentRole, workspaceRoles } from "../lib/roles";
 import { AndroidIcon as I } from "../ui/androidIcons";
+import { WorkspaceSwitcherPanel } from "../ui/WorkspaceSwitcher";
 import { Face, FeedCard, toast, useFeed, useSaved } from "./StudentHome";
 import { SmartMatchSheet } from "./SmartMatch";
 
@@ -371,21 +372,7 @@ export function ProfileTab() {
 
       {help && <InfoSheet title="Help & support" onClose={() => setHelp(false)}
         body="Join organizations from Organizations, follow your membership requests in Requests, and chat with your organizations in Messages. Edit profile updates your name, course, year level, gender and contact number." />}
-      {switchOpen && (
-        <div className="k-sheet-scrim" role="presentation" onClick={() => setSwitchOpen(false)}>
-          <div className="k-sheet" role="dialog" aria-modal="true" aria-label="Switch workspace" onClick={(e) => e.stopPropagation()}>
-            <span className="k-sheet-handle" aria-hidden="true" />
-            <h2>Switch workspace</h2>
-            <div className="k-menu-list">
-              {otherRoles.map((r) => (
-                <button key={r.key} type="button" className="k-menu-item" onClick={() => { setSwitchOpen(false); go(r.path); }}>
-                  {r.workspace === "president" ? <I.building /> : r.workspace === "officer" ? <I.idCard /> : <I.shieldLine />}<span>{r.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {switchOpen && <WorkspaceSwitcherPanel roles={roles} current="student" onClose={() => setSwitchOpen(false)} />}
       {leaving && (
         <div className="sh-scrim" role="presentation" onClick={() => setLeaving(false)}>
           <div className="sh-dialog" role="dialog" aria-modal="true" aria-label="Sign out of Univia?" onClick={(e) => e.stopPropagation()}>

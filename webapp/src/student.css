@@ -8,19 +8,7 @@
 .sh-header > img { width: 32px; height: 32px; flex: none; }
 .sh-header-title { flex: 1; min-width: 0; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-start; }
 .sh-header-title h1 { font-weight: 700; font-size: 20px; line-height: 1.2; color: #171044; }
-.sh-chip { margin-top: 2px; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 10px; border-radius: 16px; background: #EFE7FD; border: 1px solid #C9B6F2;
-  font: 600 12px "Poppins", system-ui, sans-serif; color: #6024E8; }
-.sh-chip svg { width: 14px; height: 14px; }
-.sh-role-scrim { position: fixed; inset: 0; z-index: 50; }
-.sh-role-menu { position: absolute; left: 16px; top: calc(var(--safe-top) + 62px); width: min(calc(100vw - 32px), 380px); padding: 14px 8px 8px; border-radius: 18px; background: #fff;
-  box-shadow: 0 14px 34px -10px rgba(23,16,68,.35); animation: sh-pop 140ms ease-out; }
-.sh-role-title { padding: 0 12px 8px; font-weight: 600; font-size: 11px; letter-spacing: .08em; color: #665672; }
-.sh-role-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; text-align: left;
-  font: 400 13px "Poppins", system-ui, sans-serif; color: #665672; }
-.sh-role-menu button span { flex: 1; }
-.sh-role-menu button.on { background: #EFE7FD; color: #3B176A; font-weight: 600; }
-.sh-role-menu button svg { width: 18px; height: 18px; color: #6D28D9; }
-@keyframes sh-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.sh-role-plain { margin-top: 2px; font-size: 11px; line-height: 1.3; color: #665672; }
 
 /* UniviaGlass.GemDrawable: body inset 3/1.5/3/5.5dp, radius 32% of its height, light→mid→dark, top sheen, rim, own glow. */
 .gem { position: relative; display: inline-grid; place-items: center; flex: none; color: #fff; }
@@ -194,7 +182,7 @@
 .fbv-actions button svg { width: 20px; height: 20px; }
 .fbv-actions button.on { color: #E11D48; }
 
-@media (prefers-reduced-motion: reduce) { .sh-dock a.on .dock-icon, .sh-role-menu, .sh-dialog { animation: none; } .dock-icon { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sh-dock a.on .dock-icon, .sh-dialog { animation: none; } .dock-icon { transition: none; } }
 
 /* ---------- CoordinatorKit pieces (Orgs, Requests, Messages, Profile) ---------- */
 .student-shell.bare .sh-page { padding-top: calc(var(--safe-top) + 8px); }

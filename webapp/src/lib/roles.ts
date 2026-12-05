@@ -29,6 +29,10 @@ export type WorkspaceRole = {
   organizationId: string;
   organizationName: string;
   label: string;
+  title: string;
+  subtitle: string;
+  roleName: string;
+  avatarUrl?: string;
   path: string;
 };
 
@@ -41,12 +45,19 @@ export function workspaceRoles(access: Access | null, memberships: Membership[],
     .slice()
     .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
     .forEach((o) => {
+      const org = orgs.get(o.id);
+      const name = o.name || org?.name || "Organization";
+      const ay = text(org?.data.currentAcademicYear);
       roles.push({
         key: `p:${o.id}`,
         workspace: "president",
         organizationId: o.id,
-        organizationName: o.name,
-        label: `President · ${o.name || "Organization"}`,
+        organizationName: name,
+        label: `President · ${name}`,
+        title: name,
+        subtitle: ay ? `President · AY ${ay}` : "President",
+        roleName: "President",
+        avatarUrl: org?.avatarUrl || undefined,
         path: `manage/${encodeURIComponent(o.id)}`,
       });
     });
@@ -54,12 +65,18 @@ export function workspaceRoles(access: Access | null, memberships: Membership[],
     .filter(({ org }) => !led.has(org.id))
     .sort((a, b) => a.org.name.toLowerCase().localeCompare(b.org.name.toLowerCase()))
     .forEach(({ org, membership }) => {
+      const pos = membership.position.trim() || "Officer";
+      const term = text(membership.data.officerTerm) || text(org.data.currentAcademicYear);
       roles.push({
         key: `o:${org.id}`,
         workspace: "officer",
         organizationId: org.id,
         organizationName: org.name,
-        label: `${membership.position.trim() || "Officer"} · ${org.name}`,
+        label: `${pos} · ${org.name}`,
+        title: org.name || "Organization",
+        subtitle: term ? `${pos} · AY ${term}` : pos,
+        roleName: pos,
+        avatarUrl: org.avatarUrl || undefined,
         path: `officer/${encodeURIComponent(org.id)}`,
       });
     });
@@ -70,6 +87,9 @@ export function workspaceRoles(access: Access | null, memberships: Membership[],
       organizationId: "",
       organizationName: "",
       label: "Student · Student Home",
+      title: "Student Home",
+      subtitle: "Explore orgs, campus feed & requests",
+      roleName: "Student",
       path: "home",
     });
   }
@@ -80,6 +100,9 @@ export function workspaceRoles(access: Access | null, memberships: Membership[],
       organizationId: "",
       organizationName: "",
       label: "Coordinator · Campus workspace",
+      title: "Coordinator Workspace",
+      subtitle: "Campus oversight & approvals",
+      roleName: "Coordinator",
       path: "coord",
     });
   }

@@ -4,10 +4,11 @@ import { commit, forms, getDoc, orgWorkflow, query, serverTimestamp, updateDoc, 
 import { openFile, PRIVATE_PREFIX, uploadCloudinary } from "../lib/files";
 import { useLive, go } from "../lib/hooks";
 import { greeting, initials, text } from "../lib/format";
-import { isCurrentRole, workspaceRoles, type WorkspaceRole } from "../lib/roles";
+import { workspaceRoles } from "../lib/roles";
 import { needsSignature, reviewCancelled, reviewers, signers, signingCancelled } from "../lib/signing";
 import { AndroidIcon as I } from "../ui/androidIcons";
 import { SmartSkeleton, type SkeletonVariant } from "../ui/Skeleton";
+import { WorkspaceRoleChip, WorkspaceSwitcherPanel } from "../ui/WorkspaceSwitcher";
 import { Face, FeedCard, Gem, Notice, toast } from "./StudentHome";
 import { KChips, KGroup, KHeader, KPill, KRow, KSection, KState, KTile } from "./StudentTabs";
 import { KNote } from "./StudentDetails";
@@ -399,33 +400,6 @@ function PresidentDock({ orgId, tab }: { orgId: string; tab: string }) {
   );
 }
 
-function PresidentRoleChip({ label, roles, orgId }: { label: string; roles: WorkspaceRole[]; orgId: string }) {
-  const [open, setOpen] = useState(false);
-  if (roles.length <= 1) return <span className="off-brand-sub">{label}</span>;
-  return (<>
-    <button type="button" className="sh-chip" aria-haspopup="menu" aria-expanded={open}
-      aria-label={`Workspace role: ${label}. Switch workspace role`} onClick={() => setOpen(!open)}>
-      <span>{label}</span><I.chevronDown />
-    </button>
-    {open && (
-      <div className="sh-role-scrim" role="presentation" onClick={() => setOpen(false)}>
-        <div className="sh-role-menu" role="menu" aria-label="Switch workspace role" onClick={(e) => e.stopPropagation()}>
-          <p className="sh-role-title">SWITCH WORKSPACE ROLE</p>
-          {roles.map((r) => {
-            const on = isCurrentRole(r, "president", orgId);
-            return (
-              <button key={r.key} type="button" role="menuitemradio" aria-checked={on} className={on ? "on" : ""}
-                onClick={() => { setOpen(false); if (!on) go(r.path); }}>
-                <span>{r.label}</span>{on && <I.coCheck />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    )}
-  </>);
-}
-
 function OrgBellGem({ orgId, unread }: { orgId: string; unread: number }) {
   return (
     <button type="button" className="sh-bell" onClick={() => go(`manage/${encodeURIComponent(orgId)}/notifications`)}
@@ -532,29 +506,6 @@ function DecisionConfirmDialog({ pending, busy, onCancel, onConfirm }: {
           <button type="button" style={pending.command === "reject" ? { color: "#AC3C4E" } : undefined} disabled={busy} onClick={onConfirm}>
             {busy ? "Saving…" : action}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SwitchWorkspaceSheet({ roles, currentOrgId, onClose }: { roles: WorkspaceRole[]; currentOrgId: string; onClose: () => void }) {
-  const others = roles.filter((r) => !isCurrentRole(r, "president", currentOrgId));
-  if (others.length === 0) {
-    return <InfoSheet title="Switch workspace" body="This account has no other workspace. President and officer workspaces appear here once they're assigned." onClose={onClose} />;
-  }
-  const iconOf = (r: WorkspaceRole) => r.workspace === "president" ? <I.building /> : r.workspace === "officer" ? <I.idCard /> : r.workspace === "coordinator" ? <I.shieldLine /> : <I.home />;
-  return (
-    <div className="k-sheet-scrim" role="presentation" onClick={onClose}>
-      <div className="k-sheet" role="dialog" aria-modal="true" aria-label="Switch workspace" onClick={(e) => e.stopPropagation()}>
-        <span className="k-sheet-handle" aria-hidden="true" />
-        <h2>Switch workspace</h2>
-        <div className="k-menu-list">
-          {others.map((r) => (
-            <button key={r.key} type="button" className="k-menu-item" onClick={() => { onClose(); go(r.path); }}>
-              {iconOf(r)}<span>{r.label}</span>
-            </button>
-          ))}
         </div>
       </div>
     </div>
@@ -1606,7 +1557,7 @@ function ManageWorkspace({ orgId, section, item, subItem }: { orgId: string; sec
             <img src="/assets/univia-logo.png" alt="" />
             <div className="off-brand-copy">
               <h1>Univia</h1>
-              <PresidentRoleChip label={brandLabel} roles={roles} orgId={orgId} />
+              <WorkspaceRoleChip label={brandLabel} roles={roles} current="president" orgId={orgId} />
             </div>
             <OrgBellGem orgId={orgId} unread={unreadNotifs} />
             <PresidentAvatarButton orgId={orgId} name={myName} url={myPhoto} />
@@ -1706,7 +1657,7 @@ function ManageWorkspace({ orgId, section, item, subItem }: { orgId: string; sec
           </div>
         </div>
       )}
-      {switchOpen && <SwitchWorkspaceSheet roles={roles} currentOrgId={orgId} onClose={() => setSwitchOpen(false)} />}
+      {switchOpen && <WorkspaceSwitcherPanel roles={roles} current="president" orgId={orgId} onClose={() => setSwitchOpen(false)} />}
       {helpOpen && (
         <InfoSheet title="Help & support" onClose={() => setHelpOpen(false)}
           body="Review membership applications in Requests, request and record signatures in Documents, assign officers in Officers, and submit the renewal packet from Documents. Organization access is assigned by the Coordinator." />

@@ -4,9 +4,10 @@ import { addDoc, commit, DbError, getDoc, orgAccess, orgWorkflow, query, serverT
 import { openFile } from "../lib/files";
 import { useLive, go } from "../lib/hooks";
 import { greeting, text } from "../lib/format";
-import { isCurrentRole, normalizedTerm, workspaceRoles, type WorkspaceRole } from "../lib/roles";
+import { normalizedTerm, workspaceRoles, type WorkspaceRole } from "../lib/roles";
 import { documentLabel, signers } from "../lib/signing";
 import { AndroidIcon as I } from "../ui/androidIcons";
+import { WorkspaceRoleChip, WorkspaceSwitcherPanel } from "../ui/WorkspaceSwitcher";
 import { Face, Gem, toast } from "./StudentHome";
 import { KChips, KGroup, KHeader, KPill, KRow, KSection, KState, KTile } from "./StudentTabs";
 import { KNote } from "./StudentDetails";
@@ -576,25 +577,6 @@ function ConfirmDialog({ title, body, confirmLabel, destructive, busy, onCancel,
   );
 }
 
-function RoleSwitcherDialog({ roles, currentRoleKey, onClose }: { roles: WorkspaceRole[]; currentRoleKey: string; onClose: () => void }) {
-  return (
-    <div className="sh-dialog-scrim" role="presentation" onClick={onClose}>
-      <div className="sh-dialog" role="dialog" aria-modal="true" aria-label="Switch view" onClick={(e) => e.stopPropagation()}>
-        <h2>Switch view</h2>
-        <div className="k-menu-list" style={{ marginTop: 8, marginBottom: 4 }}>
-          {roles.map((r) => (
-            <button key={r.key} type="button" className="k-menu-item"
-              onClick={() => { onClose(); if (r.key !== currentRoleKey) go(r.path); }}>
-              <span>{r.label}{r.key === currentRoleKey ? " (current)" : ""}</span>
-            </button>
-          ))}
-        </div>
-        <div className="sh-dialog-actions"><button type="button" onClick={onClose}>Close</button></div>
-      </div>
-    </div>
-  );
-}
-
 // ---- Entry Point ------------------------------------------------------------------------------------------------
 
 export function Coordinator({ route }: { route: string[] }) {
@@ -660,7 +642,6 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
   }, [pageKey, section, kind, id]);
 
   const roles = useMemo(() => workspaceRoles(access, memberships, orgs), [access, memberships, orgs]);
-  const currentRoleKey = roles.find((r) => isCurrentRole(r, "coordinator"))?.key ?? "";
   const back = (fallback: string) => () => (history.length > 1 ? history.back() : go(fallback));
 
   const pendingRenewals = useMemo(() => data.rows.organizationRenewals.filter((r) => isPendingStatus(statusOf(r))), [data.rows.organizationRenewals]);
@@ -734,7 +715,7 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
           <img src="/assets/univia-logo.png" alt="" />
           <div className="coord-brand-copy">
             <h1>Univia</h1>
-            <small>Coordinator workspace</small>
+            <WorkspaceRoleChip label="Coordinator workspace" roles={roles} current="coordinator" plainClassName="coord-brand-sub" />
           </div>
           <CoordBell unread={unreadNotifs} />
         </div>
@@ -956,7 +937,7 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
       )}
 
       {sheetInfo && <InfoSheet title={sheetInfo.title} body={sheetInfo.body} primary={sheetInfo.primary} onClose={() => setSheetInfo(null)} />}
-      {switchOpen && <RoleSwitcherDialog roles={roles} currentRoleKey={currentRoleKey} onClose={() => setSwitchOpen(false)} />}
+      {switchOpen && <WorkspaceSwitcherPanel roles={roles} current="coordinator" onClose={() => setSwitchOpen(false)} />}
       {signOutOpen && (
         <ConfirmDialog title="Sign out of Univia?" body="You can sign back in at any time with your campus account." confirmLabel="Sign out" destructive
           onCancel={() => setSignOutOpen(false)} onConfirm={() => { setSignOutOpen(false); void signOut(); }} />

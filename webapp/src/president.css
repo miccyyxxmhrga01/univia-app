@@ -33,8 +33,6 @@
 .president-shell .k-chip.on .k-chip-count { color: #fff; }
 .president-shell .k-search.with-icon input { color: #36204F; }
 .president-shell .k-search.with-icon svg { color: #665672; }
-.president-shell .sh-chip { color: #3B176A; max-width: 100%; }
-.president-shell .sh-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .president-shell .sh-hero { margin-bottom: 20px; }
 .president-shell .sh-dock { padding: 0 4px; }
 .president-shell .k-identity-row > .k-identity-body { flex: 1; min-width: 0; margin-left: 12px; display: flex; flex-direction: column; }
