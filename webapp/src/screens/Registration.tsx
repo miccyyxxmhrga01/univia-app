@@ -289,8 +289,8 @@ function Account({ policy, policyError }: { policy: Policy | null; policyError: 
           placeholder="Re-enter your password" password autoComplete="new-password" error={errors.confirmation} onEnter={() => void submit()} />
         <Requirements policy={policy} password={password} />
         <Body top={14}>By creating an account, you agree to the campus Terms of Service and Privacy Policy.</Body>
-        {https(policy.termsUrl) && <a className="reg-text-button" href={policy.termsUrl} target="_blank" rel="noreferrer">Terms of Service</a>}
-        {https(policy.privacyUrl) && <a className="reg-text-button" href={policy.privacyUrl} target="_blank" rel="noreferrer">Privacy Policy</a>}
+        <a className="reg-text-button" href={https(policy.termsUrl) ? policy.termsUrl : "https://univia-app-sigma.vercel.app/terms"} target="_blank" rel="noreferrer">Terms of Service</a>
+        <a className="reg-text-button" href={https(policy.privacyUrl) ? policy.privacyUrl : "https://univia-app-sigma.vercel.app/privacy"} target="_blank" rel="noreferrer">Privacy Policy</a>
         <Body top={10}>Already registered or waiting for a code? Sign in to resume, or use Forgot password on the sign-in screen.</Body>
       </>)}
     </Scene>

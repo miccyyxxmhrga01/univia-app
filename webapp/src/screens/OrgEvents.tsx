@@ -135,7 +135,7 @@ export function OrgEvents({ orgId }: { orgId: string }) {
     });
   }, [enriched, filter]);
 
-  const back = () => (history.length > 1 ? history.back() : go(`manage/${encodeURIComponent(orgId)}`));
+  const back = () => (history.length > 1 ? history.back() : go(`orgs/${encodeURIComponent(orgId)}`));
   const newHref = `orgs/${encodeURIComponent(orgId)}/events/new`;
 
   return (
@@ -270,6 +270,7 @@ export function CreateEvent({ orgId }: { orgId: string }) {
     const next: Record<string, string> = {};
     if (!t) next.title = "Enter an event title.";
     if (!d) next.date = "Select a date.";
+    else if (dateIso && dateIso < todayIso()) next.date = "Choose today or a future date.";
     if (!tm) next.time = "Select a time.";
     if (!v) next.venue = "Enter the venue.";
     setErrors(next);

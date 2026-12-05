@@ -39,4 +39,16 @@ class SignatureLayoutTest {
         assertEquals("Treasurer",DocumentSigning.title("officer","Treasurer"))
         assertEquals("Coordinator",DocumentSigning.title("coordinator",""))
     }
+    @Test fun oversizedScannedPagesScaleSignatureWidthProportionally(){
+        val scanW=2550f;val scanH=3300f
+        val placed=SignatureLayout.boxes(scanW,scanH,listOf(SignatureLayout.Spot(.5f,.5f)))[0]
+        assertTrue("Expected signature width to scale above 180pt on oversized scans, got ${placed.width}",placed.width>500f)
+        assertEquals(placed.width/4f,placed.height,.01f)
+    }
+    @Test fun shortPageClampsPlacedSignatureInsideVerticalBounds(){
+        val shortH=55f
+        val placed=SignatureLayout.boxes(a4w,shortH,listOf(SignatureLayout.Spot(.5f,.95f)))[0]
+        assertTrue(placed.top>=0f)
+        assertTrue("Expected bottom edge <= shortH ($shortH), got ${placed.top+placed.height}",placed.top+placed.height<=shortH)
+    }
 }

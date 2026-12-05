@@ -33,8 +33,10 @@ internal data class CoordinatorDocumentLayout(val root:FrameLayout,
     val signers:LinearLayout,
     /** The signing panel's confirm button ("Sign page 1"). */
     val record:TextView,
-    /** On the page while signing: "Tap the page where you want to sign". */
+    /** Above the page while signing: "Tap or drag the page where you want to sign". */
     val placement:TextView,
+    /** Chip beside [placement] to return a placed signature to the bottom margin. */
+    val resetSpot:TextView,
     /** In the signing panel: which page and spot the signature goes to. */
     val signingPage:TextView,
     /** The pad; hidden once this account has signed and has nothing left to sign. */
@@ -151,7 +153,8 @@ internal object CoordinatorDocumentUi {
      * Signatures: where the request stands ("1 of 2 signed", who is still to sign, one bar segment per signer), then
      * a timeline of signers. A recorded signature shows its drawn image with the date and page it was applied to.
      */
-    fun signatures(parent:LinearLayout,record:CoordinatorEntry,uid:String,coordinator:Boolean=false){
+    fun signatures(parent:LinearLayout,record:CoordinatorEntry,uid:String,coordinator:Boolean=false,
+                   predecoded:Map<String,Bitmap>?=null,onJumpPage:((Int)->Unit)?=null){
         val c=parent.context
         val required=DocumentSigning.required(record);val marks=required.map {mark(it,uid,coordinator)}
         val done=marks.count {it==Mark.SIGNED};val cancelled=DocumentSigning.cancelled(record)
@@ -163,15 +166,27 @@ internal object CoordinatorDocumentUi {
         }
         K.add(parent,K.text(c,title,20f,1,c.getColor(R.color.co_deep)).apply {ViewCompat.setAccessibilityHeading(this,true)},4)
         val progress=required.isNotEmpty()&&!cancelled
-        K.add(parent,K.secondary(c,body,13f),if(progress)14 else 16)
+        K.add(parent,K.secondary(c,body,13f),if(progress)10 else 14)
+        val signing=record.values["signing"] as? Map<*,*>
+        val desc=(signing?.get("description") as? String).orEmpty().trim()
+        val dueAt=(signing?.get("dueAt") as? Number)?.toLong()?:0L
+        if(required.isNotEmpty()&&(desc.isNotBlank()||dueAt>0L)){
+            val info=listOf(if(dueAt>0L)"Due "+date(dueAt) else "",desc).filter(String::isNotBlank).joinToString(" · ")
+            K.add(parent,K.secondary(c,info,12f),10)
+        }
         if(progress)parent.addView(Segments(c,marks),LinearLayout.LayoutParams(-1,K.dp(c,8)).apply {bottomMargin=K.dp(c,18)})
         if(required.isEmpty())return
         val raws=raw(record)
         val timeline=K.column(c).apply {background=K.surface(c,CoordinatorSurface.GLASS,20f);setPadding(K.dp(c,14),K.dp(c,16),K.dp(c,16),K.dp(c,8))}
-        required.forEachIndexed {i,s->timeline.addView(entry(c,s,marks[i],raws.getOrNull(i),mine(s,uid,coordinator),i==required.lastIndex),LinearLayout.LayoutParams(-1,-2))}
+        required.forEachIndexed {i,s->
+            val r=raws.getOrNull(i)
+            val key=r?.get("signaturePng") as? String
+            val img=(key?.let {predecoded?.get(it)})?:signatureImage(r)
+            timeline.addView(entry(c,s,marks[i],r,img,mine(s,uid,coordinator),i==required.lastIndex,onJumpPage),LinearLayout.LayoutParams(-1,-2))
+        }
         K.add(parent,timeline,14)
     }
-    private fun entry(c:Context,s:DocumentSigner,mark:Mark,raw:Map<*,*>?,you:Boolean,last:Boolean):View {
+    private fun entry(c:Context,s:DocumentSigner,mark:Mark,raw:Map<*,*>?,img:Bitmap?,you:Boolean,last:Boolean,onJumpPage:((Int)->Unit)?):View {
         val name=DocumentSigning.title(s.kind,s.position)
         val row=LinearLayout(c).apply {orientation=LinearLayout.HORIZONTAL;setPadding(0,0,0,K.dp(c,if(last)10 else 20))}
         row.addView(Rail(c,mark,last),LinearLayout.LayoutParams(K.dp(c,24),-1))
@@ -181,7 +196,7 @@ internal object CoordinatorDocumentUi {
             addView(when(mark){Mark.SIGNED->K.pill(c,"Signed",K.Pill.OK);Mark.YOURS->K.pill(c,"Your turn",K.Pill.VIOLET);Mark.WAITING->K.pill(c,"Waiting",K.Pill.MUTED)},
                 LinearLayout.LayoutParams(-2,-2).apply {marginStart=K.dp(c,8)})
         }.apply {minimumHeight=K.dp(c,24)},LinearLayout.LayoutParams(-1,-2))
-        if(mark==Mark.SIGNED)signatureImage(raw)?.let {image->
+        if(mark==Mark.SIGNED)img?.takeIf {!it.isRecycled}?.let {image->
             body.addView(FrameLayout(c).apply {
                 background=GradientDrawable().apply {cornerRadius=K.dp(c,12).toFloat();setColor(Color.WHITE);setStroke(maxOf(1,K.dp(c,1)),0xFFECE4F5.toInt())}
                 addView(ImageView(c).apply {setImageBitmap(image);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="Signature of $name"},
@@ -190,17 +205,35 @@ internal object CoordinatorDocumentUi {
         }
         val page=(raw?.get("pageNumber") as? Number)?.toInt()
         val meta=when(mark){
-            Mark.SIGNED->listOf(if(s.signedAt>0)date(s.signedAt) else "Signed",page?.let {"Page $it"}.orEmpty())
+            Mark.SIGNED->listOf(if(s.signedAt>0)date(s.signedAt) else "Signed").filter(String::isNotBlank)
             Mark.YOURS->listOf("Waiting for your signature",s.term)
             Mark.WAITING->listOf("Not signed yet",s.term)
         }.filter(String::isNotBlank).joinToString(" · ")
-        body.addView(K.secondary(c,meta,12f),LinearLayout.LayoutParams(-1,-2).apply {topMargin=K.dp(c,if(mark==Mark.SIGNED)8 else 3)})
+        val metaRow=K.hRow(c)
+        metaRow.addView(K.secondary(c,meta,12f),LinearLayout.LayoutParams(0,-2,1f))
+        if(mark==Mark.SIGNED&&page!=null&&page>0){
+            val pageChip=K.text(c,"Page $page",12f,1,c.getColor(R.color.co_violet)).apply {
+                setPadding(K.dp(c,8),K.dp(c,2),K.dp(c,8),K.dp(c,2))
+                background=GradientDrawable().apply {cornerRadius=K.dp(c,10).toFloat();setColor(0xFFF3EDFE.toInt())}
+                if(onJumpPage!=null){isClickable=true;isFocusable=true;contentDescription="Jump to page $page";setOnClickListener {onJumpPage(page-1)}}
+            }
+            metaRow.addView(pageChip,LinearLayout.LayoutParams(-2,-2).apply {marginStart=K.dp(c,8)})
+        }
+        body.addView(metaRow,LinearLayout.LayoutParams(-1,-2).apply {topMargin=K.dp(c,if(mark==Mark.SIGNED)8 else 3)})
         row.addView(body,LinearLayout.LayoutParams(0,-2,1f).apply {marginStart=K.dp(c,12)})
         return row
     }
     fun reviews(parent:LinearLayout,record:CoordinatorEntry,uid:String){
         if(DocumentReviews.required(record).isEmpty()&&!DocumentReviews.cancelled(record))return
         val c=parent.context;K.section(parent,"Document reviews")
+        val rev=record.values["reviewing"] as? Map<*,*>
+        val revDesc=(rev?.get("description") as? String).orEmpty().trim()
+        val revDue=(rev?.get("dueAt") as? Number)?.toLong()?:0L
+        val revCat=(rev?.get("documentCategory") as? String).orEmpty().trim()
+        if(revDesc.isNotBlank()||revDue>0L||revCat.isNotBlank()){
+            val info=listOf(revCat,if(revDue>0L)"Due "+date(revDue) else "",revDesc).filter(String::isNotBlank).joinToString(" · ")
+            K.fine(parent,info,8)
+        }
         if(DocumentReviews.cancelled(record))K.fine(parent,"This review request was cancelled. Earlier decisions remain recorded.",10)
         if(DocumentReviews.required(record).isEmpty())return
         val group=K.group(parent)
@@ -233,7 +266,7 @@ internal object CoordinatorDocumentUi {
     }
 
     fun build(c:Context,back:()->Unit,save:()->Unit,@Suppress("UNUSED_PARAMETER") open:()->Unit,previous:()->Unit,next:()->Unit,details:()->Unit,officer:Boolean=false,flow:Boolean=false,
-              @Suppress("UNUSED_PARAMETER") readText:()->Unit={},initialTab:Int?=null):CoordinatorDocumentLayout {
+              readText:()->Unit={},initialTab:Int?=null):CoordinatorDocumentLayout {
         val deep=c.getColor(R.color.co_deep)
         val root=FrameLayout(c).apply {id=R.id.uiDocumentRoot;background=StudentBackdropDrawable(resources,true)}
         val column=K.column(c);root.addView(column,FrameLayout.LayoutParams(-1,-1))
@@ -241,7 +274,7 @@ internal object CoordinatorDocumentUi {
         var layout:CoordinatorDocumentLayout?=null
         lateinit var show:(Int)->Unit
 
-        // ---------- Header: back, the file name with its status line, the Univia orbit while working, details ----------
+        // ---------- Header: back, the file name with its status line, the Univia orbit while working, page text, details ----------
         val status=TextView(c).apply {visibility=View.GONE;text="Loading submitted document…"}
         val title=K.text(c,"",15f,1,deep).apply {maxLines=2;ellipsize=TextUtils.TruncateAt.END;ViewCompat.setAccessibilityHeading(this,true)}
         val subtitle=K.secondary(c,"",12f).apply {maxLines=2;ellipsize=TextUtils.TruncateAt.END}
@@ -265,12 +298,13 @@ internal object CoordinatorDocumentUi {
             addView(K.column(c).apply {addView(title);addView(subtitle,LinearLayout.LayoutParams(-1,-2).apply {topMargin=K.dp(c,2)})},
                 LinearLayout.LayoutParams(0,-2,1f).apply {marginStart=K.dp(c,4)})
             addView(working,LinearLayout.LayoutParams(K.dp(c,22),K.dp(c,22)).apply {marginStart=K.dp(c,8)})
-            addView(K.iconButton(c,R.drawable.co_ic_info,"Document details",raised=false,click=details),LinearLayout.LayoutParams(K.dp(c,48),K.dp(c,48)).apply {marginStart=K.dp(c,2)})
+            addView(K.iconButton(c,R.drawable.co_ic_clipboard,"Read page text",raised=false,click=readText),LinearLayout.LayoutParams(K.dp(c,44),K.dp(c,44)).apply {marginStart=K.dp(c,2)})
+            addView(K.iconButton(c,R.drawable.co_ic_info,"Document details",raised=false,click=details),LinearLayout.LayoutParams(K.dp(c,44),K.dp(c,44)).apply {marginStart=K.dp(c,2)})
             addView(status)
         },LinearLayout.LayoutParams(-1,-2))
         val body=FrameLayout(c);column.addView(body,LinearLayout.LayoutParams(-1,0,1f))
 
-        // ---------- The page: a lavender viewer with the page on it and its page/zoom controls along the bottom ----------
+        // ---------- The page: a lavender viewer with the placement banner above it and its controls along the bottom ----------
         // The signing panel takes at most 62% of the height and scrolls inside, so the page always keeps room above it.
         lateinit var panelHolder:Capped
         val document=object:LinearLayout(c){
@@ -282,17 +316,24 @@ internal object CoordinatorDocumentUi {
             outlineProvider=ViewOutlineProvider.BACKGROUND;clipToOutline=true
         }
         document.addView(viewer,LinearLayout.LayoutParams(-1,0,1f).apply {marginStart=K.dp(c,12);marginEnd=K.dp(c,12)})
+        // Placed cleanly above the PDF stage instead of overlaying the top margin of the document page.
+        val placementRow=K.hRow(c).apply {setPadding(K.dp(c,12),K.dp(c,8),K.dp(c,12),K.dp(c,2));visibility=View.GONE}
+        val placement=K.text(c,"",12f,1,c.getColor(R.color.co_violet)).apply {
+            id=R.id.coSignaturePlacement;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE;gravity=Gravity.CENTER_VERTICAL
+            c.getDrawable(R.drawable.co_ic_pin)?.mutate()?.apply {setTint(c.getColor(R.color.co_violet));setBounds(0,0,K.dp(c,14),K.dp(c,14))}
+                ?.let {setCompoundDrawablesRelative(it,null,null,null);compoundDrawablePadding=K.dp(c,5)}
+        }
+        val resetSpot=K.text(c,"Use bottom margin",11f,1,deep).apply {
+            visibility=View.GONE;gravity=Gravity.CENTER;minHeight=K.dp(c,30);setPadding(K.dp(c,10),K.dp(c,4),K.dp(c,10),K.dp(c,4))
+            background=GradientDrawable().apply {cornerRadius=K.dp(c,12).toFloat();setColor(Color.WHITE);setStroke(maxOf(1,K.dp(c,1)),0xFFDED3F2.toInt())}
+            contentDescription="Reset placement to bottom margin";isClickable=true;isFocusable=true
+            CoordinatorUi.interactive(this,12)
+        }
+        placementRow.addView(placement,LinearLayout.LayoutParams(0,-2,1f))
+        placementRow.addView(resetSpot,LinearLayout.LayoutParams(-2,-2).apply {marginStart=K.dp(c,8)})
+        viewer.addView(placementRow,LinearLayout.LayoutParams(-1,-2))
         val stage=FrameLayout(c);viewer.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
         val preview=CoordinatorPdfPreview(c);stage.addView(preview,FrameLayout.LayoutParams(-1,-1))
-        // While signing: where to tap, floating at the top of the page (the screen shows it when placement is available).
-        val placement=K.text(c,"",12f,1,c.getColor(R.color.co_violet)).apply {
-            id=R.id.coSignaturePlacement;visibility=View.GONE;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE;gravity=Gravity.CENTER_VERTICAL
-            background=GradientDrawable().apply {cornerRadius=K.dp(c,18).toFloat();setColor(Color.WHITE);setStroke(maxOf(1,K.dp(c,1)),0xFFE6DCF5.toInt())}
-            elevation=K.dp(c,3).toFloat();setPadding(K.dp(c,12),K.dp(c,8),K.dp(c,14),K.dp(c,8))
-            c.getDrawable(R.drawable.co_ic_pin)?.mutate()?.apply {setTint(c.getColor(R.color.co_violet));setBounds(0,0,K.dp(c,15),K.dp(c,15))}
-                ?.let {setCompoundDrawablesRelative(it,null,null,null);compoundDrawablePadding=K.dp(c,6)}
-        }
-        stage.addView(placement,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {topMargin=K.dp(c,10);marginStart=K.dp(c,16);marginEnd=K.dp(c,16)})
         val page=K.text(c,"—",13f,1,deep).apply {gravity=Gravity.CENTER;minWidth=K.dp(c,40);accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
         // "1 / 2" reads as "Page 1 of 2" to screen readers.
         page.addTextChangedListener(object:android.text.TextWatcher{
@@ -345,7 +386,14 @@ internal object CoordinatorDocumentUi {
             val required=DocumentSigning.required(record);val marks=required.map {mark(it,uid,coordinator)}
             val done=marks.count {it==Mark.SIGNED};val cancelled=DocumentSigning.cancelled(record)
             val needs=DocumentSigning.needs(record,uid,coordinator)
+            val reviews=DocumentReviews.required(record);val revCancelled=DocumentReviews.cancelled(record)
+            val revDone=reviews.count {it.status=="reviewed"}
+            val needsRev=!revCancelled&&reviews.any {it.userId==uid&&it.status=="pending"}
+            val hasRejected=!revCancelled&&reviews.any {it.status=="rejected"}
             barTitle.text=when {
+                required.isEmpty()&&needsRev->"Your review is needed"
+                required.isEmpty()&&hasRejected->"Review rejected"
+                required.isEmpty()&&reviews.isNotEmpty()&&!revCancelled->if(revDone==reviews.size)"All reviews recorded" else "$revDone of ${reviews.size} reviewed"
                 required.isEmpty()->"No signatures requested"
                 cancelled->"Signature request cancelled"
                 needs->"Your signature is needed"
@@ -353,6 +401,8 @@ internal object CoordinatorDocumentUi {
                 else->"$done of ${required.size} signed"
             }
             barDetail.text=when {
+                required.isEmpty()&&needsRev->"Open to record your review"
+                required.isEmpty()&&reviews.isNotEmpty()->"Tap to view review details"
                 required.isEmpty()->"Status and document options"
                 cancelled->"See the signature history"
                 needs->"$done of ${required.size} signed"
@@ -361,7 +411,7 @@ internal object CoordinatorDocumentUi {
             }
             summary.contentDescription="${barTitle.text}. ${barDetail.text}. Open signatures"
             people.removeAllViews()
-            if(required.isEmpty()||cancelled)people.addView(K.tile(c,if(cancelled)R.drawable.co_ic_close else R.drawable.co_ic_pen,K.Tone.SLATE,32))
+            if(required.isEmpty()||cancelled)people.addView(K.tile(c,if(cancelled||hasRejected)R.drawable.co_ic_close else if(reviews.isNotEmpty()&&!revCancelled)R.drawable.co_ic_clipboard else R.drawable.co_ic_pen,K.Tone.SLATE,32))
             else {
                 val shown=if(required.size>4)3 else required.size
                 required.take(shown).forEachIndexed {i,s->
@@ -378,20 +428,28 @@ internal object CoordinatorDocumentUi {
         ViewCompat.setAccessibilityPaneTitle(panel,"Draw your signature")
         val signature=CoordinatorSignaturePad(c)
         val signingPage=K.secondary(c,"",12f).apply {id=R.id.officerSigningPage;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
-        val clear=K.text(c,"Clear",13f,1,c.getColor(R.color.co_violet)).apply {
-            gravity=Gravity.CENTER_VERTICAL;minHeight=K.dp(c,48);setPadding(K.dp(c,10),0,K.dp(c,8),0)
-            c.getDrawable(R.drawable.co_ic_refresh)?.mutate()?.apply {setTint(c.getColor(R.color.co_violet));setBounds(0,0,K.dp(c,15),K.dp(c,15))}
-                ?.let {setCompoundDrawablesRelative(it,null,null,null);compoundDrawablePadding=K.dp(c,5)}
-            contentDescription="Clear signature";isClickable=true;isFocusable=true;setOnClickListener {signature.clear()}
-            CoordinatorUi.interactive(this,16);visibility=View.INVISIBLE
+        val undo=K.text(c,"Undo",12f,1,c.getColor(R.color.co_ink_secondary)).apply {
+            gravity=Gravity.CENTER_VERTICAL;minHeight=K.dp(c,36);setPadding(K.dp(c,10),K.dp(c,4),K.dp(c,10),K.dp(c,4))
+            background=GradientDrawable().apply {cornerRadius=K.dp(c,12).toFloat();setColor(Color.WHITE);setStroke(maxOf(1,K.dp(c,1)),0xFFDED3F2.toInt())}
+            contentDescription="Undo last stroke";isClickable=true;isFocusable=true;setOnClickListener {signature.undo()}
+            CoordinatorUi.interactive(this,12);visibility=View.GONE
         }
-        signature.onInk={inked->clear.visibility=if(inked)View.VISIBLE else View.INVISIBLE}
-        panel.addView(K.text(c,"Draw your signature",15f,1,deep).apply {ViewCompat.setAccessibilityHeading(this,true)},LinearLayout.LayoutParams(-1,-2))
+        val clear=K.text(c,"Clear",12f,1,c.getColor(R.color.co_violet)).apply {
+            gravity=Gravity.CENTER_VERTICAL;minHeight=K.dp(c,36);setPadding(K.dp(c,10),K.dp(c,4),K.dp(c,10),K.dp(c,4))
+            background=GradientDrawable().apply {cornerRadius=K.dp(c,12).toFloat();setColor(0xFFF3EDFE.toInt())}
+            contentDescription="Clear signature";isClickable=true;isFocusable=true;setOnClickListener {signature.clear()}
+            CoordinatorUi.interactive(this,12);visibility=View.GONE
+        }
+        signature.onInk={inked->val v=if(inked)View.VISIBLE else View.GONE;undo.visibility=v;clear.visibility=v}
+        val panelHead=K.hRow(c)
+        panelHead.addView(K.text(c,"Draw your signature",15f,1,deep).apply {ViewCompat.setAccessibilityHeading(this,true)},LinearLayout.LayoutParams(0,-2,1f))
+        panelHead.addView(undo,LinearLayout.LayoutParams(-2,-2))
+        panelHead.addView(clear,LinearLayout.LayoutParams(-2,-2).apply {marginStart=K.dp(c,6)})
+        panel.addView(panelHead,LinearLayout.LayoutParams(-1,-2))
         panel.addView(signingPage,LinearLayout.LayoutParams(-1,-2).apply {topMargin=K.dp(c,2)})
         val drawing=FrameLayout(c).apply {id=R.id.coSignatureDrawing}
         val compact=c.resources.configuration.screenHeightDp<700
         drawing.addView(signature,FrameLayout.LayoutParams(-1,K.dp(c,if(compact)128 else 150)))
-        drawing.addView(clear,FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply {marginEnd=K.dp(c,4)})
         panel.addView(drawing,LinearLayout.LayoutParams(-1,-2).apply {topMargin=K.dp(c,10)})
         // Shown only while this account still has to sign (the screen sets it visible once that is known).
         val record=K.button(c,"Sign document",K.Style.PRIMARY,R.drawable.co_ic_pen){}.apply {id=R.id.orgDocumentRecordSignature;visibility=View.GONE}
@@ -416,7 +474,10 @@ internal object CoordinatorDocumentUi {
         val backCallback=object:OnBackPressedCallback(false){override fun handleOnBackPressed(){show(0)}}
         fun tabs(selected:Int){
             // Signing opens and closes as one movement: the bar gives way to the panel while the page resizes above it.
-            if(current>=0&&root.isAttachedToWindow)TransitionManager.beginDelayedTransition(column,AutoTransition().apply {duration=220})
+            if(current>=0&&root.isAttachedToWindow){
+                TransitionManager.endTransitions(column)
+                TransitionManager.beginDelayedTransition(column,AutoTransition().apply {duration=180})
+            }
             current=selected;root.setTag(R.id.uiDocumentTab,selected)
             document.visibility=if(selected==1)View.GONE else View.VISIBLE
             signaturesView.visibility=if(selected==1)View.VISIBLE else View.GONE
@@ -428,10 +489,10 @@ internal object CoordinatorDocumentUi {
         }
         show={index->
             if(index!=current)tabs(index)
-            if(index==0)preview.post {preview.reset()}
+            if(index==0&&preview.zoomPercent<=101)preview.post {if(preview.zoomPercent<=101)preview.reset()}
         }
         tabs(initialTab?.takeIf {it in 0..2} ?: if(officer&&flow)1 else 0)
-        return CoordinatorDocumentLayout(root,status,preview,signature,apply,page,signers,record,placement,signingPage,drawing,sign,progress,backCallback) {index->show(index)}
+        return CoordinatorDocumentLayout(root,status,preview,signature,apply,page,signers,record,placement,resetSpot,signingPage,drawing,sign,progress,backCallback) {index->show(index)}
             .also {layout=it}
     }
 }

@@ -123,7 +123,11 @@ export function OrgsTab() {
     const m = memberships.find((x) => x.organizationId === o.id && ["approved", "pending"].includes(x.status));
     return m?.status === "approved" ? "joined" : m?.status === "pending" ? "pending" : "available";
   };
-  const recruitment = (o: Org) => text(o.data.recruitmentStatus).toLowerCase();
+  const recruitment = (o: Org) => {
+    const s = text(o.data.recruitmentStatus).toLowerCase();
+    if (s === "closed" || s === "full") return s;
+    return o.data.recruitmentOpen === false ? "closed" : s;
+  };
   const open = (o: Org) => !["joined", "pending"].includes(status(o)) && !["closed", "full"].includes(recruitment(o));
   const all = [...orgs.values()].filter((o) => o.name).sort((a, b) => a.name.localeCompare(b.name));
   const lists = [all, all.filter(open), all.filter((o) => status(o) === "joined"), all.filter((o) => status(o) === "pending")];

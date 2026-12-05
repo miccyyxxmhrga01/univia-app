@@ -161,7 +161,12 @@ class AdminDashboardActivity:AppCompatActivity(),PageSkeletons.Source {
     }
     private fun notice(message:String)=android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show()
     @Suppress("DEPRECATION","OVERRIDE_DEPRECATION") override fun startActivityForResult(intent:Intent,requestCode:Int,options:Bundle?){OrganizationWorkspaceNavigation.mark(intent,organizationId,selected);super.startActivityForResult(intent,requestCode,options)}
-    override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);if(intent.getStringExtra("organizationId")!=organizationId){startActivity(Intent(this,AdminDashboardActivity::class.java).putExtras(intent));finish();return};val tab=intent.getIntExtra(OrganizationWorkspaceNavigation.DESTINATION,0);open(OrganizationWorkspaceNavigation.pages.getOrElse(tab){OrganizationPage.HOME})}
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent);setIntent(intent)
+        val nextOrg=intent.getStringExtra("organizationId").orEmpty()
+        if(nextOrg.isNotBlank()&&nextOrg!=organizationId){startActivity(Intent(this,AdminDashboardActivity::class.java).putExtras(intent));finish();return}
+        val tab=intent.getIntExtra(OrganizationWorkspaceNavigation.DESTINATION,0);open(OrganizationWorkspaceNavigation.pages.getOrElse(tab){OrganizationPage.HOME})
+    }
     // Fetch workspace data while the access check runs, instead of after it: the server authorizes every read,
     // nothing shows until access is confirmed, and a refusal clears the data (repository.stop(true)).
     override fun onStart(){super.onStart();if(organizationId.isNotBlank())repository.start(organizationId)}

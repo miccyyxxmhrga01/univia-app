@@ -4,6 +4,12 @@ import { supabase } from "./supabase";
 import { accountAccess, getDoc, query, type Access, type Doc } from "./db";
 import { text } from "./format";
 import { clearDocumentLibraries } from "./documentLibrary";
+import { clearLiveCache } from "./hooks";
+
+const signOutHandlers = new Set<() => void>();
+export function registerSignOutClear(fn: () => void) {
+  signOutHandlers.add(fn);
+}
 
 export type Org = { id: string; name: string; code: string; category: string; description: string; avatarUrl: string; color: string;
   memberCount: number; adviser: string; recruitmentOpen: boolean; recruitmentInfo: string; data: Record<string, any> };
@@ -91,7 +97,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     void start();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") clearDocumentLibraries();
+      if (event === "SIGNED_OUT") {
+        clearDocumentLibraries();
+        clearLiveCache();
+        signOutHandlers.forEach((fn) => fn());
+      }
       setUser(session?.user ?? null);
     });
     return () => data.subscription.unsubscribe();

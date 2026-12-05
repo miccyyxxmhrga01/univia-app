@@ -150,8 +150,11 @@ class SuperAdminDashboardActivity : AppCompatActivity(), PageSkeletons.Source {
                 else->{repository.loadChatPreviews();open(CoordinatorPage.MESSAGES,detail=true)}
             }
             CoordinatorCommand.FILE->if(action.value=="attachment"){
-                if(id.startsWith("https://"))runCatching {startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(id)))}.onFailure {notice("No application can open this attachment.")}
-                else notice("No secure attachment link is available.")
+                when {
+                    id.startsWith("storage://univia-documents/")->PrivateFiles.open(this,id.removePrefix("storage://univia-documents/"))
+                    id.startsWith("https://")->runCatching {startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(id)))}.onFailure {notice("No application can open this attachment.")}
+                    else->notice("No secure attachment link is available.")
+                }
             } else startActivity(CoordinatorDocumentActivity.intent(this,action.value,id))
             CoordinatorCommand.STUDENT_PROFILE->if(id.isNotBlank())legacy(ProfileFragment.newInstance(id,true))
             CoordinatorCommand.EXPORT-> {

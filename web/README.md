@@ -13,8 +13,9 @@ The sources are in `webapp/` (React + TypeScript). `cd webapp && npm install && 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Build the signed release: `./gradlew assembleRelease`
 3. Stage it on the site: `python web/tools/prepare_release.py`
-   (copies the APK to `web/downloads/univia-<version>.apk`, points `/download` at it, writes `web/release.json`).
-4. Build the web app (above), then deploy from `web/`: `vercel deploy --scope univia` (preview), then
+   (copies the APK to `web/downloads/univia-<version>.apk` locally, points `/download` in `web/vercel.json` and `web/release.json` at GitHub Releases `v<version>`, keeping the multi-megabyte APK off Vercel bandwidth via `web/.vercelignore`).
+4. Upload `web/downloads/univia-<version>.apk` as the release asset on GitHub (`v<version>`).
+5. Build the web app (above), then deploy from `web/`: `vercel deploy --scope univia` (preview), then
    `vercel promote <deployment id> --scope univia` to make it live.
 
 `/download` always serves the newest APK, so shared links keep working.

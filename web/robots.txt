@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Disallow: /app/
+Disallow: /id
+
+Sitemap: https://univia-app-sigma.vercel.app/sitemap.xml

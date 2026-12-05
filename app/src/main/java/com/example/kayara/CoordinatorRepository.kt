@@ -22,7 +22,12 @@ internal class CoordinatorRepository(private val changed: (CoordinatorData) -> U
         fun active() = ticket == generation && SupabaseAuth.getInstance().currentUser?.uid == userId
         val db = SupabaseDatabase.getInstance()
         CoordinatorModel.sources.forEach { source ->
-            listeners += db.collection(source).addSnapshotListener(useCache = false) { snapshot, error ->
+            val sourceQuery = when (source) {
+                "memberships" -> db.collection(source).limit(500)
+                "organizations", "events" -> db.collection(source).limit(200)
+                else -> db.collection(source).limit(300)
+            }
+            listeners += sourceQuery.addSnapshotListener(useCache = false, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, error ->
                 if (!active()) return@addSnapshotListener
                 val failed = error != null || snapshot == null
                 data = data.copy(rows = data.rows + (source to if (failed) emptyList() else snapshot!!.documents.map(::entry)),
@@ -38,7 +43,7 @@ internal class CoordinatorRepository(private val changed: (CoordinatorData) -> U
                 changed(data)
             }
         }
-        listeners += db.collection("users").document(userId).addSnapshotListener(useCache = false) { row, error ->
+        listeners += db.collection("users").document(userId).addSnapshotListener(useCache = false, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { row, error ->
             if (active()) { data = data.copy(profile = if (error == null && row?.exists() == true) entry(row) else CoordinatorEntry(userId,
                 mapOf("fullName" to "Coordinator", "email" to SupabaseAuth.getInstance().currentUser?.email.orEmpty()))); changed(data) }
         }

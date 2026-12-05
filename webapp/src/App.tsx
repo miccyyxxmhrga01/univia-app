@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { useSession } from "./lib/session";
 import { useRoute, go } from "./lib/hooks";
 import { emailError, usePolicy } from "./lib/registration";
@@ -10,7 +11,6 @@ import { NotificationsPage, OrgPage, OrgPosts, PostComments } from "./screens/St
 import { StudentChat } from "./screens/StudentChat";
 import { StudentDocuments } from "./screens/StudentDocuments";
 import { CreateEvent, OrgEvents } from "./screens/OrgEvents";
-import { OfficerWorkspace } from "./screens/OfficerWorkspace";
 import { EditProfilePage, ProfileDetailsPage, ProfileMembershipsPage, ProfilePhotoPage, ProfileQrPage, ProfileSettingsPage } from "./screens/ProfileEdit";
 import { OrgRequestPage } from "./screens/OrgRequest";
 import { Orgs, OrgDetail } from "./screens/Orgs";
@@ -21,11 +21,14 @@ import { Applications } from "./screens/Applications";
 import { Messages, Chat } from "./screens/Messages";
 import { Notifications, useNotifications } from "./screens/Notifications";
 import { Profile } from "./screens/Profile";
-import { Manage } from "./screens/Manage";
-import { Coordinator } from "./screens/Coordinator";
-import { DocumentView, DocumentsInbox } from "./screens/Documents";
 import { Icon } from "./ui/icons";
 import { Problem } from "./ui/ui";
+
+const OfficerWorkspace = lazy(() => import("./screens/OfficerWorkspace").then((m) => ({ default: m.OfficerWorkspace })));
+const Manage = lazy(() => import("./screens/Manage").then((m) => ({ default: m.Manage })));
+const Coordinator = lazy(() => import("./screens/Coordinator").then((m) => ({ default: m.Coordinator })));
+const DocumentView = lazy(() => import("./screens/Documents").then((m) => ({ default: m.DocumentView })));
+const DocumentsInbox = lazy(() => import("./screens/Documents").then((m) => ({ default: m.DocumentsInbox })));
 
 
 function Bell() {
@@ -54,8 +57,10 @@ function Shell() {
     <PasswordRecovery initialEmail={user?.email ?? text(profile?.email)} fromSettings
       onBack={() => (history.length > 1 ? history.back() : go("profile/settings"))} />
   );
-  // The Coordinator has its own workspace; shared detail pages (docs, chats, orgs, feed, posts) open full screen from it.
-  if (access?.coordinator && tab !== "doc" && tab !== "documents" && tab !== "orgs" && tab !== "feed" && tab !== "post" && !(tab === "messages" && id)) return <Coordinator route={route} />;
+  // Coordinators land in their workspace unless they also have a Student profile and navigated to Student tabs/details.
+  if (access?.coordinator && (tab === "coord" || (!access.hasProfile && tab !== "doc" && tab !== "documents" && tab !== "orgs" && tab !== "feed" && tab !== "post" && !(tab === "messages" && id)))) {
+    return <Coordinator route={route} />;
+  }
   const manages = (access?.organizations.length ?? 0) > 0;
   if (tab === "orgs" && id === "new") return <OrgRequestPage resubmitId={sub || ""} />;
   if (tab === "orgs" && id && sub === "apply") return <div className="student-shell bare no-dock"><main><Apply key={JSON.stringify([uid, id])} orgId={id} /></main></div>;
@@ -80,8 +85,8 @@ function Shell() {
   );
   if (tab === "feed") return <div className="student-shell"><main><CampusFeed /></main><StudentDock tab="home" /></div>;
   // The group chat, document viewer and documents inbox are their own full-screen activities on Android.
-  if (tab === "messages" && id) return <StudentChat orgId={id} />;
-  if (tab === "doc") return id && sub ? <DocumentView source={decodeURIComponent(id)} id={decodeURIComponent(sub)} /> : <DocumentsInbox />;
+  if (tab === "messages" && id) return <StudentChat key={id} orgId={id} />;
+  if (tab === "doc") return id && sub ? <DocumentView key={`${id}/${sub}`} source={id} id={sub} /> : <DocumentsInbox />;
   if (tab === "documents") return <DocumentsInbox />;
   // Pages opened from the tabs: full screen without the dock, as on Android.
   const detail = tab === "orgs" && id && !sub ? <OrgPage id={id} /> : tab === "orgs" && id && sub === "posts" ? <OrgPosts id={id} />
@@ -156,5 +161,5 @@ export function App() {
   }
   // The Android welcome screen stays up after Finish setup until "Go to my dashboard".
   if (registrationDone()) return policy ? <Registration phase="setup" policy={policy} /> : <Registration phase="done" />;
-  return <Shell />;
+  return <Suspense fallback={<Boot label="Loading…" />}><Shell /></Suspense>;
 }

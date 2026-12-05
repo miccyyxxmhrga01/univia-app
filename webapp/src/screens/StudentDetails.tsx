@@ -5,7 +5,7 @@ import { useLive, go } from "../lib/hooks";
 import { ago, text } from "../lib/format";
 import { normalizedTerm } from "../lib/roles";
 import { AndroidIcon as I } from "../ui/androidIcons";
-import { useNotifications } from "./Notifications";
+import { hidePostNotices, isSyntheticNotice, markPostNoticesRead, useNotifications } from "./Notifications";
 import { toPost, type Post } from "./Posts";
 import { Face, FeedCard, toast, useFeed } from "./StudentHome";
 import { KChips, KGroup, KHeader, KRow, KSection, KState, KTile } from "./StudentTabs";
@@ -219,22 +219,28 @@ export function NotificationsPage() {
   async function markRead(list: Doc[]) {
     const todo = list.filter((n) => !isRead(n));
     setReadLocal((s) => new Set([...s, ...todo.map((n) => n.path)]));
-    await Promise.all(todo.map((n) => updateDoc(n.path, { read: true }).catch(() => undefined)));
+    const synthIds = todo.filter(isSyntheticNotice).map((n) => text(n.data.postId) || text(n.data.referenceId)).filter(Boolean);
+    if (synthIds.length > 0) markPostNoticesRead(uid, synthIds);
+    await Promise.all(todo.filter((n) => !isSyntheticNotice(n)).map((n) => updateDoc(n.path, { read: true }).catch(() => undefined)));
   }
   async function markAll() { setBusy(true); await markRead(items); setBusy(false); void feed.reload(); }
   function open(n: Doc) {
     void markRead([n]);
     const org = text(n.data.organizationId), ref = text(n.data.referenceId), type = text(n.data.type).toLowerCase();
-    if (/^(organizationDocuments|renewalRequirements)\/[^/]+$/.test(ref)) go(`doc/${ref}`);
+    if (/^(organizationDocuments|renewalRequirements)\/[^/]+$/.test(ref)) go(`doc/${ref.split("/").map(encodeURIComponent).join("/")}`);
     else if (type === "chat" && org) go(`messages/${org}`);
     else if (["comment", "announcement", "organization_post", "post"].includes(type) && (text(n.data.postId) || ref)) go(`post/${text(n.data.postId) || ref}`);
-    else if (["organization_access", "position"].includes(type) && org) go(`manage/${org}`);
+    else if (type === "position" && org) go(`officer/${encodeURIComponent(org)}`);
+    else if (type === "organization_access" && org) go(`manage/${encodeURIComponent(org)}`);
     else if (org) go(`orgs/${org}`);
   }
   async function remove(list: Doc[]) {
     setOptions(null);
     setHidden((s) => new Set([...s, ...list.map((n) => n.path)]));
-    try { await commit(list.map((n) => ({ op: "delete" as const, path: n.path }))); } catch { toast("Couldn't delete. Try again."); setHidden(new Set()); }
+    const synthIds = list.filter(isSyntheticNotice).map((n) => text(n.data.postId) || text(n.data.referenceId)).filter(Boolean);
+    if (synthIds.length > 0) hidePostNotices(uid, synthIds);
+    const real = list.filter((n) => !isSyntheticNotice(n));
+    try { if (real.length > 0) await commit(real.map((n) => ({ op: "delete" as const, path: n.path }))); } catch { toast("Couldn't delete. Try again."); setHidden(new Set()); }
     void feed.reload();
   }
   return (

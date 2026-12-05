@@ -15,7 +15,9 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -27,6 +29,7 @@ class SupabaseDatabase private constructor() {
     private val cacheIo = Executors.newSingleThreadExecutor()
     private val scheduler = Executors.newScheduledThreadPool(1)
     private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val activeListeners = Collections.newSetFromMap(ConcurrentHashMap<Runnable, Boolean>())
     @Volatile private var foreground = true
     @Volatile private var snapshotCache: SnapshotCache? = null
 
@@ -45,9 +48,18 @@ class SupabaseDatabase private constructor() {
         }
     }
 
-    fun setForeground(value: Boolean) { foreground = value }
+    fun setForeground(value: Boolean) {
+        val wasForeground = foreground
+        foreground = value
+        if (value && !wasForeground) {
+            activeListeners.forEach { it.run() }
+        }
+    }
 
     companion object {
+        const val DEFAULT_POLL_SECONDS = 20L
+        const val SLOW_POLL_SECONDS = 30L
+        const val FAST_POLL_SECONDS = 4L
         private val shared by lazy { SupabaseDatabase() }
         fun getInstance() = shared
     }
@@ -252,11 +264,12 @@ class SupabaseDatabase private constructor() {
         error("Transaction retry limit exceeded.")
     }
 
-    /** Foreground listeners refresh every three seconds and emit only changed snapshots. */
+    /** Foreground listeners refresh on their configured cadence (default 20s) and emit only changed snapshots. */
     internal fun <T> listen(
         load: () -> Pair<String, T>,
         callback: (T?, Exception?) -> Unit,
-        codec: SnapshotCodec<T>? = null
+        codec: SnapshotCodec<T>? = null,
+        pollSeconds: Long = DEFAULT_POLL_SECONDS
     ): ListenerRegistration {
         val active = AtomicBoolean(true)
         val busy = AtomicBoolean(false)
@@ -311,7 +324,9 @@ class SupabaseDatabase private constructor() {
                 } finally { busy.set(false) }
             }
         }
-        val scheduled = scheduler.scheduleWithFixedDelay(refresh, 3, 3, TimeUnit.SECONDS)
+        val interval = pollSeconds.coerceAtLeast(3L)
+        activeListeners.add(refresh)
+        val scheduled = scheduler.scheduleWithFixedDelay(refresh, interval, interval, TimeUnit.SECONDS)
         // Cache delivery always precedes the first HTTP request; cold reads start immediately afterward.
         cacheIo.execute {
             try {
@@ -330,7 +345,7 @@ class SupabaseDatabase private constructor() {
                 }
             } finally { ready.set(true); refresh.run() }
         }
-        return ListenerRegistration { active.set(false); scheduled.cancel(false) }
+        return ListenerRegistration { active.set(false); activeListeners.remove(refresh); scheduled.cancel(false) }
     }
 }
 
@@ -382,11 +397,13 @@ open class Query internal constructor(
     fun get(useCache: Boolean = false): Task<QuerySnapshot> = db.read(codec(), useCache) { load() }
     fun addSnapshotListener(
         useCache: Boolean = true,
+        pollSeconds: Long = SupabaseDatabase.DEFAULT_POLL_SECONDS,
         callback: (QuerySnapshot?, Exception?) -> Unit
     ): ListenerRegistration = db.listen(
         load = { val snapshot = load(); snapshot.documents.joinToString { "${it.reference.path}:${it.version}" } to snapshot },
         callback = callback,
-        codec = if (useCache) codec() else null
+        codec = if (useCache) codec() else null,
+        pollSeconds = pollSeconds
     )
 
     private fun codec() = SnapshotCodec(
@@ -441,10 +458,12 @@ class DocumentReference internal constructor(internal val db: SupabaseDatabase, 
     fun delete(): Task<Unit> = db.async { db.commit(listOf(write("delete", this))) }
     fun addSnapshotListener(
         useCache: Boolean = true,
+        pollSeconds: Long = SupabaseDatabase.DEFAULT_POLL_SECONDS,
         callback: (DocumentSnapshot?, Exception?) -> Unit
     ): ListenerRegistration = db.listen(
         load = { val snapshot = db.get(this); snapshot.version.toString() to snapshot }, callback = callback,
-        codec = if (useCache) codec() else null
+        codec = if (useCache) codec() else null,
+        pollSeconds = pollSeconds
     )
 
     private fun codec() = SnapshotCodec(

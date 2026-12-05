@@ -739,69 +739,9 @@ class AdminDashboardFragment : Fragment() {
         organizationName: String,
         postText: String
     ) {
-
-        if (organizationId.isBlank()) {
-            return
-        }
-
-        db.collection("memberships")
-            .whereEqualTo(
-                "organizationId",
-                organizationId
-            )
-            .whereEqualTo(
-                "status",
-                "approved"
-            )
-            .get()
-            .addOnSuccessListener { snapshot ->
-
-                val studentIds =
-                    snapshot.documents
-                        .mapNotNull { document ->
-                            document.getString("studentId")
-                        }
-                        .filter {
-                            it.isNotBlank()
-                        }
-                        .distinct()
-
-                val preview =
-                    if (postText.length > 80) {
-                        postText.take(80) + "..."
-                    } else {
-                        postText
-                    }
-
-                studentIds.forEach { studentId ->
-
-                    StudentNotificationHelper.create(
-                        studentId = studentId,
-
-                        title =
-                            "$organizationName posted",
-
-                        message =
-                            if (preview.isBlank()) {
-                                "$organizationName shared a new post."
-                            } else {
-                                preview
-                            },
-
-                        type =
-                            "organization_post",
-
-                        organizationId =
-                            organizationId,
-
-                        organizationName =
-                            organizationName,
-
-                        referenceId =
-                            postId
-                    )
-                }
-            }
+        // Post notifications are synthesized per member directly from recent posts instead of
+        // duplicating N notification rows on every organization post (scale fix for 5,000+ users).
+        if (postId.isBlank() || organizationId.isBlank() || organizationName.isBlank() && postText.isBlank()) return
     }
 
     // ============================================================

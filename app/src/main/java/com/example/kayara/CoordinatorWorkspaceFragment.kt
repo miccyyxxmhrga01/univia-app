@@ -108,7 +108,9 @@ internal class CoordinatorWorkspaceFragment : DockPageFragment() {
                 brand.addView(ImageView(c).apply {setImageResource(R.drawable.univia_logo);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO},LinearLayout.LayoutParams(K.dp(c,38),K.dp(c,38)))
                 brand.addView(K.column(c).apply {
                     addView(K.text(c,"Univia",19f,2,c.getColor(R.color.co_deep)).apply {ViewCompat.setAccessibilityHeading(this,true)})
-                    addView(K.secondary(c,"Coordinator workspace",11f),LinearLayout.LayoutParams(-2,-2).apply {topMargin=K.dp(c,2)})
+                    val sub=K.secondary(c,"Coordinator workspace",11f)
+                    addView(sub,LinearLayout.LayoutParams(-2,-2).apply {topMargin=K.dp(c,2)})
+                    WorkspaceRoleSwitcher.install(sub,requireActivity(),AccountScreens.Workspace.COORDINATOR)
                 },LinearLayout.LayoutParams(0,-2,1f).apply {marginStart=K.dp(c,10)})
                 brand.addView(bell())
                 // Profile is a dock tab, so the top bar carries only notifications (user request 2026-11-14).

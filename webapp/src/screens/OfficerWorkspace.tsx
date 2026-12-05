@@ -274,10 +274,13 @@ function OfficerDock({ orgId, tab }: { orgId: string; tab: string }) {
 
 // ---- Main Workspace Component -------------------------------------------------------------------------------------
 
+const KNOWN_SECTIONS = new Set(["home", "tasks", "documents", "messages", "profile", "task", "history", "settings"]);
+
 export function OfficerWorkspace({ route }: { route: string[] }) {
   const { uid, user, profile, memberships, orgs, access, signOut } = useSession();
   const requestedOrg = route[1] ?? "";
-  const section = route[2] || "home";
+  const rawSection = route[2] || "home";
+  const section = KNOWN_SECTIONS.has(rawSection) ? rawSection : "home";
   const taskSource = route[3] || "";
   const taskId = route[4] || "";
 

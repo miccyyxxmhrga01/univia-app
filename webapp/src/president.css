@@ -111,7 +111,7 @@
 .k-field-label { display: block; margin-bottom: 6px; font: 600 12px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
 .k-input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none;
   background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
-  font: 400 14px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; }
+  font: 400 16px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; }
 .k-input::placeholder { color: #6B5B7D; opacity: 1; }
 .k-input:focus { border-color: #7C3AED; }
 textarea.k-input { min-height: 112px; resize: vertical; }

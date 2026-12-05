@@ -72,6 +72,7 @@ class AcademicYearFragment : Fragment() {
             .document("academicYear")
             .get()
             .addOnSuccessListener { document ->
+                if (!isAdded || view == null) return@addOnSuccessListener
 
                 if (!document.exists()) {
 
@@ -111,6 +112,7 @@ class AcademicYearFragment : Fragment() {
                 etEndDate.setText(endDate)
             }
             .addOnFailureListener {
+                if (!isAdded || view == null) return@addOnFailureListener
 
                 Toast.makeText(
                     requireContext(),
@@ -211,6 +213,7 @@ class AcademicYearFragment : Fragment() {
                 )
             }
             .addOnFailureListener {
+                if (!isAdded || view == null) return@addOnFailureListener
 
                 Toast.makeText(
                     requireContext(),
@@ -232,6 +235,7 @@ class AcademicYearFragment : Fragment() {
         db.collection("organizations")
             .get()
             .addOnSuccessListener { snapshot ->
+                if (!isAdded || view == null) return@addOnSuccessListener
 
                 if (snapshot.isEmpty) {
 
@@ -310,6 +314,7 @@ class AcademicYearFragment : Fragment() {
 
                 batch.commit()
                     .addOnSuccessListener {
+                        if (!isAdded || view == null) return@addOnSuccessListener
 
                         saveAcademicYearSettings(
                             academicYear = newAcademicYear,
@@ -336,6 +341,7 @@ class AcademicYearFragment : Fragment() {
                     }
             }
             .addOnFailureListener {
+                if (!isAdded || view == null) return@addOnFailureListener
 
                 Toast.makeText(
                     requireContext(),
@@ -366,6 +372,7 @@ class AcademicYearFragment : Fragment() {
             .document("academicYear")
             .set(data)
             .addOnSuccessListener {
+                if (!isAdded || view == null) return@addOnSuccessListener
 
                 tvCurrentAcademicYear.text =
                     academicYear
@@ -386,6 +393,7 @@ class AcademicYearFragment : Fragment() {
                 btnSaveAcademicYear.isEnabled = true
             }
             .addOnFailureListener {
+                if (!isAdded || view == null) return@addOnFailureListener
 
                 Toast.makeText(
                     requireContext(),

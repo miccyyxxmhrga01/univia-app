@@ -311,6 +311,7 @@ class SuperAdminApplicationReviewFragment : Fragment() {
             .document(applicationId)
             .get()
             .addOnSuccessListener { document ->
+                if (!isAdded || view == null) return@addOnSuccessListener
 
                 if (!document.exists()) {
 
@@ -355,6 +356,7 @@ class SuperAdminApplicationReviewFragment : Fragment() {
                 }
             }
             .addOnFailureListener { error ->
+                if (!isAdded || view == null) return@addOnFailureListener
 
                 Toast.makeText(
                     requireContext(),
@@ -749,13 +751,13 @@ class SuperAdminApplicationReviewFragment : Fragment() {
                 .addOnSuccessListener {
                     if (!isAdded) return@addOnSuccessListener
                     Toast.makeText(requireContext(), "Organization approved. The applicant is now its President.", Toast.LENGTH_LONG).show()
-                    parentFragmentManager.popBackStack()
+                    if (!parentFragmentManager.isStateSaved) parentFragmentManager.popBackStack()
                 }
                 .addOnFailureListener { error ->
                     if (!isAdded) return@addOnFailureListener
                     Toast.makeText(requireContext(), "Organization approved, but the President couldn't be assigned (${error.message ?: "try again"}). Assign them in President access.",
                         Toast.LENGTH_LONG).show()
-                    parentFragmentManager.popBackStack()
+                    if (!parentFragmentManager.isStateSaved) parentFragmentManager.popBackStack()
                 }
         }.addOnFailureListener { showActionError(it.message ?: "Unable to approve the application. Try again.") }
     }
@@ -906,7 +908,7 @@ class SuperAdminApplicationReviewFragment : Fragment() {
         }.addOnSuccessListener {
             if (!isAdded || view == null) return@addOnSuccessListener
             Toast.makeText(requireContext(), "Application rejected.", Toast.LENGTH_SHORT).show()
-            parentFragmentManager.popBackStack()
+            if (!parentFragmentManager.isStateSaved) parentFragmentManager.popBackStack()
         }.addOnFailureListener { showActionError(it.message ?: "Unable to reject the application. Try again.") }
     }
 

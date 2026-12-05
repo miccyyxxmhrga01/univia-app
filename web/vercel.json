@@ -3,7 +3,7 @@
   "redirects": [
     {
       "source": "/download",
-      "destination": "/downloads/univia-1.1.apk",
+      "destination": "https://github.com/miccyyxxmhrga01/univia-app/releases/download/v1.1/univia-1.1.apk",
       "permanent": false
     }
   ],
@@ -61,6 +61,10 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
         }
       ]
     }

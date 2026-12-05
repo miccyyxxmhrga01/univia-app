@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const liveCache = new Map<string, unknown>();
 
+export function clearLiveCache() {
+  liveCache.clear();
+}
+
 /**
  * Delays showing a boolean UI flag (such as a loading skeleton) so fast or cached
  * transitions (<200ms) never flash a placeholder on screen.
@@ -53,9 +57,18 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[], intervalMs =
   return { data, error, loading, reload: () => run(true) };
 }
 
+function safeDecode(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 /** Hash routes (#/orgs/123): they work from the Home Screen icon without any server rewrites. */
 function readRoute() {
-  return (window.location.hash.replace(/^#\/?/, "") || "home").split("/").filter(Boolean).map(decodeURIComponent);
+  const clean = window.location.hash.replace(/^#\/?/, "").split("?")[0] || "home";
+  return clean.split("/").filter(Boolean).map(safeDecode);
 }
 export function useRoute(): string[] {
   const [route, setRoute] = useState(readRoute);

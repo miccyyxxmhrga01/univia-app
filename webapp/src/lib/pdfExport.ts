@@ -87,87 +87,130 @@ function buildPdfFromJpegs(pages: RenderedPage[]): Uint8Array {
   return out;
 }
 
+function safePdfFileName(filename: string) {
+  const base = filename
+    .trim()
+    .replace(/\.pdf$/i, "")
+    .replace(/[/\\:*?"<>|]+/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (base || "Document") + "-signed.pdf";
+}
+
 /** Exports a signed PDF copy with every recorded signature and its caption placed exactly like CoordinatorPdfExport. */
-export async function exportSignedPdf(pdfDoc: any, marks: PdfExportMark[], filename: string): Promise<void> {
+export async function exportSignedPdf(pdfDoc: any, marks: PdfExportMark[], filename: string): Promise<{ truncated: boolean }> {
   if (!pdfDoc || marks.length === 0) throw new Error("Nothing to export.");
-  const loadedMarks = await Promise.all(marks.map(async (m) => ({
-    ...m,
-    img: await loadImage(`data:image/png;base64,${m.png}`),
-  })));
 
-  const numPages = Math.min(60, Number(pdfDoc.numPages) || 0);
+  const settled = await Promise.allSettled(
+    marks.map(async (m) => ({
+      ...m,
+      img: await loadImage(`data:image/png;base64,${m.png}`),
+    })),
+  );
+  const loadedMarks = settled
+    .filter((r): r is PromiseFulfilledResult<PdfExportMark & { img: HTMLImageElement }> => r.status === "fulfilled")
+    .map((r) => r.value);
+  if (loadedMarks.length === 0) throw new Error("Could not load any signature image.");
+
+  const total = Number(pdfDoc.numPages) || 0;
+  const numPages = Math.min(60, total);
+  const truncated = total > 60;
   const rendered: RenderedPage[] = [];
+  const canvas = document.createElement("canvas");
+  const MAX_CANVAS_PIXELS = 12_000_000;
 
-  for (let p = 0; p < numPages; p++) {
-    const page = await pdfDoc.getPage(p + 1);
-    const base = page.getViewport({ scale: 1 });
-    const renderScale = Math.min(2, Math.max(1.4, 1400 / Math.max(1, base.width)));
-    const viewport = page.getViewport({ scale: renderScale });
+  try {
+    for (let p = 0; p < numPages; p++) {
+      const page = await pdfDoc.getPage(p + 1);
+      const base = page.getViewport({ scale: 1 });
+      let renderScale = Math.min(2, Math.max(1.4, 1400 / Math.max(1, base.width)));
+      const rawArea = base.width * base.height * renderScale * renderScale;
+      if (rawArea > MAX_CANVAS_PIXELS) {
+        renderScale = Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, base.width * base.height));
+      }
+      const viewport = page.getViewport({ scale: renderScale });
 
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
 
-    const pageMarks = loadedMarks.filter((m) => m.page === p);
-    if (pageMarks.length > 0) {
-      const laid = boxes(base.width, base.height, pageMarks.map((m) => m.spot));
-      pageMarks.forEach((m, i) => {
-        const b = laid[i]!;
-        const x = b.left * renderScale;
-        const y = b.top * renderScale;
-        const w = b.width * renderScale;
-        const h = b.height * renderScale;
+      const pageMarks = loadedMarks.filter((m) => m.page === p);
+      if (pageMarks.length > 0) {
+        const laid = boxes(base.width, base.height, pageMarks.map((m) => m.spot));
+        pageMarks.forEach((m, i) => {
+          const b = laid[i]!;
+          const x = b.left * renderScale;
+          const y = b.top * renderScale;
+          const w = b.width * renderScale;
+          const h = b.height * renderScale;
 
-        // Preserve signature aspect ratio inside its box, centered like Android LosslessFactory / FIT_CENTER.
-        const imgRatio = m.img.naturalWidth / Math.max(1, m.img.naturalHeight);
-        const boxRatio = w / Math.max(1, h);
-        let dw = w, dh = h;
-        if (imgRatio > boxRatio) dh = w / imgRatio;
-        else dw = h * imgRatio;
-        ctx.drawImage(m.img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          // Preserve signature aspect ratio inside its box, centered like Android LosslessFactory / FIT_CENTER.
+          const imgRatio = m.img.naturalWidth / Math.max(1, m.img.naturalHeight);
+          const boxRatio = w / Math.max(1, h);
+          let dw = w, dh = h;
+          if (imgRatio > boxRatio) dh = w / imgRatio;
+          else dw = h * imgRatio;
+          ctx.drawImage(m.img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 
-        if (m.caption.trim()) {
-          let fontSize = h * CAPTION_SCALE;
-          ctx.font = `${fontSize}px Helvetica, Arial, sans-serif`;
-          while (fontSize > 4 * renderScale && ctx.measureText(m.caption).width > w + 40 * renderScale) {
-            fontSize -= 0.5 * renderScale;
+          if (m.caption.trim()) {
+            let fontSize = h * CAPTION_SCALE;
             ctx.font = `${fontSize}px Helvetica, Arial, sans-serif`;
+            while (fontSize > 4 * renderScale && ctx.measureText(m.caption).width > w + 40 * renderScale) {
+              fontSize -= 0.5 * renderScale;
+              ctx.font = `${fontSize}px Helvetica, Arial, sans-serif`;
+            }
+            const tw = ctx.measureText(m.caption).width;
+            const cx = Math.min(Math.max(2 * renderScale, x + (w - tw) / 2), Math.max(2 * renderScale, canvas.width - tw - 2 * renderScale));
+            ctx.fillStyle = "#4A4566";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(m.caption, cx, y - 1.5 * renderScale);
           }
-          const tw = ctx.measureText(m.caption).width;
-          const cx = Math.min(Math.max(2 * renderScale, x + (w - tw) / 2), Math.max(2 * renderScale, canvas.width - tw - 2 * renderScale));
-          ctx.fillStyle = "#4A4566";
-          ctx.textBaseline = "bottom";
-          ctx.fillText(m.caption, cx, y - 1.5 * renderScale);
-        }
+        });
+      }
+
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode PDF page."))), "image/jpeg", 0.9),
+      );
+      const jpegBytes = new Uint8Array(await blob.arrayBuffer());
+      rendered.push({
+        jpegBytes,
+        pixelWidth: canvas.width,
+        pixelHeight: canvas.height,
+        pointWidth: base.width,
+        pointHeight: base.height,
       });
     }
-
-    const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode PDF page."))), "image/jpeg", 0.9),
-    );
-    const jpegBytes = new Uint8Array(await blob.arrayBuffer());
-    rendered.push({
-      jpegBytes,
-      pixelWidth: canvas.width,
-      pixelHeight: canvas.height,
-      pointWidth: base.width,
-      pointHeight: base.height,
-    });
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
 
   const pdfBytes = buildPdfFromJpegs(rendered);
+  const cleanName = safePdfFileName(filename);
   const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: "application/pdf" });
+
+  // Prefer native Share sheet on iOS / mobile where Blob <a download> can be ignored or hijack the PWA view.
+  const file = typeof File !== "undefined" ? new File([blob], cleanName, { type: "application/pdf" }) : null;
+  if (file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: cleanName });
+      return { truncated };
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return { truncated };
+    }
+  }
+
   const url = URL.createObjectURL(blob);
-  const cleanName = (filename.replace(/\.[^.]+$/, "") || "Document") + "-signed.pdf";
   const a = document.createElement("a");
   a.href = url;
   a.download = cleanName;
+  a.rel = "noopener";
   document.body.appendChild(a);
   a.click();
   a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { truncated };
 }

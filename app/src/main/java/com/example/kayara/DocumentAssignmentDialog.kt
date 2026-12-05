@@ -25,8 +25,9 @@ import java.util.Calendar
  * date is a single button that shows the chosen date, and a missing choice is explained in the dialog, not a toast.
  */
 internal object DocumentAssignmentDialog {
+    private const val MAX_OFFICERS=12
     /** One person row: tapping anywhere toggles the check; read out as a checkbox. */
-    private fun person(c:Context,list:LinearLayout,name:String,meta:String,checked:Boolean,toggle:(Boolean)->Unit){
+    private fun person(c:Context,list:LinearLayout,name:String,meta:String,checked:Boolean,toggle:(Boolean)->Boolean){
         if(list.childCount>0)list.addView(View(c).apply {setBackgroundColor(c.getColor(R.color.co_line));importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO},
             LinearLayout.LayoutParams(-1,maxOf(1,K.dp(c,1))).apply {marginStart=K.dp(c,60);marginEnd=K.dp(c,12)})
         val initials=name.split(Regex("\\s+")).filter {it.isNotBlank()}.take(2).joinToString("") {it.take(1).uppercase()}.ifBlank {"?"}
@@ -43,7 +44,7 @@ internal object DocumentAssignmentDialog {
             },LinearLayout.LayoutParams(0,-2,1f).apply {marginStart=K.dp(c,12)})
             addView(box)
             contentDescription=if(meta.isBlank())name else "$name, $meta";isClickable=true;isFocusable=true
-            setOnClickListener {box.isChecked=!box.isChecked;toggle(box.isChecked)}
+            setOnClickListener {val next=!box.isChecked;if(toggle(next))box.isChecked=next}
         }
         CoordinatorUi.interactive(row,14)
         ViewCompat.setAccessibilityDelegate(row,object:AccessibilityDelegateCompat(){
@@ -66,16 +67,21 @@ internal object DocumentAssignmentDialog {
             background=GradientDrawable().apply {cornerRadius=K.dp(c,16).toFloat();setColor(0xFFFFFFFF.toInt());setStroke(maxOf(1,K.dp(c,1)),c.getColor(R.color.co_line))}
             setPadding(0,K.dp(c,2),0,K.dp(c,2))
         }
-        officers.forEach {officer->
-            person(c,list,officer.getString("fullName").orEmpty().ifBlank {"Officer"},officer.getString("position").orEmpty(),false) {on->
-                if(on)selected+=officer.id else selected-=officer.id}
-        }
-        var includeCoordinator=renewal
-        if(!reviews)person(c,list,"Coordinator","Campus coordinator",renewal) {on->includeCoordinator=on}
-        if(list.childCount>0)K.add(body,list,8)
-        if(officers.isEmpty())K.fine(body,"No current officers are assigned to this organization.",8)
         val error=K.text(c,K.withIcon(c,R.drawable.co_ic_alert,c.getColor(R.color.co_bad),"Select at least one current officer.",12f),12f,0,c.getColor(R.color.co_bad)).apply {
             visibility=View.GONE;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
+        fun showError(msg:String){error.text=K.withIcon(c,R.drawable.co_ic_alert,c.getColor(R.color.co_bad),msg,12f);error.visibility=View.VISIBLE}
+        officers.forEach {officer->
+            person(c,list,officer.getString("fullName").orEmpty().ifBlank {"Officer"},officer.getString("position").orEmpty(),false) {on->
+                if(on&&selected.size>=MAX_OFFICERS){showError("Select up to $MAX_OFFICERS officers.");return@person false}
+                if(on)selected+=officer.id else selected-=officer.id
+                error.visibility=View.GONE
+                true
+            }
+        }
+        var includeCoordinator=renewal
+        if(!reviews)person(c,list,"Coordinator","Campus coordinator",renewal) {on->includeCoordinator=on;true}
+        if(list.childCount>0)K.add(body,list,8)
+        if(officers.isEmpty())K.fine(body,"No current officers are assigned to this organization.",8)
         K.add(body,error,6)
         label(c,body,"Description (optional)")
         val description=K.field(c,if(reviews)"What should reviewers check?" else "Add context or instructions for signers","",3).apply {
@@ -91,7 +97,9 @@ internal object DocumentAssignmentDialog {
             DatePickerDialog(c,{_,y,m,d->
                 dueAt=Calendar.getInstance().apply {set(y,m,d,23,59,59);set(Calendar.MILLISECOND,999)}.timeInMillis
                 due.text="Due "+DateFormat.getDateInstance(DateFormat.MEDIUM).format(java.util.Date(dueAt));clear.visibility=View.VISIBLE
-            },initial.get(Calendar.YEAR),initial.get(Calendar.MONTH),initial.get(Calendar.DAY_OF_MONTH)).show()
+            },initial.get(Calendar.YEAR),initial.get(Calendar.MONTH),initial.get(Calendar.DAY_OF_MONTH)).apply {
+                datePicker.minDate=System.currentTimeMillis()-60_000L
+            }.show()
         }
         clear.setOnClickListener {dueAt=0;due.text="Set due date (optional)";clear.visibility=View.GONE}
         dueRow.addView(due,LinearLayout.LayoutParams(0,-2,1f));dueRow.addView(clear,LinearLayout.LayoutParams(-2,-2).apply {marginStart=K.dp(c,6)})
@@ -104,7 +112,7 @@ internal object DocumentAssignmentDialog {
             c.getDrawable(R.drawable.co_ic_chevron_down)?.mutate()?.apply {setTint(c.getColor(R.color.co_ink_secondary));setBounds(0,0,K.dp(c,18),K.dp(c,18))}
                 ?.let {setCompoundDrawablesRelative(null,null,it,null)}
             setAdapter(ArrayAdapter(c,android.R.layout.simple_dropdown_item_1line,listOf("Organization","Renewal","Activity","Reports")));setText(if(renewal)"Renewal" else "Organization",false)
-            inputType=android.text.InputType.TYPE_NULL;setOnClickListener {showDropDown()};isEnabled=!renewal
+            inputType=android.text.InputType.TYPE_NULL;keyListener=null;isFocusable=false;isCursorVisible=false;setOnClickListener {showDropDown()};isEnabled=!renewal
         }
         if(reviews){label(c,body,"Document category");K.add(body,category,4)}
         val scroll=NestedScrollView(c).apply {addView(body)}
@@ -116,8 +124,10 @@ internal object DocumentAssignmentDialog {
                 val cap=(c.resources.displayMetrics.heightPixels*.6f).toInt()
                 if(scroll.height>cap)scroll.layoutParams=scroll.layoutParams.apply {height=cap}
             }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if(reviews&&selected.isEmpty()){error.visibility=View.VISIBLE;scroll.smoothScrollTo(0,error.top);return@setOnClickListener}
+            val positive=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            if(reviews&&officers.isEmpty())positive.isEnabled=false
+            positive.setOnClickListener {
+                if(reviews&&selected.isEmpty()){showError("Select at least one current officer.");scroll.smoothScrollTo(0,error.top);return@setOnClickListener}
                 save(JSONObject().put("command",if(reviews)"request_reviews" else "request_signatures").put("officerIds",JSONArray(selected.toList()))
                     .put("includeCoordinator",includeCoordinator).put("description",description.text.toString().trim()).put("dueAt",dueAt).put("documentCategory",category.text.toString()))
                 dialog.dismiss()

@@ -34,16 +34,19 @@ internal object SignatureLayout {
      */
     fun boxes(width:Float,height:Float,spots:List<Spot?>):List<Box> {
         require(width>0f&&height>0f)
+        val placedCap=if(width>1200f)maxOf(MAX_WIDTH,width*.28f) else MAX_WIDTH
         val footer=spots.indices.filter {!valid(spots[it])}
         val columns=minOf(3,footer.size).coerceAtLeast(1);val cell=(width-MARGIN*2)/columns
-        val footerHeight=minOf(45f,cell/4);val footerWidth=minOf(MAX_WIDTH,cell-4)
+        val footerWidth=minOf(placedCap,cell-4)
+        val footerHeight=minOf(if(width>1200f)footerWidth/4 else 45f,cell/4)
         val rows=(footer.size+columns-1)/columns
         require(footer.isEmpty()||(cell>16&&rows*(footerHeight+CAPTION+8)+MARGIN*2<height)) {"Too many signatures for this page."}
-        val placedWidth=minOf(MAX_WIDTH,width*.32f);val placedHeight=placedWidth/4
+        val placedWidth=minOf(placedCap,width*.32f);val placedHeight=placedWidth/4
         return spots.mapIndexed {index,spot->
             if(valid(spot)){
                 val left=(spot!!.x*width-placedWidth/2).coerceIn(4f,maxOf(4f,width-placedWidth-4f))
-                val top=(spot.y*height-placedHeight/2).coerceIn(4f+CAPTION,maxOf(4f+CAPTION,height-placedHeight-4f))
+                val minTop=minOf(4f+CAPTION,maxOf(0f,height-placedHeight))
+                val top=(spot.y*height-placedHeight/2).coerceIn(minTop,maxOf(minTop,height-placedHeight-4f))
                 Box(left,top,placedWidth,placedHeight)
             }else{
                 val slot=footer.indexOf(index)
@@ -61,7 +64,8 @@ internal object CoordinatorPdfExport {
     fun signedCopy(source:File,signature:Bitmap,signedPage:Int,stream:OutputStream) = signedCopy(source,listOf(Mark(signature,signedPage)),stream)
     fun signedCopy(source:File,marks:List<Mark>,stream:OutputStream) {
         PDDocument.load(source).use {document->
-            require(document.numberOfPages in 1..60 && marks.isNotEmpty() && marks.size<=32)
+            require(document.numberOfPages in 1..60) {"Signed copy export supports PDFs up to 60 pages."}
+            require(marks.isNotEmpty()&&marks.size<=32) {"Signed copy export supports up to 32 signatures."}
             require(document.currentAccessPermission.canModify()) {"This PDF does not permit modification."}
             require(marks.all {it.page in 0 until document.numberOfPages})
             val font=PDType1Font.HELVETICA
@@ -86,9 +90,10 @@ internal object CoordinatorPdfExport {
                             var size=box.height*SignatureLayout.CAPTION_SCALE
                             while(size>4f&&font.getStringWidth(caption)/1000*size>box.width+40)size-=.5f
                             val textWidth=font.getStringWidth(caption)/1000*size
+                            val captionY=minOf(bottom+box.height+1.5f,maxOf(2f,height-size-1f))
                             canvas.beginText();canvas.setFont(font,size)
                             canvas.setNonStrokingColor(0.29f,0.27f,0.4f)
-                            canvas.newLineAtOffset((box.left+(box.width-textWidth)/2).coerceIn(2f,maxOf(2f,width-textWidth-2f)),bottom+box.height+1.5f)
+                            canvas.newLineAtOffset((box.left+(box.width-textWidth)/2).coerceIn(2f,maxOf(2f,width-textWidth-2f)),captionY)
                             canvas.showText(caption);canvas.endText()
                         }
                     }

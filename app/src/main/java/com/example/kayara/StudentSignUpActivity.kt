@@ -257,7 +257,9 @@ class StudentSignUpActivity : AppCompatActivity() {
         fields.addView(requirements, LinearLayout.LayoutParams(-1, -2).apply { topMargin = V.dp(this@StudentSignUpActivity, 14) })
         inputs.getValue("password").editText!!.doAfterTextChanged { requirements.updatePassword(it ?: "") }
         V.body(fields, getString(R.string.signup_terms), top = 14)
-        listOf("Terms of Service" to policy.termsUrl, "Privacy Policy" to policy.privacyUrl).forEach { (label, url) ->
+        val termsUrl = policy.termsUrl.ifBlank { "https://univia-app-sigma.vercel.app/terms" }
+        val privacyUrl = policy.privacyUrl.ifBlank { "https://univia-app-sigma.vercel.app/privacy" }
+        listOf("Terms of Service" to termsUrl, "Privacy Policy" to privacyUrl).forEach { (label, url) ->
             if (url.isNotBlank() && Uri.parse(url).scheme == "https") textButton(label) { openUrl(url) }
         }
         google.setOnClickListener {

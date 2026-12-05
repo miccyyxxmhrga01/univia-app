@@ -194,6 +194,11 @@ class ChatActivity : StudentNavigationActivity() {
         verifyAccessAndStart()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (chatStarted && messagesListener == null) listenToMessages()
+    }
+
     override fun onResume() {
         super.onResume()
         resumed = true
@@ -204,6 +209,12 @@ class ChatActivity : StudentNavigationActivity() {
         resumed = false
         stopPresence(leaving = true)
         super.onPause()
+    }
+
+    override fun onStop() {
+        messagesListener?.remove()
+        messagesListener = null
+        super.onStop()
     }
 
     // =========================================================
@@ -412,7 +423,7 @@ class ChatActivity : StudentNavigationActivity() {
         messagesListener = db.collection("chats").document(chatRoomId).collection("messages")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .limitToLast(MAX_MESSAGES.toLong())
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(pollSeconds = SupabaseDatabase.FAST_POLL_SECONDS) { snapshot, error ->
                 if (isDestroyed) return@addSnapshotListener
                 if (error != null) {
                     Toast.makeText(this, "Failed to load messages: ${error.message}", Toast.LENGTH_LONG).show()

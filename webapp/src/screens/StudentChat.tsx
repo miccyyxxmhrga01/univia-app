@@ -172,6 +172,17 @@ export function StudentChat({ orgId: rawRoom }: { orgId: string }) {
   const press = useRef(0);
   const offset = useRef({ server: 0, sentAt: 0, seen: 0, readMarked: 0 });
 
+  useEffect(() => {
+    setDraft("");
+    setTray("");
+    setMenu(null);
+    setPinOpen(false);
+    setSeenFor(null);
+    setViewer(null);
+    setHiddenPin(String(prefs()[`${uid}/pin/${room}`] ?? ""));
+    offset.current = { server: 0, sentAt: 0, seen: 0, readMarked: 0 };
+  }, [room, uid]);
+
   // Only approved members can join (ChatActivity.verifyAccessAndStart).
   useEffect(() => { if (!allowed) { toast("Only approved members can join this chat."); go("messages"); } }, [allowed]);
 

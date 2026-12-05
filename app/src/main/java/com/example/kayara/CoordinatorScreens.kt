@@ -551,6 +551,18 @@ internal object CoordinatorScreens {
             listOf(AccountScreens.Fact(R.drawable.co_ic_building, Tone.VIOLET, "Campus", p.context.getString(R.string.profile_campus)),
                 AccountScreens.Fact(R.drawable.co_ic_shield, Tone.BLUE, "Access level", "All organizations"))) { AccountScreens.openPhoto(p.context) }
         // Organizations, Requests and Reports are dock tabs, so they are not repeated here.
+        val switchSlot = LinearLayout(p.context).apply { orientation = LinearLayout.VERTICAL }
+        p.addView(switchSlot, LinearLayout.LayoutParams(-1, -2))
+        (p.context as? android.app.Activity)?.let { act ->
+            WorkspaceRoleSwitcher.load(act, { roles ->
+                val hasOther = roles.any { !WorkspaceRoleSwitcher.isCurrent(it, AccountScreens.Workspace.COORDINATOR, "") }
+                if (hasOther && switchSlot.isAttachedToWindow) {
+                    switchSlot.removeAllViews()
+                    AccountScreens.links(switchSlot, "Switch", listOf(
+                        AccountScreens.switchLink("Coordinator workspace") { AccountScreens.switchWorkspace(act, AccountScreens.Workspace.COORDINATOR) }))
+                }
+            }, {})
+        }
         AccountScreens.links(p, "Workspace", listOf(
             AccountScreens.Link(R.drawable.co_ic_file, Tone.BLUE, "Documents", "Search submitted files and their signatures.", action = go(a, CoordinatorCommand.DOCUMENTS)),
             AccountScreens.Link(R.drawable.co_ic_message, Tone.VIOLET, "Messages", "Organization managers and officer conversations.", action = go(a, CoordinatorCommand.MESSAGES))))

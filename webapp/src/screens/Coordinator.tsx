@@ -5,7 +5,7 @@ import { openFile } from "../lib/files";
 import { useLive, go } from "../lib/hooks";
 import { greeting, text } from "../lib/format";
 import { normalizedTerm, workspaceRoles, type WorkspaceRole } from "../lib/roles";
-import { documentLabel, signers } from "../lib/signing";
+import { documentLabel, signers, signerTitle } from "../lib/signing";
 import { AndroidIcon as I } from "../ui/androidIcons";
 import { WorkspaceRoleChip, WorkspaceSwitcherPanel } from "../ui/WorkspaceSwitcher";
 import { Face, Gem, toast } from "./StudentHome";
@@ -246,7 +246,8 @@ function useCoordinatorData(uid: string, loadPreviews: boolean) {
       const failed = new Set<SourceKey>();
       await Promise.all(SOURCES.map(async (src) => {
         try {
-          const docs = await query(src);
+          const cap = src === "memberships" ? 500 : src === "organizations" || src === "events" ? 200 : 300;
+          const docs = await query(src, { limit: cap });
           nextRows[src] = docs;
           ready.add(src);
         } catch {
@@ -275,7 +276,7 @@ function useCoordinatorData(uid: string, loadPreviews: boolean) {
       setData((prev) => ({ ...prev, rows: nextRows, ready, failed }));
     };
     void loadAll();
-    const timer = window.setInterval(() => { if (!document.hidden) void loadAll(); }, 20_000);
+    const timer = window.setInterval(() => { if (!document.hidden) void loadAll(); }, 30_000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [uid, tick]);
 
@@ -562,7 +563,7 @@ function ConfirmDialog({ title, body, confirmLabel, destructive, busy, onCancel,
   title: string; body: string; confirmLabel: string; destructive?: boolean; busy?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   return (
-    <div className="sh-dialog-scrim" role="presentation" onClick={() => { if (!busy) onCancel(); }}>
+    <div className="sh-scrim" role="presentation" onClick={() => { if (!busy) onCancel(); }}>
       <div className="sh-dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         <p>{body}</p>
@@ -585,7 +586,7 @@ export function Coordinator({ route }: { route: string[] }) {
   // Delegate org file browser before hooks so Rules of Hooks stay intact.
   if (section === "files" && id) {
     return (
-      <DocumentBrowser orgId={decodeURIComponent(id)} path={parts.slice(2).map(decodeURIComponent)}
+      <DocumentBrowser orgId={id} path={parts.slice(2)}
         canAdd={false} canDelete staff basePath={`coord/files/${encodeURIComponent(id)}`}
         backFallback={`coord/org/${encodeURIComponent(id)}`} />
     );
@@ -735,7 +736,7 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
     if (pageKey === "settings") return <KHeader title="Settings" detail back={back("coord/profile")} />;
     if (pageKey === "profile") {
       return (
-        <KHeader title="Profile" actions={
+        <KHeader title="Profile" back={back("coord")} actions={
           <button type="button" className="k-button k-edit" onClick={() => go("profile/edit")}><I.pen />Edit</button>
         } />
       );
@@ -834,7 +835,7 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
             )}
 
             {pageKey === "organization" && (
-              <CoordOrgDetailView data={data} org={findOrg(decodeURIComponent(kind))} officers={officers}
+              <CoordOrgDetailView data={data} org={findOrg(kind)} officers={officers}
                 pendingRenewalOrgIds={pendingRenewalOrgIds} tab={filter} onTab={setFilter}
                 onOpenStudent={(m) => setSheetInfo({
                   title: text(m.person?.fullName) || text(m.data.fullName) || text(m.data.studentName) || "Officer",
@@ -861,15 +862,15 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
             )}
 
             {pageKey === "membership" && (
-              <CoordMembershipView data={data} id={decodeURIComponent(kind)} busy={busy} setBusy={setBusy} reload={reload} />
+              <CoordMembershipView data={data} id={kind} busy={busy} setBusy={setBusy} reload={reload} />
             )}
 
             {pageKey === "application" && (
-              <CoordApplicationView data={data} id={decodeURIComponent(id)} busy={busy} setBusy={setBusy} reload={reload} />
+              <CoordApplicationView data={data} id={id} busy={busy} setBusy={setBusy} reload={reload} />
             )}
 
             {pageKey === "renewal" && (
-              <CoordRenewalView uid={uid} data={data} id={decodeURIComponent(id)} busy={busy} setBusy={setBusy} reload={reload} />
+              <CoordRenewalView uid={uid} data={data} id={id} busy={busy} setBusy={setBusy} reload={reload} />
             )}
 
             {pageKey === "officers" && (
@@ -898,7 +899,7 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
             )}
 
             {pageKey === "access" && (
-              <CoordAccessView organizations={data.rows.organizations} initialOrgId={decodeURIComponent(kind)} onReload={reload} />
+              <CoordAccessView organizations={data.rows.organizations} initialOrgId={kind} onReload={reload} />
             )}
 
             {pageKey === "profile" && (
@@ -927,11 +928,11 @@ function CoordinatorWorkspace({ parts }: { parts: string[] }) {
       {!hideDock && <CoordinatorDock tab={dockTab} requestBadge={requestBadge} />}
 
       {orgMenuOpen && pageKey === "organization" && (
-        <MenuSheet title={entryName(findOrg(decodeURIComponent(kind)) ?? { id: kind, path: "", version: 0, data: {} })}
+        <MenuSheet title={entryName(findOrg(kind) ?? { id: kind, path: "", version: 0, data: {} })}
           onClose={() => setOrgMenuOpen(false)} items={[
             { icon: I.shieldLine, tone: "violet", label: "Manage President access", onClick: () => go(`coord/access/${encodeURIComponent(kind)}`) },
             { icon: I.sliders, tone: "violet", label: "Organization profile", onClick: () => go(`manage/${encodeURIComponent(kind)}`) },
-            { icon: I.message, tone: "violet", label: "Officers & management chat", onClick: () => go(`messages/${encodeURIComponent(`officers_${decodeURIComponent(kind)}`)}`) },
+            { icon: I.message, tone: "violet", label: "Officers & management chat", onClick: () => go(`messages/${encodeURIComponent(`officers_${kind}`)}`) },
             { icon: I.folder, tone: "violet", label: "Organization folders", onClick: () => go(`coord/files/${encodeURIComponent(kind)}`) },
           ]} />
       )}
@@ -1681,7 +1682,7 @@ function CoordRenewalView({ uid, data, id, busy, setBusy, reload }: {
                   <div key={i} className={`coord-sig-chip ${cls}`}>
                     <Icon />
                     <span>
-                      <strong>{s.position}{mine ? " (You)" : ""}</strong>
+                      <strong>{signerTitle(s.kind, s.position)}{mine ? " (You)" : ""}</strong>
                       <small>{signed ? "Signed" : mine ? "Waiting for you" : "Not signed yet"}</small>
                     </span>
                   </div>

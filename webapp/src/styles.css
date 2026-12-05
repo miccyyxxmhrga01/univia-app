@@ -306,44 +306,18 @@ main.padded { padding: calc(var(--safe-top) + 6px) 16px calc(var(--safe-bottom) 
 .composer-text { width: 100%; border: 0; border-radius: 16px; background: var(--recess); padding: 14px; font-size: 16px; outline: none; resize: vertical; }
 .right { text-align: right; }
 
-/* ---------- Documents and signing ---------- */
-.padded-top { padding: calc(var(--safe-top) + 6px) 16px calc(var(--safe-bottom) + 28px); max-width: 640px; margin: 0 auto; }
-.doc .topbar h1 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewer { background: #f2eef8; border-radius: 22px; padding: 12px 12px 4px; display: grid; gap: 6px; }
-.page-holder { position: relative; background: #fff; box-shadow: 0 6px 16px -10px rgba(42,27,74,.45); line-height: 0; min-height: 200px; }
-.pdf-page { display: block; width: 100%; }
-.pdf-problem { padding: 24px; display: grid; gap: 12px; line-height: 1.5; text-align: center; color: var(--muted); }
-.overlay { position: absolute; display: grid; place-items: center; }
-.overlay img { width: 100%; height: 100%; object-fit: contain; }
-.overlay .cap { position: absolute; bottom: 100%; left: -20%; right: -20%; text-align: center; color: #4a4566; white-space: nowrap; line-height: 1.2; }
-.overlay.pending { background: rgba(109,40,217,.12); outline: 1.6px dashed var(--violet); border-radius: 4px; color: var(--violet); font-weight: 600; font-size: 11px; line-height: 1.2; }
-.tip { display: flex; align-items: center; gap: 6px; justify-content: center; color: var(--violet); font-weight: 600; font-size: 12.5px; line-height: 1.4; }
-.pager { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--deep); font-weight: 600; font-size: 13px; line-height: 1.4; }
-.pager .icon-btn { margin: 0; } .pager .icon-btn:disabled { opacity: .35; }
-.doc-bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; }
-.doc-bar .summary { flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; min-height: 52px; padding: 0; }
-.small-btn { width: auto !important; min-height: 46px !important; padding: 0 18px !important; flex: none; }
-.sign-panel { padding: 14px; display: grid; gap: 8px; }
-.sign-panel h3 { font-size: 16px; }
-.small { font-size: 12.5px; }
-.pad-wrap { position: relative; }
-.pad { width: 100%; height: 150px; border-radius: 18px; border: 1.5px dashed #cdbdf0; background: #fff; touch-action: none; display: block; }
-.pad.inked { border-style: solid; border-color: #b49ceb; }
-.clear { position: absolute; top: 6px; right: 6px; display: inline-flex; gap: 4px; align-items: center; border: 0; background: var(--vio-bg); color: var(--violet); font-weight: 600; font-size: 12.5px; border-radius: 14px; padding: 6px 12px; min-height: 36px; }
-.big { font-size: 21px; }
-.wide-gap { gap: 16px; }
-.segments { display: flex; gap: 4px; margin-top: 12px; }
-.seg { flex: 1; height: 8px; border-radius: 4px; background: #e9e1f5; }
-.seg.ok { background: #2e9e78; } .seg.you { background: #c4a8f6; }
-.timeline { padding: 16px 16px 6px 14px; display: grid; }
-.tl-row { display: flex; gap: 12px; padding-bottom: 18px; position: relative; }
-.tl-row:not(:last-child)::before { content: ""; position: absolute; left: 11px; top: 28px; bottom: 4px; width: 2px; background: #e6def2; border-radius: 1px; }
-.node { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d3c5e6; background: #fff; flex: none; display: grid; place-items: center; color: #fff; }
-.node.ok { background: #2e9e78; border-color: #2e9e78; } .node.you { border-color: var(--violet); box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 12px var(--violet); }
-.tl-body { flex: 1; display: grid; gap: 6px; }
-.tl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sig-thumb { background: #fff; border: 1px solid #ece4f5; border-radius: 12px; height: 64px; padding: 6px 10px; }
-.sig-thumb img { width: 100%; height: 100%; object-fit: contain; }
+/* ---------- Shared form fields (used in Documents, Manage, Coordinator) ---------- */
+.k-field { margin-bottom: 14px; }
+.k-field-label { display: block; margin-bottom: 6px; font: 600 12px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
+  font: 400 16px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-input::placeholder { color: #6B5B7D; opacity: 1; }
+.k-input:focus { border-color: #7C3AED; }
+textarea.k-input { min-height: 112px; resize: vertical; }
+.k-field-note { margin-top: 6px; font-size: 11px; line-height: 1.4; color: #665672; }
+.k-field-err { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: #AC3C4E; }
+.k-field-err svg { width: 14px; height: 14px; flex: none; }
 
 /* ---------- Coordinator tools ---------- */
 .stats.four { grid-template-columns: repeat(2, 1fr); }
@@ -440,7 +414,7 @@ a.bell { text-decoration: none; }
 /* ---------- Smart skeletons, smooth reveal & tactile hover transitions ---------- */
 @keyframes k-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @keyframes k-skel-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes k-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes k-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes k-reveal-reduced { from { opacity: 0; } to { opacity: 1; } }
 @keyframes reg-spin { to { transform: rotate(360deg); } }
 

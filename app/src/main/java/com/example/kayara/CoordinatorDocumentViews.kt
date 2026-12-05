@@ -24,34 +24,61 @@ internal class CoordinatorSignaturePad(context:Context):View(context) {
     var changed:(()->Unit)?=null
     /** Called when a stroke ends, the pad is cleared or restored (not on every move), for costlier updates. */
     var committed:(()->Unit)?=null
-    val hasSignature get()=points.count {it.x>=0}>=2
-    /** Told when the pad gains its first ink or is emptied (the screen shows Clear only while there is ink). */
+    val hasInk get()=points.any {it.x>=0f}
+    val hasSignature get()=points.count {it.x>=0}>=2&&strokeLength()>=20f*d
+    /** Told when the pad gains its first ink or is emptied (the screen shows Undo/Clear while there is ink). */
     var onInk:((Boolean)->Unit)?=null
     private var inked=false
-    private fun inkChanged(){val now=hasSignature;if(now!=inked){inked=now;onInk?.invoke(now)}}
+    private var activePointer=MotionEvent.INVALID_POINTER_ID
+    private var savedRatio=0f
+    private fun strokeLength():Float {
+        val w=if(width>0)width.toFloat() else 320f*d;val h=if(height>0)height.toFloat() else 120f*d
+        var total=0f;var prev:PointF?=null
+        for(p in points){
+            if(p.x<0f){prev=null;continue}
+            prev?.let {a->total+=Math.hypot(((p.x-a.x)*w).toDouble(),((p.y-a.y)*h).toDouble()).toFloat()}
+            prev=p
+        }
+        return total
+    }
+    private fun inkChanged(){val now=hasInk;if(now!=inked){inked=now;onInk?.invoke(now)}}
     private val d=resources.displayMetrics.density
     private val sp=resources.displayMetrics.scaledDensity
+    private val dashedEdge=DashPathEffect(floatArrayOf(7*d,5*d),0f)
     private val edge=Paint(Paint.ANTI_ALIAS_FLAG).apply {style=Paint.Style.STROKE;strokeWidth=1.5f*d}
     private val card=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=Color.WHITE}
     private val line=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=0xFFD9CDEF.toInt();strokeWidth=maxOf(1f,d)}
-    private val hint=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=0xFF9B8BB5.toInt();textAlign=Paint.Align.CENTER;typeface=ResourcesCompat.getFont(context,R.font.poppins_regular)}
+    private val hint=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=0xFF6E5D8A.toInt();textAlign=Paint.Align.CENTER;typeface=ResourcesCompat.getFont(context,R.font.poppins_regular)}
     private val mark=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=0xFFB3A3CF.toInt();strokeWidth=1.8f*d;strokeCap=Paint.Cap.ROUND}
     private val ink=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=INK;strokeWidth=2.6f*d;style=Paint.Style.STROKE;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
     private val box=RectF()
     init {
         id=R.id.coordinatorSignaturePad;minimumHeight=CoordinatorUi.dp(context,120)
-        contentDescription="Signature pad. Draw your signature with your finger or a stylus; use Clear to start again.";isFocusable=true
+        contentDescription="Signature pad. Draw your signature with your finger or a stylus; use Undo or Clear to adjust.";isFocusable=true
         outlineProvider=object:ViewOutlineProvider(){override fun getOutline(view:View,outline:Outline){outline.setRoundRect(0,0,view.width,view.height,RADIUS*d)}}
         clipToOutline=true
     }
     override fun onSaveInstanceState():android.os.Parcelable = android.os.Bundle().apply {
         putParcelable("parent",super.onSaveInstanceState());putFloatArray("points",points.flatMap {listOf(it.x,it.y)}.toFloatArray())
+        if(width>0&&height>0)putFloat("savedRatio",width.toFloat()/height)
     }
     override fun onRestoreInstanceState(state:android.os.Parcelable?){
         if(state !is android.os.Bundle){super.onRestoreInstanceState(state);return}
         super.onRestoreInstanceState(state.getParcelable("parent"));points.clear()
+        savedRatio=state.getFloat("savedRatio",0f)
         state.getFloatArray("points")?.take(40000)?.chunked(2)?.filter {it.size==2}?.forEach {points.add(PointF(it[0],it[1]))}
         invalidate();inkChanged();changed?.invoke();committed?.invoke()
+    }
+    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
+        super.onSizeChanged(w,h,oldw,oldh)
+        if(savedRatio>0f&&w>0&&h>0&&points.isNotEmpty()){
+            val currentRatio=w.toFloat()/h
+            if(Math.abs(savedRatio-currentRatio)>0.05f){
+                val scaleX=minOf(1f,savedRatio/currentRatio);val scaleY=minOf(1f,currentRatio/savedRatio)
+                points.forEach {p->if(p.x>=0f){p.x=(0.5f+(p.x-0.5f)*scaleX).coerceIn(0f,1f);p.y=(0.5f+(p.y-0.5f)*scaleY).coerceIn(0f,1f)}}
+            }
+            savedRatio=0f;invalidate()
+        }
     }
     /** Each stroke as a smooth curve through the midpoints of its samples (raw samples looked jagged). */
     private fun path(w:Float,h:Float):Path=Path().apply {
@@ -75,9 +102,9 @@ internal class CoordinatorSignaturePad(context:Context):View(context) {
         val w=width.toFloat();val h=height.toFloat()
         box.set(edge.strokeWidth/2,edge.strokeWidth/2,w-edge.strokeWidth/2,h-edge.strokeWidth/2)
         canvas.drawRoundRect(box,RADIUS*d,RADIUS*d,card)
-        val signed=hasSignature
+        val signed=hasInk
         edge.color=if(isFocused||signed)0xFFB49CEB.toInt() else 0xFFCDBDF0.toInt()
-        edge.pathEffect=if(signed)null else DashPathEffect(floatArrayOf(7*d,5*d),0f)
+        edge.pathEffect=if(signed)null else dashedEdge
         canvas.drawRoundRect(box,RADIUS*d,RADIUS*d,edge)
         // The signature line with an × at its start, like a paper form.
         val y=baseline();val left=22*d;val right=w-22*d
@@ -88,29 +115,53 @@ internal class CoordinatorSignaturePad(context:Context):View(context) {
             // Hints shrink to the pad's width with large text instead of running off its edges.
             fun fit(text:String,size:Float){hint.textSize=size;val room=w-44*d;val wide=hint.measureText(text);if(wide>room)hint.textSize=size*room/wide}
             val label=if(drawingEnabled)"Sign here" else "Your signature preview"
-            fit(label,16*sp);hint.color=0xFF9B8BB5.toInt()
+            fit(label,16*sp);hint.color=0xFF6E5D8A.toInt()
             canvas.drawText(label,w/2,y-14*d,hint)
             val tip="Use your finger or a stylus above the line"
-            fit(tip,11*sp);hint.color=0xFFAA9CC2.toInt()
+            fit(tip,11*sp);hint.color=0xFF6E5D8A.toInt()
             if(drawingEnabled&&h-y>hint.textSize+12*d)canvas.drawText(tip,w/2,y+8*d+hint.textSize,hint)
         }
         canvas.drawPath(path(w,h),ink)
     }
     override fun onTouchEvent(event:MotionEvent):Boolean {
         if(!drawingEnabled)return false
-        if(event.actionMasked==MotionEvent.ACTION_DOWN||event.actionMasked==MotionEvent.ACTION_MOVE){
-            parent?.requestDisallowInterceptTouchEvent(true)
-            // Include the samples batched between frames so fast strokes stay smooth.
-            if(event.actionMasked==MotionEvent.ACTION_MOVE)for(i in 0 until event.historySize)add(event.getHistoricalX(i),event.getHistoricalY(i))
-            add(event.x,event.y)
-            invalidate();inkChanged();changed?.invoke();return true
+        when(event.actionMasked){
+            MotionEvent.ACTION_DOWN->{
+                activePointer=event.getPointerId(0);parent?.requestDisallowInterceptTouchEvent(true)
+                add(event.x,event.y);invalidate();inkChanged();changed?.invoke();return true
+            }
+            MotionEvent.ACTION_MOVE->{
+                val idx=event.findPointerIndex(activePointer);if(idx<0)return true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                for(i in 0 until event.historySize)add(event.getHistoricalX(idx,i),event.getHistoricalY(idx,i))
+                add(event.getX(idx),event.getY(idx))
+                invalidate();inkChanged();changed?.invoke();return true
+            }
+            MotionEvent.ACTION_POINTER_UP->{
+                if(event.getPointerId(event.actionIndex)==activePointer){
+                    points.add(PointF(-1f,-1f));activePointer=MotionEvent.INVALID_POINTER_ID
+                    parent?.requestDisallowInterceptTouchEvent(false);invalidate();inkChanged();changed?.invoke();committed?.invoke()
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{
+                if(activePointer!=MotionEvent.INVALID_POINTER_ID){
+                    points.add(PointF(-1f,-1f));activePointer=MotionEvent.INVALID_POINTER_ID
+                    parent?.requestDisallowInterceptTouchEvent(false);performClick();invalidate();inkChanged();changed?.invoke();committed?.invoke()
+                }
+                return true
+            }
         }
-        if(event.actionMasked==MotionEvent.ACTION_UP||event.actionMasked==MotionEvent.ACTION_CANCEL){points.add(PointF(-1f,-1f));parent?.requestDisallowInterceptTouchEvent(false);performClick();invalidate();committed?.invoke();return true}
         return super.onTouchEvent(event)
     }
     private fun add(x:Float,y:Float){if(points.size<20000&&width>0&&height>0)points.add(PointF((x/width).coerceIn(0f,1f),(y/height).coerceIn(0f,1f)))}
     override fun performClick():Boolean {super.performClick();return true}
-    fun clear(){points.clear();invalidate();inkChanged();changed?.invoke();committed?.invoke()}
+    fun undo(){
+        while(points.isNotEmpty()&&points.last().x<0f)points.removeAt(points.lastIndex)
+        while(points.isNotEmpty()&&points.last().x>=0f)points.removeAt(points.lastIndex)
+        invalidate();inkChanged();changed?.invoke();committed?.invoke()
+    }
+    fun clear(){activePointer=MotionEvent.INVALID_POINTER_ID;points.clear();invalidate();inkChanged();changed?.invoke();committed?.invoke()}
     /**
      * The signature as a 720×180 image (transparent, dark ink), cropped to the drawn strokes and centred, so it fills
      * its box on the page. A small scribble is enlarged at most 2.2× beyond the whole-pad fit, so it stays natural.
@@ -121,7 +172,7 @@ internal class CoordinatorSignaturePad(context:Context):View(context) {
         val strokes=path(w,h);val bounds=RectF();strokes.computeBounds(bounds,true)
         val margin=6*d;bounds.inset(-margin,-margin)
         val fit=minOf(OUT_W/w,OUT_H/h)
-        val scale=minOf(OUT_W/bounds.width(),OUT_H/bounds.height(),fit*2.2f)
+        val scale=minOf(OUT_W/maxOf(8f*d,bounds.width()),OUT_H/maxOf(8f*d,bounds.height()),fit*2.2f).coerceAtLeast(.05f)
         Canvas(bitmap).apply {
             translate(OUT_W/2f-bounds.centerX()*scale,OUT_H/2f-bounds.centerY()*scale);scale(scale,scale)
             drawPath(strokes,Paint(Paint.ANTI_ALIAS_FLAG).apply {color=INK;strokeWidth=4f/scale;style=Paint.Style.STROKE;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND})
@@ -153,6 +204,9 @@ internal class CoordinatorPdfPreview(context:Context):AppCompatImageView(context
     var overlays:List<Overlay> = emptyList()
         set(value){field=value;invalidate()}
     private var lastX=0f;private var lastY=0f
+    private var activePointer=MotionEvent.INVALID_POINTER_ID
+    private var pinchActive=false
+    private var draggingPending=false
     private val density=resources.displayMetrics.density
     /** Room around the page at 100%, so its edges and shadow stay visible on the desk. */
     private val margin=12*density
@@ -166,16 +220,28 @@ internal class CoordinatorPdfPreview(context:Context):AppCompatImageView(context
     private val bar=Paint(Paint.ANTI_ALIAS_FLAG).apply {color=0xFFEDE8F4.toInt()}
     private val page=RectF()
     private val pinch=ScaleGestureDetector(context,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
+        override fun onScaleBegin(detector:ScaleGestureDetector):Boolean {pinchActive=true;draggingPending=false;return true}
         override fun onScale(detector:ScaleGestureDetector):Boolean {zoom(detector.scaleFactor,detector.focusX,detector.focusY);return true}
     })
-    // A single tap (not a drag or pinch) chooses the signature spot.
+    private fun pageFraction(vx:Float,vy:Float):Pair<Float,Float>?{
+        val image=drawable?:return null
+        val inverse=Matrix();if(!imageMatrix.invert(inverse))return null
+        val point=floatArrayOf(vx,vy);inverse.mapPoints(point)
+        val x=point[0]/image.intrinsicWidth;val y=point[1]/image.intrinsicHeight
+        return if(x.isFinite()&&y.isFinite())x to y else null
+    }
+    // A single tap (not a drag or pinch) chooses the signature spot; double-tap zooms while browsing.
     private val taps=GestureDetector(context,object:GestureDetector.SimpleOnGestureListener(){
         override fun onDown(e:MotionEvent)=true
+        override fun onDoubleTap(e:MotionEvent):Boolean {
+            if(onPlace!=null)return false
+            if(scale>1.05f)reset() else zoom(2f,e.x,e.y)
+            return true
+        }
         override fun onSingleTapUp(e:MotionEvent):Boolean {
-            val place=onPlace?:return false;val image=drawable?:return false
-            val inverse=Matrix();if(!imageMatrix.invert(inverse))return false
-            val point=floatArrayOf(e.x,e.y);inverse.mapPoints(point)
-            val x=point[0]/image.intrinsicWidth;val y=point[1]/image.intrinsicHeight
+            if(pinchActive)return false
+            val place=onPlace?:return false
+            val (x,y)=pageFraction(e.x,e.y)?:return false
             if(x !in 0f..1f||y !in 0f..1f)return false
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             place(x,y);return true
@@ -218,7 +284,25 @@ internal class CoordinatorPdfPreview(context:Context):AppCompatImageView(context
         }
         transform.postTranslate(shift(page.left,page.right,width.toFloat()),shift(page.top,page.bottom,height.toFloat()))
     }
-    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){super.onSizeChanged(w,h,oldw,oldh);reset()}
+    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
+        super.onSizeChanged(w,h,oldw,oldh)
+        if(oldw>0&&oldh>0&&scale>1.01f&&w>0&&h>0){
+            val image=drawable
+            if(image!=null&&image.intrinsicWidth>0&&image.intrinsicHeight>0){
+                val inverse=Matrix()
+                if(imageMatrix.invert(inverse)){
+                    val center=floatArrayOf(oldw/2f,oldh/2f);inverse.mapPoints(center)
+                    val base=minOf((w-2*margin)/image.intrinsicWidth,(h-2*margin)/image.intrinsicHeight).coerceAtLeast(.01f)
+                    val total=base*scale
+                    transform.reset();transform.postScale(total,total)
+                    transform.postTranslate(w/2f-center[0]*total,h/2f-center[1]*total)
+                    clamp();imageMatrix=transform;onZoom?.invoke()
+                    return
+                }
+            }
+        }
+        reset()
+    }
     override fun onDraw(canvas:Canvas){
         val image=drawable
         if(image==null){skeleton(canvas);return}
@@ -237,8 +321,14 @@ internal class CoordinatorPdfPreview(context:Context):AppCompatImageView(context
             overlay.image?.takeIf {!it.isRecycled}?.let {canvas.drawBitmap(it,null,area,ink)}
             // Same size and place as the printed caption (above the signature), so the preview matches the PDF.
             if(overlay.caption.isNotBlank()){
-                caption.textSize=area.height()*SignatureLayout.CAPTION_SCALE
-                canvas.drawText(overlay.caption,area.centerX(),area.top-area.height()*(1.5f/45f),caption)
+                var size=maxOf(5*density,area.height()*SignatureLayout.CAPTION_SCALE)
+                caption.textSize=size
+                val maxWidth=area.width()+24*density
+                while(size>5*density&&caption.measureText(overlay.caption)>maxWidth){size-=0.5f*density;caption.textSize=size}
+                val half=caption.measureText(overlay.caption)/2f
+                val cx=area.centerX().coerceIn(page.left+half+4*density,maxOf(page.left+half+4*density,page.right-half-4*density))
+                val cy=(area.top-area.height()*(1.5f/45f)).coerceAtLeast(page.top+size+2*density)
+                canvas.drawText(overlay.caption,cx,cy,caption)
             }
         }
     }
@@ -254,15 +344,42 @@ internal class CoordinatorPdfPreview(context:Context):AppCompatImageView(context
             y+=thick*2.6f
         }
     }
+    private fun hitsPendingBox(vx:Float,vy:Float):Boolean {
+        val image=drawable?:return false
+        val pending=overlays.firstOrNull {it.pending}?:return false
+        val area=RectF(pending.box.left*image.intrinsicWidth,pending.box.top*image.intrinsicHeight,pending.box.right*image.intrinsicWidth,pending.box.bottom*image.intrinsicHeight)
+        imageMatrix.mapRect(area);area.inset(-12*density,-12*density)
+        return area.contains(vx,vy)
+    }
     override fun onTouchEvent(event:MotionEvent):Boolean {
         taps.onTouchEvent(event)
         pinch.onTouchEvent(event)
         when(event.actionMasked){
-            // At 100% the whole page is visible, so a drag scrolls the screen; zoomed in, it pans the page.
-            MotionEvent.ACTION_DOWN->{lastX=event.x;lastY=event.y;parent?.requestDisallowInterceptTouchEvent(scale>1f)}
-            MotionEvent.ACTION_POINTER_DOWN->parent?.requestDisallowInterceptTouchEvent(true)
-            MotionEvent.ACTION_MOVE->if(!pinch.isInProgress){transform.postTranslate(event.x-lastX,event.y-lastY);clamp();lastX=event.x;lastY=event.y;imageMatrix=transform}
-            MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{parent?.requestDisallowInterceptTouchEvent(false);performClick()}
+            // At 100% the whole page is visible, so a drag scrolls/browses; dragging inside the pending box moves it.
+            MotionEvent.ACTION_DOWN->{
+                pinchActive=false;activePointer=event.getPointerId(0);lastX=event.x;lastY=event.y
+                draggingPending=onPlace!=null&&hitsPendingBox(event.x,event.y)
+                parent?.requestDisallowInterceptTouchEvent(scale>1f||draggingPending)
+            }
+            MotionEvent.ACTION_POINTER_DOWN->{draggingPending=false;parent?.requestDisallowInterceptTouchEvent(true)}
+            MotionEvent.ACTION_POINTER_UP->{
+                val idx=event.actionIndex
+                if(event.getPointerId(idx)==activePointer&&event.pointerCount>1){
+                    val next=if(idx==0)1 else 0
+                    activePointer=event.getPointerId(next);lastX=event.getX(next);lastY=event.getY(next)
+                }
+            }
+            MotionEvent.ACTION_MOVE->if(!pinch.isInProgress){
+                val idx=event.findPointerIndex(activePointer);if(idx<0)return true
+                val cx=event.getX(idx);val cy=event.getY(idx)
+                if(draggingPending){
+                    pageFraction(cx,cy)?.let {(nx,ny)->onPlace?.invoke(nx.coerceIn(0f,1f),ny.coerceIn(0f,1f))}
+                }else if(scale>1f){
+                    transform.postTranslate(cx-lastX,cy-lastY);clamp();imageMatrix=transform
+                }
+                lastX=cx;lastY=cy
+            }
+            MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{draggingPending=false;activePointer=MotionEvent.INVALID_POINTER_ID;parent?.requestDisallowInterceptTouchEvent(false);performClick()}
         }
         return true
     }

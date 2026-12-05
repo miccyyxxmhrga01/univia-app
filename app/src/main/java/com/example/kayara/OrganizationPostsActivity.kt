@@ -13,7 +13,7 @@ class OrganizationPostsActivity : AppCompatActivity() {
         UniviaInsets.apply(this)
         AccountAccessGuard.attach(this) { access ->
             val org = access.organizations.find { it.id == orgId }
-            if (org != null && supportFragmentManager.findFragmentById(root.id) == null) {
+            if (org != null && supportFragmentManager.findFragmentById(root.id) == null && !supportFragmentManager.isStateSaved) {
                 supportFragmentManager.beginTransaction().replace(root.id, AdminDashboardFragment.newInstance(org.id, org.name)).commit()
             }
             org != null

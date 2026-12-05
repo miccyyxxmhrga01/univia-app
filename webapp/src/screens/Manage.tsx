@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useSession } from "../lib/session";
+import { registerSignOutClear, useSession } from "../lib/session";
 import { commit, forms, getDoc, orgWorkflow, query, serverTimestamp, updateDoc, type Doc } from "../lib/db";
 import { openFile, PRIVATE_PREFIX, uploadCloudinary } from "../lib/files";
 import { useLive, go } from "../lib/hooks";
@@ -293,7 +293,7 @@ function usePresidentWorkspace(orgId: string) {
     };
 
     void loadAll();
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void loadAll(); }, 20000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void loadAll(); }, 30_000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [orgId, tick]);
 
@@ -537,11 +537,8 @@ function KSteps({ items }: { items: { kind: StepKind; title: string; detail?: st
 export function Manage({ route }: { route: string[] }) {
   const { access } = useSession();
   const managed = access?.organizations ?? [];
-  const [, rawOrgId, rawSection = "", rawItem = "", rawSub = ""] = route;
-  const orgId = rawOrgId ? decodeURIComponent(rawOrgId) : "";
+  const [, orgId = "", rawSection = "", item = "", subItem = ""] = route;
   const section = rawSection || "home";
-  const item = rawItem ? decodeURIComponent(rawItem) : "";
-  const subItem = rawSub ? decodeURIComponent(rawSub) : "";
 
   useEffect(() => {
     if (!orgId && managed.length === 1) go(`manage/${encodeURIComponent(managed[0]!.id)}`);
@@ -583,7 +580,7 @@ export function Manage({ route }: { route: string[] }) {
   if (section === "files") {
     const base = `manage/${encodeURIComponent(orgId)}`;
     return (
-      <DocumentBrowser orgId={orgId} path={route.slice(3).map(decodeURIComponent)} canAdd canDelete staff
+      <DocumentBrowser orgId={orgId} path={route.slice(3)} canAdd canDelete staff
         basePath={`${base}/files`} backFallback={`${base}/documents`} />
     );
   }
@@ -1227,11 +1224,13 @@ function ManageWorkspace({ orgId, section, item, subItem }: { orgId: string; sec
               if (missing.length > 0) {
                 const firstIdx = ws.packet.findIndex((x) => !x.file && x.req.required);
                 triggerUpload(missing[0]!.req, Math.max(0, firstIdx));
+              } else if (unsigned.length > 0) {
+                go(`doc/renewalRequirements/${encodeURIComponent(unsigned[0]!.id)}`);
               } else {
                 void submitRenewalPacket();
               }
             }}>
-            <I.coCheck />{renewalBusy || (missing.length === 0 ? "Submit renewal" : `Upload ${missing[0]!.req.title}`)}
+            <I.coCheck />{renewalBusy || (missing.length > 0 ? `Upload ${missing[0]!.req.title}` : unsigned.length > 0 ? "Review unsigned document" : "Submit renewal")}
           </button>
         ) : (
           <KNote>{renLabel === "Approved" ? "This renewal was approved." : "Submitted. The Coordinator reviews the packet and can ask for a revision."}</KNote>
@@ -1866,6 +1865,8 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
   const [filterIdx, setFilterIdx] = useState(0);
   const [body, setBody] = useState("");
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const [publishedOk, setPublishedOk] = useState(false);
@@ -1874,7 +1875,16 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const posts = useLive(() => query("posts", { where: { organizationId: orgId }, orderBy: "createdAt", desc: true, limit: 30 }), [orgId]);
 
-  useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.preview)), [photos]);
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
+  const removePhotoAt = (index: number) => setPhotos((all) => {
+    const removed = all[index];
+    if (removed) URL.revokeObjectURL(removed.preview);
+    return all.filter((_, j) => j !== index);
+  });
+  const clearAllPhotos = () => setPhotos((all) => {
+    all.forEach((p) => URL.revokeObjectURL(p.preview));
+    return [];
+  });
   useEffect(() => {
     if (!sheet) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(null); };
@@ -1942,19 +1952,9 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
           textContent: urls.length ? "" : content, caption: urls.length ? content : "", imageUrls: urls, likeCount: 0, createdBy: uid, createdAt: serverTimestamp(),
         },
       }]);
-      const preview = content.length > 80 ? content.slice(0, 80) + "..." : content;
-      const ids = [...new Set(ws.members.filter((m) => statusOf(m) === "approved").map((m) => text(m.data.studentId)).filter(Boolean))];
-      for (let i = 0; i < ids.length; i += 400) {
-        await commit(ids.slice(i, i + 400).map((sid) => ({
-          op: "set" as const,
-          path: `notifications/${crypto.randomUUID()}`,
-          data: {
-            userId: sid, title: `${orgName} posted`, message: preview || `${orgName} shared a new post.`, type: "organization_post",
-            organizationId: orgId, organizationName: orgName, referenceId: postId, read: false, createdAt: serverTimestamp(),
-          },
-        }))).catch(() => undefined);
-      }
-      setBody(""); setPhotos([]);
+      // Post notifications are synthesized per approved member from recent posts rather than duplicating
+      // N notification rows per organization post (scale fix for 5,000+ users).
+      setBody(""); clearAllPhotos();
       setPublishedOk(true);
       setMode("published");
       setFilterIdx(0);
@@ -2066,7 +2066,7 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
               <img src={photos[0]!.preview} alt="Selected cover photo" />
               <span className="pres-cover-badge">Cover</span>
               <button type="button" className="pres-media-remove" aria-label="Remove cover photo"
-                disabled={!!busy} onClick={() => setPhotos((all) => all.filter((_, j) => j !== 0))}>
+                disabled={!!busy} onClick={() => removePhotoAt(0)}>
                 <I.close />
               </button>
             </div>
@@ -2076,7 +2076,7 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
                   <div key={p.preview} className="pres-thumb-tile">
                     <img src={p.preview} alt={`Selected photo ${idx + 2}`} />
                     <button type="button" className="pres-media-remove" aria-label={`Remove photo ${idx + 2}`}
-                      disabled={!!busy} onClick={() => setPhotos((all) => all.filter((_, j) => j !== idx + 1))}>
+                      disabled={!!busy} onClick={() => removePhotoAt(idx + 1)}>
                       <I.close />
                     </button>
                   </div>
@@ -2086,7 +2086,7 @@ function PresidentPosts({ orgId, orgName, ws, onBack }: { orgId: string; orgName
                 )}
               </div>
             )}
-            <button type="button" className="pres-remove-all" disabled={!!busy} onClick={() => setPhotos([])}>
+            <button type="button" className="pres-remove-all" disabled={!!busy} onClick={clearAllPhotos}>
               Remove all photos
             </button>
           </div>
@@ -2303,18 +2303,30 @@ function PresidentOrgProfile({ orgId, ws }: { orgId: string; ws: Workspace }) {
   const { uid } = useSession();
   const data = ws.org?.data ?? {};
   const [tab, setTab] = useState<"basic" | "recruitment">("basic");
-  const [orgName, setOrgName] = useState(text(data.orgName) || text(data.organizationName));
-  const [category, setCategory] = useState(text(data.profileCategory) || text(data.organizationCategory) || text(data.category));
-  const [description, setDescription] = useState(text(data.description) || text(data.organizationDescription));
-  const [founded, setFounded] = useState(text(data.founded));
-  const [adviser1, setAdviser1] = useState(text(data.adviserName1) || text(data.adviserName));
-  const [adviser2, setAdviser2] = useState(text(data.adviserName2));
-  const [recruitOpen, setRecruitOpen] = useState(data.recruitmentOpen !== false && text(data.recruitmentStatus) !== "closed");
-  const [recruitLimit, setRecruitLimit] = useState(() => {
+  const dirtyRef = useRef(false);
+  const seededOrgRef = useRef("");
+  const markDirty = <T,>(setter: (v: T) => void) => (v: T) => { dirtyRef.current = true; setter(v); };
+  const [orgName, setOrgNameRaw] = useState(text(data.orgName) || text(data.organizationName));
+  const [category, setCategoryRaw] = useState(text(data.profileCategory) || text(data.organizationCategory) || text(data.category));
+  const [description, setDescriptionRaw] = useState(text(data.description) || text(data.organizationDescription));
+  const [founded, setFoundedRaw] = useState(text(data.founded));
+  const [adviser1, setAdviser1Raw] = useState(text(data.adviserName1) || text(data.adviserName));
+  const [adviser2, setAdviser2Raw] = useState(text(data.adviserName2));
+  const [recruitOpen, setRecruitOpenRaw] = useState(data.recruitmentOpen !== false && text(data.recruitmentStatus) !== "closed");
+  const [recruitLimit, setRecruitLimitRaw] = useState(() => {
     const n = Number(data.recruitmentLimit ?? 0) || 0;
     return n > 0 ? String(n) : "";
   });
-  const [recruitInfo, setRecruitInfo] = useState(text(data.recruitmentInfo));
+  const [recruitInfo, setRecruitInfoRaw] = useState(text(data.recruitmentInfo));
+  const setOrgName = markDirty(setOrgNameRaw);
+  const setCategory = markDirty(setCategoryRaw);
+  const setDescription = markDirty(setDescriptionRaw);
+  const setFounded = markDirty(setFoundedRaw);
+  const setAdviser1 = markDirty(setAdviser1Raw);
+  const setAdviser2 = markDirty(setAdviser2Raw);
+  const setRecruitOpen = markDirty(setRecruitOpenRaw);
+  const setRecruitLimit = markDirty(setRecruitLimitRaw);
+  const setRecruitInfo = markDirty(setRecruitInfoRaw);
   const [avatarUrl, setAvatarUrl] = useState(text(data.avatarUrl));
   const [coverUrl, setCoverUrl] = useState(text(data.coverUrl));
   const [logoChanged, setLogoChanged] = useState(false);
@@ -2327,20 +2339,23 @@ function PresidentOrgProfile({ orgId, ws }: { orgId: string; ws: Workspace }) {
 
   useEffect(() => {
     if (!ws.org) return;
+    if (seededOrgRef.current === orgId && dirtyRef.current) return;
     const d = ws.org.data;
-    setOrgName(text(d.orgName) || text(d.organizationName));
-    setCategory(text(d.profileCategory) || text(d.organizationCategory) || text(d.category));
-    setDescription(text(d.description) || text(d.organizationDescription));
-    setFounded(text(d.founded));
-    setAdviser1(text(d.adviserName1) || text(d.adviserName));
-    setAdviser2(text(d.adviserName2));
-    setRecruitOpen(d.recruitmentOpen !== false && text(d.recruitmentStatus) !== "closed");
+    seededOrgRef.current = orgId;
+    dirtyRef.current = false;
+    setOrgNameRaw(text(d.orgName) || text(d.organizationName));
+    setCategoryRaw(text(d.profileCategory) || text(d.organizationCategory) || text(d.category));
+    setDescriptionRaw(text(d.description) || text(d.organizationDescription));
+    setFoundedRaw(text(d.founded));
+    setAdviser1Raw(text(d.adviserName1) || text(d.adviserName));
+    setAdviser2Raw(text(d.adviserName2));
+    setRecruitOpenRaw(d.recruitmentOpen !== false && text(d.recruitmentStatus) !== "closed");
     const n = Number(d.recruitmentLimit ?? 0) || 0;
-    setRecruitLimit(n > 0 ? String(n) : "");
-    setRecruitInfo(text(d.recruitmentInfo));
+    setRecruitLimitRaw(n > 0 ? String(n) : "");
+    setRecruitInfoRaw(text(d.recruitmentInfo));
     setAvatarUrl(text(d.avatarUrl));
     setCoverUrl(text(d.coverUrl));
-  }, [ws.org]);
+  }, [ws.org, orgId]);
 
   const approvedCount = ws.members.filter((m) => statusOf(m) === "approved").length;
 
@@ -2349,6 +2364,7 @@ function PresidentOrgProfile({ orgId, ws }: { orgId: string; ws: Workspace }) {
     setUploading(kind === "logo" ? "Uploading logo…" : "Uploading cover…");
     try {
       const url = await uploadCloudinary(file, `kayara/organizations/${orgId}`);
+      dirtyRef.current = true;
       if (kind === "logo") { setAvatarUrl(url); setLogoChanged(true); }
       else { setCoverUrl(url); setCoverChanged(true); }
       toast(kind === "logo" ? "Logo ready. Tap Save changes to apply." : "Cover ready. Tap Save changes to apply.");
@@ -2376,6 +2392,7 @@ function PresidentOrgProfile({ orgId, ws }: { orgId: string; ws: Workspace }) {
         adviserName1: adviser1.trim(),
         adviserName2: adviser2.trim(),
         recruitmentOpen: recruitOpen,
+        recruitmentStatus: recruitOpen ? "open" : "closed",
         recruitmentInfo: recruitInfo.trim(),
         recruitmentLimit: Number(recruitLimit.trim()) || 0,
         updatedBy: uid,
@@ -2384,6 +2401,7 @@ function PresidentOrgProfile({ orgId, ws }: { orgId: string; ws: Workspace }) {
       if (logoChanged) payload.avatarUrl = avatarUrl;
       if (coverChanged) payload.coverUrl = coverUrl;
       await commit([{ op: "set", path: `organizations/${orgId}`, merge: true, data: payload }]);
+      dirtyRef.current = false;
       setLogoChanged(false);
       setCoverChanged(false);
       toast("Organization profile saved.");
@@ -2520,6 +2538,12 @@ const FIELD_TYPES = [
 ];
 
 const formCache = new Map<string, FormDef[]>();
+
+registerSignOutClear(() => {
+  peopleCache.clear();
+  workspaceCache.clear();
+  formCache.clear();
+});
 
 function parseFormDef(raw: any): FormDef {
   const d = raw?.draft && typeof raw.draft === "object" ? raw.draft : {};

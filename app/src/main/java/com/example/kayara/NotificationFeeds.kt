@@ -49,18 +49,35 @@ internal object NotificationFeeds {
         var loaded = false
         var failed = false
         var active = true
+        var approvedOrgs = emptySet<String>()
+        var recentPosts = emptyList<DocumentSnapshot>()
+        var legacyPostIds = emptySet<String>()
+        fun rebuildPersonalPosts() {
+            if (scope !is NotificationScope.Personal || approvedOrgs.isEmpty()) {
+                if (scope is NotificationScope.Personal) sources.remove("posts")
+                return
+            }
+            sources["posts"] = recentPosts.mapNotNull { d ->
+                val orgId = d.getString("organizationId")?.trim().orEmpty()
+                if (orgId !in approvedOrgs || d.id in legacyPostIds) null else post(d, uid)
+            }
+        }
         fun emit() {
             if (!active) return
             if (!loaded) { if (failed) onChange(null, true); return }
-            val reads = if (scope is NotificationScope.Coordinator) LocalReads.snapshot(app, uid) else null
+            val reads = if (scope is NotificationScope.Coordinator || scope is NotificationScope.Personal) LocalReads.snapshot(app, uid) else null
             // Chat messages live in Messages (with their own unread state), not in Notifications or the bell count
             // (user request 2026-11-18). This also removes the "Chat" filter, which is built from the items shown.
             onChange(sources.values.flatten().filterNot { it.notificationId in dismissed || NotificationScreens.kind(it.type) == NotificationKind.CHAT }
-                .map { if (!it.isRead && reads?.read(it) == true) it.copy(isRead = true) else it }
+                .map {
+                    val synthetic = it.notificationId.startsWith("post_")
+                    val useLocal = scope is NotificationScope.Coordinator || (scope is NotificationScope.Personal && synthetic)
+                    if (!it.isRead && useLocal && reads?.read(it) == true) it.copy(isRead = true) else it
+                }
                 .sortedWith(compareByDescending<NotificationModel> { it.createdAtMillis }.thenBy { it.notificationId }), failed)
         }
         fun main(name: String, query: Query, map: (List<DocumentSnapshot>) -> List<NotificationModel>) {
-            registrations += query.addSnapshotListener(useCache = true) { snapshot, error ->
+            registrations += query.addSnapshotListener(useCache = true, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, error ->
                 if (!active) return@addSnapshotListener
                 if (error != null || snapshot == null) failed = true
                 else { failed = false; loaded = true; sources[name] = map(snapshot.documents) }
@@ -68,32 +85,53 @@ internal object NotificationFeeds {
             }
         }
         fun extra(name: String, query: Query, map: (List<DocumentSnapshot>) -> List<NotificationModel>) {
-            registrations += query.addSnapshotListener(useCache = true) { snapshot, error ->
+            registrations += query.addSnapshotListener(useCache = true, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, error ->
                 if (!active || error != null || snapshot == null) return@addSnapshotListener
                 sources[name] = map(snapshot.documents); emit()
             }
         }
-        registrations += db.collection("notificationDismissals").document(uid).collection("items").addSnapshotListener(useCache = true) { snapshot, _ ->
+        registrations += db.collection("notificationDismissals").document(uid).collection("items")
+            .addSnapshotListener(useCache = true, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, _ ->
             if (!active || snapshot == null) return@addSnapshotListener
             dismissed = snapshot.documents.map { it.id }.toSet(); emit()
         }
         when (scope) {
-            is NotificationScope.Personal -> main("records", db.collection("notifications").whereEqualTo("userId", uid)) { records ->
-                records.map { record(it, personal = true) }
+            is NotificationScope.Personal -> {
+                main("records", db.collection("notifications").whereEqualTo("userId", uid).orderBy("createdAt", Query.Direction.DESCENDING).limit(80)) { records ->
+                    legacyPostIds = records.mapNotNull { r ->
+                        if (r.getString("type") in setOf("organization_post", "post")) {
+                            r.getString("postId")?.ifBlank { null } ?: r.getString("referenceId")?.ifBlank { null }
+                        } else null
+                    }.toSet()
+                    rebuildPersonalPosts()
+                    records.map { record(it, personal = true) }
+                }
+                registrations += db.collection("memberships").whereEqualTo("studentId", uid).whereEqualTo("status", "approved").limit(50)
+                    .addSnapshotListener(useCache = true, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, error ->
+                        if (!active || error != null || snapshot == null) return@addSnapshotListener
+                        approvedOrgs = snapshot.documents.mapNotNull { it.getString("organizationId")?.trim()?.ifBlank { null } }.toSet()
+                        rebuildPersonalPosts(); emit()
+                    }
+                registrations += db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING).limit(25)
+                    .addSnapshotListener(useCache = true, pollSeconds = SupabaseDatabase.SLOW_POLL_SECONDS) { snapshot, error ->
+                        if (!active || error != null || snapshot == null) return@addSnapshotListener
+                        recentPosts = snapshot.documents
+                        rebuildPersonalPosts(); emit()
+                    }
             }
-            is NotificationScope.Organization -> main("records", db.collection("notifications").whereEqualTo("organizationId", scope.organizationId)) { records ->
+            is NotificationScope.Organization -> main("records", db.collection("notifications").whereEqualTo("organizationId", scope.organizationId).orderBy("createdAt", Query.Direction.DESCENDING).limit(80)) { records ->
                 records.filter { visibleToPresident(it, uid) }.map { record(it, personal = it.getString("userId") == uid).let { n -> n.copy(organizationId = n.organizationId.ifBlank { scope.organizationId }) } }
             }
             is NotificationScope.Coordinator -> {
-                main("workflow", db.collection("notifications").whereEqualTo("recipientRole", "superadmin")) { records ->
+                main("workflow", db.collection("notifications").whereEqualTo("recipientRole", "superadmin").orderBy("createdAt", Query.Direction.DESCENDING).limit(80)) { records ->
                     records.filter { it.getString("type") in WORKFLOW_TYPES }.map { record(it, personal = false, prefix = "workflow_") }
                 }
-                extra("posts", db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING).limit(50)) { posts -> posts.mapNotNull { post(it, uid) } }
-                extra("chat", db.collectionGroup("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(100)) { messages -> messages.mapNotNull { message(it, uid) } }
-                extra("renewals", db.collection("organizationRenewals").whereEqualTo("status", "pending")) { renewals -> renewals.map(::renewal) }
+                extra("posts", db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING).limit(30)) { posts -> posts.mapNotNull { post(it, uid) } }
+                extra("chat", db.collectionGroup("messages").orderBy("createdAt", Query.Direction.DESCENDING).limit(50)) { messages -> messages.mapNotNull { message(it, uid) } }
+                extra("renewals", db.collection("organizationRenewals").whereEqualTo("status", "pending").limit(100)) { renewals -> renewals.map(::renewal) }
             }
         }
-        val unlisten = if (scope is NotificationScope.Coordinator) LocalReads.listen(uid) { emit() } else ({})
+        val unlisten = if (scope is NotificationScope.Coordinator || scope is NotificationScope.Personal) LocalReads.listen(uid) { emit() } else ({})
         return Watch { active = false; unlisten(); registrations.forEach(ListenerRegistration::remove); registrations.clear() }
     }
 
@@ -143,7 +181,7 @@ internal object NotificationFeeds {
             createdAtMillis = d.getTimestamp("submittedAt")?.toDate()?.time ?: 0L)
     }
 
-    /** Marks [items] read. Records save their read state on the server; the Coordinator's feed items are remembered on this phone. */
+    /** Marks [items] read. Records save their read state on the server; feed items are remembered on this phone. */
     fun markRead(c: Context, scope: NotificationScope, items: List<NotificationModel>, done: (Boolean) -> Unit) {
         val unread = items.filter { !it.isRead && it.notificationId.isNotBlank() }.distinctBy { it.notificationId }
         if (unread.isEmpty()) { done(true); return }
@@ -154,7 +192,11 @@ internal object NotificationFeeds {
             LocalReads.add(c.applicationContext, scope.uid, unread)
             done(true); return
         }
-        val chunks = unread.map { it.notificationId }.chunked(400)
+        val synthetic = unread.filter { it.notificationId.startsWith("post_") }
+        if (synthetic.isNotEmpty()) LocalReads.add(c.applicationContext, scope.uid, synthetic)
+        val serverIds = unread.filterNot { it.notificationId.startsWith("post_") }.map { it.notificationId }
+        if (serverIds.isEmpty()) { done(true); return }
+        val chunks = serverIds.chunked(400)
         fun commit(index: Int) {
             val batch = db.batch()
             chunks[index].forEach { batch.update(db.collection("notifications").document(it), "read", true) }

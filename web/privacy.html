@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Univia · Privacy Policy</title>
+<meta name="description" content="How Univia handles student, organization, document and chat data for BISU Balilihan Campus.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta property="og:title" content="Univia · Privacy Policy">
+<meta property="og:description" content="How Univia handles student, organization, document and chat data for BISU Balilihan Campus.">
+<meta property="og:image" content="https://univia-app-sigma.vercel.app/assets/og-univia.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  @font-face { font-family: "Poppins"; src: url("/fonts/poppins-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Poppins"; src: url("/fonts/poppins-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+  :root { --deep: #3b176a; --violet: #6d28d9; --ink: #36204f; --muted: #5a4c6b; --line: #e7def4; --lavender: #f4effb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; line-height: 1.65; }
+  .aura { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+  .aura::before, .aura::after { content: ""; position: absolute; border-radius: 50%; filter: blur(72px); }
+  .aura::before { width: 540px; height: 460px; left: -180px; top: -200px; background: radial-gradient(circle, #d9c6fb 0%, #ece3fd 45%, transparent 72%); }
+  .aura::after { width: 460px; height: 400px; right: -160px; top: -140px; background: radial-gradient(circle, #dbeafe 0%, #eff6ff 45%, transparent 72%); }
+  .page { max-width: 780px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--deep); font-weight: 600; font-size: 18px; }
+  .brand img { width: 36px; height: 36px; border-radius: 9px; }
+  .nav-links { display: flex; gap: 14px; font-size: 13.5px; font-weight: 600; }
+  .nav-links a { color: var(--violet); text-decoration: none; }
+  .nav-links a:hover { text-decoration: underline; }
+  main { padding-top: 28px; }
+  .eyebrow { display: inline-block; font-size: 12px; font-weight: 600; color: var(--violet); background: var(--lavender); padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+  h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 34px); line-height: 1.2; color: var(--deep); }
+  .updated { margin: 0 0 26px; font-size: 13.5px; color: var(--muted); }
+  h2 { margin: 28px 0 8px; font-size: 18px; color: var(--deep); }
+  p, li { font-size: 15px; color: var(--ink); }
+  ul { padding-left: 20px; margin: 8px 0 14px; }
+  li { margin-bottom: 6px; }
+  .card { margin-top: 26px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: #faf7ff; font-size: 14px; color: var(--muted); }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; }
+  footer a { color: var(--violet); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+<div class="page">
+  <header>
+    <a class="brand" href="/">
+      <img src="/assets/univia-logo.png" alt="" width="36" height="36">
+      <span>Univia</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary links">
+      <a href="/terms">Terms</a>
+      <a href="/app/">Open Web App</a>
+    </nav>
+  </header>
+
+  <main>
+    <span class="eyebrow">BISU Balilihan Campus</span>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Effective December 5, 2026</p>
+
+    <p>Univia helps students, student organization officers, and Campus Coordinators at Bohol Island State University (BISU) – Balilihan Campus manage campus organizations, membership requests, events, group chats, and official document reviews and signatures.</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account &amp; academic profile:</strong> Your university email address (<code>@bisu.edu.ph</code>), full name, Student ID, college/department, program/course, year level, optional gender and mobile contact number, and profile photo.</li>
+      <li><strong>Organization &amp; activity records:</strong> Organization applications, membership approvals, assigned officer roles and academic terms, saved posts, and campus events.</li>
+      <li><strong>Documents &amp; signatures:</strong> Files uploaded for campus organizations or annual renewals, document review remarks, and drawn signature images with timestamps and signer role attestations.</li>
+      <li><strong>Organization chats &amp; shared posts:</strong> Messages, attachments, and optional read receipts or active status shared within organization rooms you belong to.</li>
+    </ul>
+
+    <h2>2. How Your Data Is Used &amp; Stored</h2>
+    <ul>
+      <li><strong>Authentication &amp; application database:</strong> Account authentication, profiles, memberships, workflow records, and private PDF files are stored and authorized via Supabase over HTTPS with signed short-lived links for private documents.</li>
+      <li><strong>Media uploads:</strong> Public profile avatars, organization logos/covers, and shared post/chat images are uploaded over HTTPS to Cloudinary.</li>
+      <li><strong>Local browser storage:</strong> The web app uses strictly necessary local storage (<code>univia-web-auth</code> for your login session and local chat privacy preferences). Univia does <strong>not</strong> use advertising trackers, third-party analytics cookies, or cross-site tracking.</li>
+    </ul>
+
+    <h2>3. Who Can See Your Information</h2>
+    <ul>
+      <li><strong>Organization Officers &amp; Presidents</strong> can view submitted membership applications, contact details needed to manage their organization, and document signatures for records assigned to them.</li>
+      <li><strong>Authorized Campus Coordinators</strong> can review organization creation requests, annual renewal packets, submitted documents, and signature status across campus organizations.</li>
+      <li><strong>Other Students</strong> can see published organization pages, campus feed posts, events, and messages/name badges inside shared approved organization chats.</li>
+    </ul>
+
+    <h2>4. Data Privacy Rights (Philippine Data Privacy Act of 2012)</h2>
+    <p>In accordance with Republic Act No. 10173 (Data Privacy Act of 2012), you may update your profile details in the app, control chat read-receipt and active-status toggles, or request correction or removal of inaccurate account records through your BISU Balilihan Student Affairs / Campus Coordinator office.</p>
+
+    <div class="card">
+      <strong>Note on signed campus records:</strong> Recorded document signatures and renewal review histories form part of official BISU Balilihan student-organization audit records and are retained with their timestamps to preserve document integrity.
+    </div>
+  </main>
+
+  <footer>
+    <span>Univia · BISU Balilihan Campus</span>
+    <span><a href="/">Download</a> · <a href="/terms">Terms of Service</a> · <a href="/app/">Web App</a></span>
+  </footer>
+</div>
+</body>
+</html>
