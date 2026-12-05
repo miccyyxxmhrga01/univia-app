@@ -9,11 +9,10 @@ import android.widget.*
 import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
-import androidx.fragment.app.Fragment
 import com.example.kayara.CoordinatorKit as K
 
 /** President workspace page in the approved redesign; every action still reaches AdminDashboardActivity.perform. */
-internal class OrganizationWorkspaceFragment:Fragment() {
+internal class OrganizationWorkspaceFragment : DockPageFragment() {
     companion object {fun create(page:OrganizationPage,id:String="")=OrganizationWorkspaceFragment().apply {arguments=Bundle().apply {putString("page",page.name);putString("entity",id)}}}
     val page get()=OrganizationPage.valueOf(arguments?.getString("page")?:OrganizationPage.HOME.name)
     private var entity="";private var filter=0;private var query=""
@@ -139,9 +138,17 @@ internal class OrganizationWorkspaceFragment:Fragment() {
     }
     override fun onResume(){super.onResume();refresh();owner?.updateWorkspaceNavigation(page.tab);syncDock()}
     override fun onPause(){owner?.suppressDock(false);super.onPause()}
-    override fun onHiddenChanged(hidden:Boolean){super.onHiddenChanged(hidden);if(hidden)owner?.suppressDock(false) else {syncDock();TabMotion.enter(view,TabMotion.step("president",page.tab))}}
-    // Smooth tab changes (user request 2026-11-14): pages slide toward the tapped dock icon as they appear.
-    override fun onViewCreated(view:View,state:Bundle?){super.onViewCreated(view,state);if(state==null)TabMotion.enter(view,TabMotion.step("president",page.tab))}
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden) owner?.suppressDock(false) else {
+            syncDock()
+            if (page !in OrganizationWorkspaceNavigation.pages) TabMotion.enterDetail(view)
+        }
+    }
+    override fun onViewCreated(view: View, state: Bundle?) {
+        super.onViewCreated(view, state)
+        if (state == null && page !in OrganizationWorkspaceNavigation.pages) TabMotion.enterDetail(view)
+    }
     override fun onSaveInstanceState(state:Bundle){saveDrafts();state.putString("entity",entity);state.putInt("filter",filter);state.putString("query",query);drafts.forEach {(id,value)->state.putString("field:$id",value)};super.onSaveInstanceState(state)}
     override fun onDestroyView(){saveDrafts();body=null;bar=null;chips=null;searchField=null;brandSub=null;avatar=null;super.onDestroyView()}
 }

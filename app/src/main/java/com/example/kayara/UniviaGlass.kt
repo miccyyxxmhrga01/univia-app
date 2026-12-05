@@ -99,6 +99,42 @@ internal object UniviaGlass {
         @Suppress("DEPRECATION") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
+    /**
+     * The notification bell in every role (2026-11-20, user: "make it same to the tools"): a white bell on the same
+     * glossy violet gem as the Home tool icons (Posts, Activities, Membership form): rounded square, gradient, top sheen,
+     * bright rim and its own violet glow. The unread count keeps its rose badge with a white ring ([badge]).
+     */
+    fun bell(button: View, icon: ImageView) {
+        val c = button.context
+        button.background = bellBackground(c.resources)
+        icon.setImageResource(R.drawable.co_ic_bell)
+        icon.imageTintList = ColorStateList.valueOf(Color.WHITE)
+        (icon.layoutParams as? FrameLayout.LayoutParams)?.let {
+            // Same glyph size and lift as gem(): 44% of the tile, 2dp up (the gem's glow sits below it).
+            it.width = K.dp(c, BELL_GLYPH); it.height = K.dp(c, BELL_GLYPH); it.gravity = Gravity.CENTER; it.bottomMargin = K.dp(c, 2); icon.layoutParams = it
+        }
+    }
+    /** The bell's glyph size (dp) on its 48dp gem, as gem() sizes a tool icon. */
+    const val BELL_GLYPH = 21
+    /** The bell's gem: exactly a tool icon's violet gem. */
+    fun bellBackground(res: Resources): Drawable = GemDrawable(res, Gem.VIOLET)
+    /** The unread count on any bell: white numerals on rose with a white ring, clear against the violet bell. */
+    fun badge(view: TextView) {
+        val c = view.context
+        view.background = GradientDrawable().apply { cornerRadius = K.dp(c, 10).toFloat(); setColor(0xFFE11D48.toInt()); setStroke(K.dp(c, 1.5f), Color.WHITE) }
+        view.setTextColor(Color.WHITE)
+    }
+
+    /**
+     * The dock's own background: see-through glass (2026-11-19, "make the bottom navigation bg transparent") — a light
+     * white veil and a hairline edge, so page content shows through while the tab labels stay readable.
+     */
+    fun dockBar(res: Resources): Drawable = GradientDrawable().apply {
+        val d = res.displayMetrics.density
+        // 80% white: at 45% the page's own icons showed through and mixed with the tab icons and labels (checked on device).
+        setColor(0xCCFFFFFF.toInt()); cornerRadius = 30 * d; setStroke(maxOf(1, d.toInt()), 0x266D28D9)
+    }
+
     /** A glossy icon tile; [size] includes the glow margin. */
     fun gem(c: Context, res: Int, gem: Gem, size: Int = 48) = FrameLayout(c).apply {
         background = GemDrawable(c.resources, gem)
@@ -148,36 +184,16 @@ internal object UniviaGlass {
     }
 
     // ---------- Backdrop ----------
-    /** Lavender canvas with four soft brand lights; rendered once per size at half resolution. */
+    /**
+     * The page canvas behind every role's screens. Plain white since 2026-11-19 (user request: "make the bg of white
+     * instead of gradient violet"); it used to be a lavender gradient with four soft brand lights.
+     */
+    @Suppress("UNUSED_PARAMETER")
     class AuraDrawable(res: Resources) : Drawable() {
-        private var cached: Bitmap? = null
-        private val out = Paint(Paint.FILTER_BITMAP_FLAG)
-        override fun onBoundsChange(bounds: Rect) { cached = null }
-        override fun draw(canvas: Canvas) {
-            if (bounds.isEmpty) return
-            val bitmap = cached ?: render(bounds.width(), bounds.height()).also { cached = it }
-            canvas.drawBitmap(bitmap, null, bounds, out)
-        }
-        private fun render(fullW: Int, fullH: Int): Bitmap {
-            val w = (fullW / 2).coerceAtLeast(1); val h = (fullH / 2).coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bitmap)
-            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply {
-                shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFFF5F1FC.toInt(), 0xFFEDE6F8.toInt(), 0xFFF1EAF9.toInt()), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP)
-            })
-            fun light(x: Float, y: Float, radius: Float, color: Int) {
-                c.drawCircle(x, y, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = RadialGradient(x, y, radius, intArrayOf(color, color and 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-                })
-            }
-            light(-.08f * w, .02f * h, .85f * w, 0x618B5CF6)
-            light(1.1f * w, .36f * h, .75f * w, 0x473B82F6)
-            light(-.12f * w, .70f * h, .65f * w, 0x3DFB923C)
-            light(1.05f * w, .96f * h, .8f * w, 0x3DD46BF0)
-            return bitmap
-        }
-        override fun setAlpha(alpha: Int) { out.alpha = alpha; invalidateSelf() }
-        override fun setColorFilter(colorFilter: ColorFilter?) { out.colorFilter = colorFilter; invalidateSelf() }
+        private val paint = Paint().apply { color = Color.WHITE }
+        override fun draw(canvas: Canvas) { if (!bounds.isEmpty) canvas.drawRect(bounds, paint) }
+        override fun setAlpha(alpha: Int) { paint.alpha = alpha; invalidateSelf() }
+        override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter; invalidateSelf() }
         @Suppress("DEPRECATION") override fun getOpacity() = PixelFormat.OPAQUE
     }
 
@@ -261,10 +277,26 @@ internal object UniviaGlass {
         val nav = root.findViewById<StudentGlassNavigation>(R.id.navItemsContainer)
         nav?.raisedSelection = true
         val float = nav?.orientation != LinearLayout.VERTICAL
+        // Switching tabs (2026-11-19, "smooth transition"): the old orb settles back into the bar while the new one grows
+        // and rises into place, then pops; the page itself slides and fades in (TabMotion).
+        val previous = nav?.getTag(R.id.dockSelectedTab) as? Int
+        val changed = previous != null && previous != index && index >= 0
+        nav?.setTag(R.id.dockSelectedTab, index)
+        val bar = root.findViewById<View>(R.id.customBottomNav)
+        if (changed) StudentFloatingNavigation.setCompact(root, false)
+        if (changed && nav != null && bar is ViewGroup && StudentPremiumUi.motionEnabled(root.context) && bar.isLaidOut) {
+            android.transition.TransitionManager.beginDelayedTransition(bar, android.transition.ChangeBounds().apply {
+                duration = 320; interpolator = android.view.animation.PathInterpolator(.2f, .9f, .25f, 1.08f)
+            })
+        }
         UniviaNavigation.update(icons, labels, index)
         icons.forEachIndexed { i, icon -> dockIcon(icon, i == index, float); dockLabel(labels[i], i == index) }
-        val bar = root.findViewById<View>(R.id.customBottomNav) ?: return
-        bar.background = StudentGlassDrawable(root.resources, StudentGlassDrawable.NAVIGATION, 30f)
+        if (changed && StudentPremiumUi.motionEnabled(root.context)) icons.getOrNull(index)?.let { orb ->
+            orb.animate().cancel(); orb.scaleX = .72f; orb.scaleY = .72f
+            orb.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(300).setInterpolator(android.view.animation.OvershootInterpolator(2.2f)).start()
+        }
+        bar ?: return
+        bar.background = dockBar(root.resources)
         // The orb rises above the bar: whatever holds the dock (a layout root or a tool screen's content frame) must not clip it.
         (bar.parent as? ViewGroup)?.let {
             it.clipChildren = false; it.clipToPadding = false

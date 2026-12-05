@@ -1,6 +1,7 @@
-package com.example.kayara
+﻿package com.example.kayara
 
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,42 +9,83 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
-/** Tab changes animate the incoming page (user request 2026-11-14). Local views only; no data. */
 @RunWith(AndroidJUnit4::class)
 class TabMotionUiTest {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    class Page : DockPageFragment(android.R.layout.simple_list_item_1)
 
-    @Test fun directionFollowsTheDockAndDetailPagesRiseInPlace() {
-        assertEquals(1, TabMotion.direction(0, 1))
-        assertEquals(-1, TabMotion.direction(3, 1))
-        assertEquals(0, TabMotion.direction(2, 2))
-        assertEquals(0, TabMotion.direction(-1, 2))
-        assertEquals(0, TabMotion.step("test-workspace", 0))
-        assertEquals(1, TabMotion.step("test-workspace", 3))
-        assertEquals("Detail pages keep the last tab", 0, TabMotion.step("test-workspace", -1))
-        assertEquals(-1, TabMotion.step("test-workspace", 1))
-    }
-
-    @Test fun incomingPageFadesAndSlidesThenSettles() {
+    @Test fun switchesOverlapAndARapidReturnRestoresTheCachedPage() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(true)
         ActivityScenario.launch(StudentLoginActivity::class.java).use { scenario ->
-            lateinit var page: View
+            val home = Page()
+            val orgs = Page()
+            lateinit var container: FrameLayout
+            lateinit var originalHome: View
             scenario.onActivity { activity ->
-                val motion = StudentPremiumUi.motionEnabled(activity)
-                page = View(activity)
-                activity.setContentView(FrameLayout(activity).apply { addView(page, FrameLayout.LayoutParams(-1, -1)) })
-                TabMotion.enter(page, 1)
-                if (motion) {
-                    assertEquals("Starts transparent", 0f, page.alpha)
-                    assertTrue("Starts offset toward the tapped icon", page.translationX > 0f)
-                } else assertEquals("Remove animations shows the page at once", 1f, page.alpha)
+                container = FrameLayout(activity).apply { id = View.generateViewId() }
+                activity.setContentView(container)
+                activity.supportFragmentManager.beginTransaction().add(container.id, home).commitNow()
+                originalHome = home.requireView()
             }
-            Thread.sleep(700)
             instrumentation.waitForIdleSync()
+
+            val inFlight = CountDownLatch(1)
+            var animated = false
+            scenario.onActivity { activity ->
+                animated = StudentPremiumUi.motionEnabled(activity)
+                val observer = object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        val next = orgs.view ?: return true
+                        val rail = container.resources.configuration.screenWidthDp >= 600
+                        val rtl = container.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                        val delta = if (rail) next.translationY else next.translationX * (if (rtl) -1 else 1)
+                        if (originalHome.isShown && next.isShown && originalHome.alpha > 0f &&
+                            next.alpha > 0f && next.alpha < 1f && delta > 0f) {
+                            container.viewTreeObserver.removeOnPreDrawListener(this)
+                            inFlight.countDown()
+                        }
+                        return true
+                    }
+                }
+                if (animated) container.viewTreeObserver.addOnPreDrawListener(observer)
+                val switch = activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+                TabMotion.configure(switch, originalHome, 0, 1)
+                switch.hide(home).add(container.id, orgs).commitNow()
+                if (!animated) {
+                    assertFalse(originalHome.isShown)
+                    assertEquals(1f, orgs.requireView().alpha)
+                }
+            }
+            if (animated) assertTrue("Both pages draw during the switch", inFlight.await(3, TimeUnit.SECONDS))
+
+            val settled = CountDownLatch(1)
+            scenario.onActivity { activity ->
+                container.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        if (originalHome.isShown && originalHome.alpha == 1f && !orgs.requireView().isShown) {
+                            container.viewTreeObserver.removeOnPreDrawListener(this)
+                            settled.countDown()
+                        }
+                        return true
+                    }
+                })
+                val switch = activity.supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+                TabMotion.configure(switch, orgs.requireView(), 1, 0)
+                switch.hide(orgs).show(home).commitNow()
+            }
+            assertTrue("The last selected page settles", settled.await(3, TimeUnit.SECONDS))
             scenario.onActivity {
-                assertEquals(1f, page.alpha)
-                assertEquals(0f, page.translationX)
-                assertEquals(0f, page.translationY)
+                assertSame(originalHome, home.requireView())
+                assertTrue(originalHome.isShown)
+                assertFalse(orgs.requireView().isShown)
+                for (page in listOf(originalHome, orgs.requireView())) {
+                    assertEquals(1f, page.alpha)
+                    assertEquals(0f, page.translationX)
+                    assertEquals(0f, page.translationY)
+                }
             }
         }
     }

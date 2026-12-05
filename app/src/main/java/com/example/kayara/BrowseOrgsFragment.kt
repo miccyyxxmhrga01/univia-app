@@ -12,7 +12,6 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.kayara.auth.SupabaseAuth
@@ -24,7 +23,7 @@ import android.app.Activity
 import android.content.Intent
 
 
-class BrowseOrgsFragment : Fragment() {
+class BrowseOrgsFragment : DockPageFragment() {
 
     private lateinit var orgAdapter: BrowseOrgAdapter
     private var browseRoot: View? = null
@@ -577,9 +576,8 @@ class BrowseOrgsFragment : Fragment() {
         }
         // Counted chips replace the filter menu (approved redesign).
         view.findViewById<View>(R.id.showcaseOrganizationFilter).visibility = View.GONE
-        view.findViewById<TextView>(R.id.btnSmartMatch).apply {
-            setTextColor(c.getColor(R.color.co_violet)); typeface = androidx.core.content.res.ResourcesCompat.getFont(c, R.font.poppins_semibold); textSize = 12f
-        }
+        // "Find an organization for me" is a glossy violet AI button (2026-11-21), not a text link.
+        SmartMatchUi.styleLauncher(view.findViewById(R.id.btnSmartMatch))
         // Students request new organizations here too; the list ends with the same entry as Requests.
         val list = view.findViewById<View>(R.id.rvBrowseOrgs)
         (list.parent as? android.widget.LinearLayout)?.let { column ->
@@ -681,7 +679,7 @@ class BrowseOrgsFragment : Fragment() {
             .addOnFailureListener {
                 finished()
                 if (!isAdded) return@addOnFailureListener
-                android.app.AlertDialog.Builder(requireContext()).setMessage(R.string.join_check_failed)
+                androidx.appcompat.app.AlertDialog.Builder(requireContext()).setMessage(R.string.join_check_failed)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.join_try_again) { _, _ -> showJoinDialog(org) }.show()
             }
@@ -698,7 +696,7 @@ class BrowseOrgsFragment : Fragment() {
             .addOnFailureListener {
                 done()
                 if (!isAdded) return@addOnFailureListener
-                android.app.AlertDialog.Builder(requireContext()).setMessage("The application form couldn't load. Check your connection and try again.")
+                androidx.appcompat.app.AlertDialog.Builder(requireContext()).setMessage("The application form couldn't load. Check your connection and try again.")
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.join_try_again) { _, _ -> showJoinDialog(org) }.show()
             }
@@ -717,7 +715,7 @@ class BrowseOrgsFragment : Fragment() {
     /** Explains why applying isn't possible right now, with a route to the student's requests. */
     private fun explainJoinBlocked(message: String, viewRequests: Boolean, title: String? = null) {
         if (!isAdded) return
-        android.app.AlertDialog.Builder(requireContext()).apply {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext()).apply {
             if (title != null) setTitle(title)
             setMessage(message)
             if (viewRequests) {

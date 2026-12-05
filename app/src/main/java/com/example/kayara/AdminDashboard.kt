@@ -52,13 +52,33 @@ class AdminDashboardActivity:AppCompatActivity(),PageSkeletons.Source {
         val fragment=if(detail)OrganizationWorkspaceFragment.create(page,id) else supportFragmentManager.findFragmentByTag(tag)?:OrganizationWorkspaceFragment.create(page,id)
         if(current()===fragment)return
         val transaction=supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        val outgoing = current() as? OrganizationWorkspaceFragment
+        if (!detail && outgoing != null) {
+            val tabs = OrganizationWorkspaceNavigation.pages
+            TabMotion.configure(transaction, outgoing.view, tabs.indexOf(outgoing.page), tabs.indexOf(page))
+        }
         supportFragmentManager.fragments.filter {it.id==R.id.fragmentContainer&&it.isAdded&&!it.isHidden&&it!==fragment}.forEach {transaction.hide(it).setMaxLifecycle(it,androidx.lifecycle.Lifecycle.State.STARTED)}
         if(fragment.isAdded)transaction.show(fragment) else transaction.add(R.id.fragmentContainer,fragment,tag)
         transaction.setMaxLifecycle(fragment,androidx.lifecycle.Lifecycle.State.RESUMED)
         if(detail)transaction.addToBackStack(tag)
         transaction.commit();updateWorkspaceNavigation(page.tab)
     }
-    private fun legacy(fragment:Fragment){if(!supportFragmentManager.isStateSaved)supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer,fragment).addToBackStack("manager.tool").commit()}
+    private fun legacy(fragment:Fragment){
+        if(supportFragmentManager.isStateSaved)return
+        val tx = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        supportFragmentManager.fragments.filter { it.id == R.id.fragmentContainer && it.isAdded && !it.isHidden }.forEach { tx.hide(it) }
+        tx.add(R.id.fragmentContainer, fragment)
+            .setTransition(androidx.fragment.app.FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
+            .addToBackStack("manager.tool")
+            .commit()
+    }
+    @Suppress("DEPRECATION")
+    private fun launchPage(intent: Intent) {
+        startActivity(intent)
+        if (StudentPremiumUi.motionEnabled(this)) {
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }
+    }
     internal fun updateWorkspaceNavigation(tab:Int){if(tab>=0)selected=tab;OrganizationWorkspaceNavigation.select(findViewById(R.id.rootDashboard),tab)}
     /** A page's fixed decision bar replaces the phone dock while it shows (the tablet rail stays). */
     internal fun suppressDock(on:Boolean){
@@ -82,14 +102,14 @@ class AdminDashboardActivity:AppCompatActivity(),PageSkeletons.Source {
                 '/' in id->{val source=id.substringBefore('/');if(source in setOf("organizationDocuments","renewalRequirements"))startActivity(CoordinatorDocumentActivity.intent(this,source,id.substringAfter('/')))}
             }
             OrganizationCommand.ASSIGN->{val active=current() as? OrganizationWorkspaceFragment;if(active?.page==OrganizationPage.ASSIGN&&id.isNotBlank())active.selectMember(id) else open(OrganizationPage.ASSIGN,id,true)}
-            OrganizationCommand.RENEWAL->if(action.value=="submit")startActivity(Intent(this,RenewalRequestActivity::class.java).putExtra("organizationId",organizationId).putExtra("organizationName",d.organization?.name.orEmpty())) else open(OrganizationPage.RENEWAL,detail=true)
+            OrganizationCommand.RENEWAL->if(action.value=="submit")launchPage(Intent(this,RenewalRequestActivity::class.java).putExtra("organizationId",organizationId).putExtra("organizationName",d.organization?.name.orEmpty())) else open(OrganizationPage.RENEWAL,detail=true)
             OrganizationCommand.PROFILE->open(OrganizationPage.PROFILE,detail=true)
             OrganizationCommand.SETTINGS->open(OrganizationPage.SETTINGS,detail=true)
             OrganizationCommand.STUDENT->{startActivity(Intent(this,StudentDashboardActivity::class.java).putExtra(StudentStandaloneNavigation.DESTINATION,"home").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP));finish()}
             OrganizationCommand.MEMBERS->legacy(MembersFragment.newInstance(organizationId))
             OrganizationCommand.UPLOADS->legacy(RequirementsFragment.newInstance(organizationId))
-            OrganizationCommand.POSTS->startActivity(Intent(this, OrganizationPostsActivity::class.java).putExtra("organizationId", organizationId))
-            OrganizationCommand.EVENTS->startActivity(Intent(this,EventsActivity::class.java).putExtra("organizationId",organizationId).putExtra("organizationName",d.organization?.name.orEmpty()))
+            OrganizationCommand.POSTS->launchPage(Intent(this, OrganizationPostsActivity::class.java).putExtra("organizationId", organizationId))
+            OrganizationCommand.EVENTS->launchPage(Intent(this,EventsActivity::class.java).putExtra("organizationId",organizationId).putExtra("organizationName",d.organization?.name.orEmpty()))
             OrganizationCommand.CHAT->startActivity(Intent(this,ChatActivity::class.java).putExtra(ChatActivity.EXTRA_ORG_ID,organizationId).putExtra(ChatActivity.EXTRA_ORG_NAME,d.organization?.name.orEmpty()).putExtra(ChatActivity.EXTRA_AS_ADMIN,true).putExtra("organization.officersChat",action.value=="officers"))
             OrganizationCommand.MANAGER_CHAT->openAdminsGroupChat(this,false)
             OrganizationCommand.EDIT_PROFILE->startActivity(Intent(this,EditStudentProfileActivity::class.java))
@@ -104,9 +124,12 @@ class AdminDashboardActivity:AppCompatActivity(),PageSkeletons.Source {
                 if(action.command!=OrganizationCommand.APPROVE&&remarks.isBlank()){(current() as? OrganizationWorkspaceFragment)?.form(R.id.orgWorkspaceRemarks)?.error="Add a reason or message.";return}
                 val decision=when(action.command){OrganizationCommand.APPROVE->"approved";OrganizationCommand.REJECT->"rejected";else->"revision"}
                 val body=JSONObject().put("command",if(action.command==OrganizationCommand.MESSAGE_APPLICANT)"message_applicant" else "review_application").put("membershipId",id).put("remarks",remarks).put("decision",decision)
-                val applicant=d.members.firstOrNull {it.id==id}?.text("fullName").orEmpty()
-                val kind=if(action.command==OrganizationCommand.MESSAGE_APPLICANT)DecisionConfirmation.Kind.MESSAGE else DecisionConfirmation.kind(decision)
-                DecisionConfirmation.show(this,kind,applicant,remarks){save(body)}
+                if(action.command==OrganizationCommand.APPROVE){
+                    val applicant=d.members.firstOrNull {it.id==id}?.text("fullName").orEmpty()
+                    DecisionConfirmation.show(this,DecisionConfirmation.Kind.APPROVE,applicant,remarks){save(body)}
+                } else {
+                    save(body)
+                }
             }
             OrganizationCommand.SAVE_OFFICER,OrganizationCommand.REMOVE_OFFICER->{
                 val fragment=current() as? OrganizationWorkspaceFragment?:return
@@ -123,8 +146,8 @@ class AdminDashboardActivity:AppCompatActivity(),PageSkeletons.Source {
             }
             OrganizationCommand.ARCHIVE,OrganizationCommand.FILTER->Unit
             OrganizationCommand.TAB->OrganizationWorkspaceNavigation.pages.getOrNull(action.value.toIntOrNull()?:-1)?.let {open(it)}
-            OrganizationCommand.FORMS->startActivity(FormsActivity.organization(this,organizationId,d.organization?.name.orEmpty()))
-            OrganizationCommand.CAMPUS_FORMS->startActivity(FormsActivity.campus(this,reference=true))
+            OrganizationCommand.FORMS->launchPage(FormsActivity.organization(this,organizationId,d.organization?.name.orEmpty()))
+            OrganizationCommand.CAMPUS_FORMS->launchPage(FormsActivity.campus(this,reference=true))
         }
     }
     private fun save(body:JSONObject){

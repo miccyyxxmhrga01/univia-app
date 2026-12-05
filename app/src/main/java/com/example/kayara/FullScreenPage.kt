@@ -13,6 +13,12 @@ import androidx.lifecycle.LifecycleOwner
  * Uses the same switch as the staff decision bars (suppressDock), so the two never fight over the dock.
  */
 internal object FullScreenPage {
+    /**
+     * Put on an intent to open a dock page (for example the document page) without the dock: Documents opens files
+     * this way so the whole file browser stays full screen (user request 2026-11-20).
+     */
+    const val EXTRA = "univia.page.fullScreen"
+
     fun dock(activity: Activity?, hidden: Boolean) {
         when (activity) {
             null -> return

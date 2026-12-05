@@ -43,6 +43,13 @@ internal object StudentShowcaseUi {
         setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.home_violet))
         background = context.getDrawable(android.R.drawable.list_selector_background); contentDescription = label
         setPadding(dp(context, 13), dp(context, 13), dp(context, 13), dp(context, 13)); setOnClickListener { action() }
+        // The bell matches every role: a white bell on a tool icon's violet gem (UniviaGlass.bell, 2026-11-20).
+        if (icon == R.drawable.ic_bell) {
+            setImageResource(R.drawable.co_ic_bell); imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE)
+            background = UniviaGlass.bellBackground(resources)
+            val side = (48 - UniviaGlass.BELL_GLYPH) / 2
+            setPadding(dp(context, side), dp(context, side - 1), dp(context, side), dp(context, side + 1))
+        }
     }
     fun row(parent: LinearLayout, title: String, body: String = "", icon: Int = R.drawable.home_forms, action: (() -> Unit)? = null): LinearLayout {
         val context = parent.context

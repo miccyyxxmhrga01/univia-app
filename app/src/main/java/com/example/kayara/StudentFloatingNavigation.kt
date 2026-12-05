@@ -17,7 +17,7 @@ object StudentFloatingNavigation {
         root.setTag(R.id.studentFloatingDockInstalled, true)
         root.findViewById<View>(R.id.customBottomNav)?.let { dock ->
             dock.layoutParams = dock.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
-            addBackdrop(root, dock)
+            // No white band behind the dock any more: it floats see-through over the page (2026-11-19).
         }
         val content = root.findViewById<View>(R.id.mainContentSurface) ?: return
         ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
@@ -29,10 +29,12 @@ object StudentFloatingNavigation {
         }
         val observer = ViewTreeObserver.OnGlobalLayoutListener { update(root) }
         root.viewTreeObserver.addOnGlobalLayoutListener(observer)
+        val scrolled = ViewTreeObserver.OnScrollChangedListener { onScroll(root) }
+        root.viewTreeObserver.addOnScrollChangedListener(scrolled)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = Unit
             override fun onViewDetachedFromWindow(view: View) {
-                if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnGlobalLayoutListener(observer)
+                if (view.viewTreeObserver.isAlive) { view.viewTreeObserver.removeOnGlobalLayoutListener(observer); view.viewTreeObserver.removeOnScrollChangedListener(scrolled) }
             }
         })
         ViewCompat.requestApplyInsets(content)
@@ -43,49 +45,14 @@ object StudentFloatingNavigation {
         val dock = root.findViewById<View>(R.id.customBottomNav) ?: return
         if (dock.visibility == View.VISIBLE && (!dock.isLaidOut || dock.height == 0)) return
         val density = root.resources.displayMetrics.density
-        val overlap = if (dock.visibility == View.VISIBLE && dock.left < content.right && dock.right > content.left)
+        var overlap = if (dock.visibility == View.VISIBLE && dock.left < content.right && dock.right > content.left)
             (content.bottom - dock.top).coerceAtLeast(0) else 0
+        // The compact dock is shorter; keep the full-size clearance so the page doesn't jump while it shrinks.
+        if (root.getTag(R.id.dockCompact) == true) overlap = maxOf(overlap, root.getTag(R.id.dockExpandedOverlap) as? Int ?: 0)
+        else if (overlap > 0) root.setTag(R.id.dockExpandedOverlap, overlap)
         // The last item rests above the backdrop's fade band, so it stays fully readable and tappable.
-        val clearance = if (overlap > 0) overlap + ((BACKDROP_FADE_DP + 8) * density).toInt() else 0
+        val clearance = if (overlap > 0) overlap + (24 * density).toInt() else 0
         insetScrollContent(content, clearance)
-        root.findViewWithTag<View>(BACKDROP_TAG)?.let { backdrop ->
-            val height = if (dock.visibility == View.VISIBLE)
-                (root.height - root.paddingBottom - dock.top + (BACKDROP_FADE_DP * density).toInt()).coerceAtLeast(0) else 0
-            val visibility = if (height > 0) View.VISIBLE else View.GONE
-            if (backdrop.visibility != visibility) backdrop.visibility = visibility
-            if (height > 0 && backdrop.layoutParams.height != height) backdrop.layoutParams = backdrop.layoutParams.apply { this.height = height }
-        }
-    }
-
-    private const val BACKDROP_TAG = "univia.dockBackdrop"
-    private const val BACKDROP_FADE_DP = 16
-
-    /**
-     * A band behind the floating dock: it fades in just above the dock and is nearly opaque canvas
-     * below it. Scrolling content stays visible as it approaches the glass, but text no longer
-     * competes with the tab labels, and taps around the dock land here instead of on hidden content.
-     */
-    private fun addBackdrop(root: View, dock: View) {
-        val parent = root as? androidx.constraintlayout.widget.ConstraintLayout ?: return
-        if (dock.parent !== parent || parent.findViewWithTag<View>(BACKDROP_TAG) != null) return
-        val canvas = root.context.getColor(R.color.student_canvas_bottom) and 0x00FFFFFF
-        val backdrop = View(root.context).apply {
-            tag = BACKDROP_TAG
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(canvas, canvas or 0xD9000000.toInt(), canvas or 0xF5000000.toInt()))
-            isClickable = true
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            visibility = View.GONE
-        }
-        val params = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, 0).apply {
-            startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-        }
-        // Inserted directly beneath the dock: above page content, below the navigation itself.
-        parent.addView(backdrop, parent.indexOfChild(dock), params)
     }
 
     fun configureAssistant(root: View) {
@@ -109,6 +76,63 @@ object StudentFloatingNavigation {
         if (orb.layoutParams.width != size || orb.layoutParams.height != size) {
             orb.layoutParams = orb.layoutParams.apply { width = size; height = size }
         }
+    }
+
+    // ---------- Shrink while scrolling down (user request 2026-11-19) ----------
+    private val offsets = java.util.WeakHashMap<View, Int>()
+
+    private fun forEachVerticalScroller(view: View, action: (View) -> Unit) {
+        val vertical = when (view) {
+            is RecyclerView -> view.layoutManager?.canScrollVertically() == true
+            is ScrollView, is NestedScrollView -> true
+            else -> false
+        }
+        if (vertical) { action(view); return }
+        if (view is ViewGroup) for (index in 0 until view.childCount) forEachVerticalScroller(view.getChildAt(index), action)
+    }
+
+    /** Scrolling down shrinks the dock and hides its labels; scrolling up (or reaching the top) brings it back. */
+    private fun onScroll(root: View) {
+        val content = root.findViewById<ViewGroup>(R.id.mainContentSurface) ?: return
+        val dock = root.findViewById<View>(R.id.customBottomNav) ?: return
+        if (dock.visibility != View.VISIBLE) return
+        var delta = 0; var offset = 0
+        forEachVerticalScroller(content) { scroller ->
+            if (!scroller.isShown) return@forEachVerticalScroller
+            val y = if (scroller is RecyclerView) scroller.computeVerticalScrollOffset() else scroller.scrollY
+            val last = offsets.put(scroller, y) ?: y
+            if (y != last) { delta = y - last; offset = y }
+        }
+        if (delta == 0) return
+        val density = root.resources.displayMetrics.density
+        var travel = root.getTag(R.id.dockScrollTravel) as? Int ?: 0
+        travel = if ((travel > 0) == (delta > 0)) travel + delta else delta
+        root.setTag(R.id.dockScrollTravel, travel)
+        when {
+            offset <= 8 * density -> setCompact(root, false)
+            travel > 14 * density -> setCompact(root, true)
+            travel < -14 * density -> setCompact(root, false)
+        }
+    }
+
+    /** Compact dock: labels fade out and the bar settles a little smaller; full size brings the labels back. */
+    fun setCompact(root: View, compact: Boolean) {
+        if ((root.getTag(R.id.dockCompact) == true) == compact) return
+        val nav = root.findViewById<android.widget.LinearLayout>(R.id.navItemsContainer) ?: return
+        if (nav.orientation == android.widget.LinearLayout.VERTICAL) return
+        val bar = root.findViewById<ViewGroup>(R.id.customBottomNav) ?: return
+        root.setTag(R.id.dockCompact, compact)
+        val motion = StudentPremiumUi.motionEnabled(root.context) && bar.isLaidOut
+        if (motion) android.transition.TransitionManager.beginDelayedTransition(bar, android.transition.TransitionSet()
+            .addTransition(android.transition.Fade()).addTransition(android.transition.ChangeBounds())
+            .setDuration(220).setInterpolator(android.view.animation.PathInterpolator(.2f, 0f, 0f, 1f)))
+        for (i in 0 until nav.childCount) {
+            val label = (nav.getChildAt(i) as? ViewGroup)?.takeIf { it.childCount >= 2 }?.getChildAt(1) as? android.widget.TextView ?: continue
+            label.visibility = if (compact) View.GONE else View.VISIBLE
+        }
+        bar.pivotX = bar.width / 2f; bar.pivotY = bar.height.toFloat()
+        val scale = if (compact) .92f else 1f
+        if (motion) bar.animate().scaleX(scale).scaleY(scale).setDuration(220).start() else { bar.scaleX = scale; bar.scaleY = scale }
     }
 
     fun insetScrollContent(content: View, clearance: Int) {

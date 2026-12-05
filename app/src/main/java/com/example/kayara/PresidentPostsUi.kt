@@ -3,6 +3,7 @@ package com.example.kayara
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.text.InputFilter
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,6 +12,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.RecyclerView
@@ -26,10 +29,38 @@ import com.example.kayara.CoordinatorKit as K
  */
 internal class PresidentPostsUi(c: Context, organizationName: String, back: () -> Unit, compose: () -> Unit) {
     /** Post types match the Student feed's filters (StudentExploreFilter.category). */
-    enum class Kind(val key: String, val label: String, val icon: Int, val tip: String, val template: String) {
-        ANNOUNCEMENT("announcement", "Announcement", R.drawable.co_ic_megaphone, "Lead with what changed and who it's for.", "What: \nFor: \nWhen: "),
-        EVENT("event", "Event", R.drawable.co_ic_calendar, "Include the date, time and venue.", "Event: \nDate and time: \nVenue: \nWho can join: "),
-        UPDATE("update", "Update", R.drawable.home_layers, "Share news, results or reminders.", "Update: \nDetails: ")
+    enum class Kind(
+        val key: String,
+        val label: String,
+        val icon: Int,
+        val tip: String,
+        val hint: String,
+        val template: String
+    ) {
+        ANNOUNCEMENT(
+            "announcement",
+            "Announcement",
+            R.drawable.co_ic_megaphone,
+            "Lead with what changed and who it's for.",
+            "Share an announcement, deadline, or campus-wide notice…",
+            "What: \nFor: \nWhen: "
+        ),
+        EVENT(
+            "event",
+            "Event",
+            R.drawable.co_ic_calendar,
+            "Include the date, time and venue.",
+            "Share the event highlights, schedule, and who can join…",
+            "Event: \nDate and time: \nVenue: \nWho can join: "
+        ),
+        UPDATE(
+            "update",
+            "Update",
+            R.drawable.home_layers,
+            "Share news, results or reminders.",
+            "Share recent progress, results, or a quick reminder…",
+            "Update: \nDetails: "
+        )
     }
 
     private val org = organizationName.ifBlank { "Organization" }
@@ -88,6 +119,13 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
     var filter = "all"
         private set
     var onFilter: (() -> Unit)? = null
+    var onSwitchMode: ((Boolean) -> Unit)? = null
+    var selectedPhotosProvider: (() -> List<Uri>)? = null
+    private var totalPosts = 0
+    private var composerOpen = true
+    private lateinit var modeCreate: TextView
+    private lateinit var modePublished: TextView
+    private lateinit var quickTemplate: TextView
     private val filterHost = K.column(c).apply { setPadding(dp(16), 0, dp(16), 0) }
     private val empty = K.column(c).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }
     private val summaryPhoto = ImageView(c).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -103,6 +141,27 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         header.addView(publishSlot)
         root.addView(header)
         root.addView(View(c).apply { setBackgroundColor(0x1F3B176A) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1))))
+
+        val switcher = K.hRow(c).apply {
+            background = K.surface(c, CoordinatorSurface.RECESSED, 18f)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        fun modeTab(text: String, openComposer: Boolean) = K.text(c, text, 12.5f, 1, c.getColor(R.color.co_deep)).apply {
+            gravity = Gravity.CENTER
+            minimumHeight = dp(36)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            isClickable = true; isFocusable = true
+            setOnClickListener {
+                if (composerOpen != openComposer) {
+                    onSwitchMode?.invoke(openComposer) ?: showComposer(openComposer)
+                }
+            }
+        }
+        modeCreate = modeTab("Create post", true)
+        modePublished = modeTab("Published", false)
+        switcher.addView(modeCreate, LinearLayout.LayoutParams(0, -2, 1f))
+        switcher.addView(modePublished, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(switcher, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(16), dp(10), dp(16), dp(2)) })
 
         // Organization, author and the public audience.
         val identity = K.hRow(c).apply { gravity = Gravity.TOP }
@@ -123,9 +182,17 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         val card = K.column(c).apply { background = K.surface(c, CoordinatorSurface.GLASS, 20f); setPadding(dp(16), dp(10), dp(16), dp(4)) }
         card.addView(input, LinearLayout.LayoutParams(-1, -2))
         card.addView(View(c).apply { setBackgroundColor(c.getColor(R.color.co_line)) }, LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply { topMargin = dp(6) })
-        val foot = K.hRow(c).apply { minimumHeight = dp(40) }
+        val foot = K.hRow(c).apply { minimumHeight = dp(40); setPadding(0, dp(4), 0, dp(4)) }
         foot.addView(K.icon(c, R.drawable.home_sparkle, c.getColor(R.color.co_violet), 14), LinearLayout.LayoutParams(dp(14), dp(14)))
         foot.addView(tip, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6); marginEnd = dp(8) })
+        quickTemplate = K.text(c, "Template", 11.5f, 1, c.getColor(R.color.co_violet)).apply {
+            background = GradientDrawable().apply { setColor(0xFFEFE7FD.toInt()); cornerRadius = dp(999).toFloat() }
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            isClickable = true; isFocusable = true
+            contentDescription = "Insert post template"
+            setOnClickListener { insertTemplate() }
+        }
+        foot.addView(quickTemplate, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         foot.addView(counter)
         card.addView(foot)
         K.add(content, card, 14)
@@ -141,7 +208,9 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         addPhotos.addView(K.tile(c, R.drawable.ic_post_photo, K.Tone.VIOLET, 44))
         val copy = K.column(c)
         copy.addView(K.text(c, "Add photos or flyers", 14f, 1, c.getColor(R.color.co_deep)))
-        copy.addView(photoCount, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+        copy.addView(K.secondary(c, "Up to 100 photos · Flyers, posters or highlights", 11.5f),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        copy.addView(photoCount, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         addPhotos.addView(copy, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
         addPhotos.addView(K.text(c, "+ Add", 12f, 1, c.getColor(R.color.co_violet)).apply {
             background = GradientDrawable().apply { setColor(0xFFEFE7FD.toInt()); cornerRadius = dp(999).toFloat() }
@@ -189,6 +258,7 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         feedPage.addView(empty)
         feedPage.addView(feed, LinearLayout.LayoutParams(-1, 0, 1f)); root.addView(feedPage, LinearLayout.LayoutParams(-1, 0, 1f))
         tip.text = kind.tip
+        input.hint = kind.hint
         paintPublish(false)
         showComposer(true)
     }
@@ -238,7 +308,7 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
                     LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
                 contentDescription = k.label + " post"; isSelected = on; isClickable = true; isFocusable = true
                 ViewCompat.setStateDescription(this, if (on) "Selected" else "Not selected")
-                setOnClickListener { if (category != k.key) { category = k.key; tip.text = k.tip; drawKinds() } }
+                setOnClickListener { if (category != k.key) { category = k.key; tip.text = k.tip; input.hint = k.hint; drawKinds() } }
                 CoordinatorUi.interactive(this, 21, choice = true)
             }
             kinds.addView(chip, LinearLayout.LayoutParams(0, -2, if (k == Kind.ANNOUNCEMENT) 1.35f else 1f).apply { if (k != Kind.entries.last()) marginEnd = dp(6) })
@@ -284,14 +354,39 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         val head = K.hRow(c)
         head.addView(StudentShowcaseUi.avatar(c, org, avatarUrl.orEmpty(), 40))
         val who = K.column(c)
-        who.addView(K.text(c, org, 14f, 1, c.getColor(R.color.co_deep)))
-        who.addView(K.secondary(c, "Just now · ${kind.label}", 11.5f))
+        who.addView(nameWithCheck(c, org, 14f))
+        who.addView(K.secondary(c, "${kind.label} · Campus feed · Just now", 11.5f))
         head.addView(who, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         K.add(post, head, 12)
         val body = input.text.toString().trim()
         K.add(post, K.text(c, body.ifBlank { "Your text appears here." }, 14f, 0,
             c.getColor(if (body.isBlank()) R.color.co_ink_secondary else R.color.co_ink)).apply { setLineSpacing(dp(3).toFloat(), 1f) }, 8)
-        if (previews.childCount > 0) K.add(post, K.fact(c, R.drawable.ic_post_photo, photoCount.text), 0)
+        val selectedUris = selectedPhotosProvider?.invoke().orEmpty()
+        if (selectedUris.isNotEmpty()) {
+            val coverWrap = FrameLayout(c)
+            val coverImg = ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = K.surface(c, CoordinatorSurface.RECESSED, 16f)
+                clipToOutline = true
+                contentDescription = "Post cover photo preview"
+            }
+            coverWrap.addView(coverImg, FrameLayout.LayoutParams(-1, dp(180)))
+            Glide.with(c).load(selectedUris.first()).centerCrop().into(coverImg)
+            coverWrap.addView(K.text(c, "Cover", 11f, 1, Color.WHITE).apply {
+                background = GradientDrawable().apply { setColor(0xB33B176A.toInt()); cornerRadius = dp(999).toFloat() }
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+            }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { topMargin = dp(8); marginStart = dp(8) })
+            if (selectedUris.size > 1) {
+                coverWrap.addView(K.text(c, "+${selectedUris.size - 1} more", 11.5f, 1, Color.WHITE).apply {
+                    background = GradientDrawable().apply { setColor(0xCC1E1035.toInt()); cornerRadius = dp(999).toFloat() }
+                    setPadding(dp(10), dp(5), dp(10), dp(5))
+                }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(8); marginEnd = dp(8) })
+            }
+            K.add(post, coverWrap, 8)
+            K.add(post, K.fact(c, R.drawable.ic_post_photo, photoCount.text), 0)
+        } else if (previews.childCount > 0) {
+            K.add(post, K.fact(c, R.drawable.ic_post_photo, photoCount.text), 0)
+        }
         K.add(sheet, K.button(c, "Keep editing", K.Style.SECONDARY) { dialog.dismiss() }, 0)
         dialog.setContentView(sheet)
         dialog.setOnShowListener {
@@ -345,10 +440,28 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
 
     fun restoreCategory(value: String?) {
         val chosen = Kind.entries.firstOrNull { it.key == value } ?: return
-        category = chosen.key; tip.text = chosen.tip; drawKinds()
+        category = chosen.key; tip.text = chosen.tip; input.hint = chosen.hint; drawKinds()
+    }
+
+    fun setPostCount(count: Int) {
+        totalPosts = count.coerceAtLeast(0)
+        paintMode()
+    }
+
+    private fun paintMode() {
+        val c = ctx
+        modeCreate.text = "Create post"
+        modePublished.text = if (totalPosts > 0) "Published ($totalPosts)" else "Published"
+        listOf(modeCreate to composerOpen, modePublished to !composerOpen).forEach { (tab, active) ->
+            tab.background = if (active) K.surface(c, CoordinatorSurface.RAISED, 14f) else null
+            tab.setTextColor(c.getColor(if (active) R.color.co_deep else R.color.co_ink_secondary))
+            tab.typeface = ResourcesCompat.getFont(c, if (active) R.font.poppins_semibold else R.font.poppins_regular)
+        }
     }
 
     fun showComposer(show: Boolean) {
+        composerOpen = show
+        paintMode()
         title.text = if (show) "Create post" else "Organization posts"
         title.setTag(R.id.navLabelFitted, null); title.requestLayout()
         editor.visibility = if (show) View.VISIBLE else View.GONE
@@ -373,6 +486,7 @@ internal class PresidentPostsUi(c: Context, organizationName: String, back: () -
         val canAdd = !busy && photoCount < 100
         addPhotos.isEnabled = canAdd; addPhotos.alpha = if (canAdd) 1f else .55f
         removePhotos.isEnabled = !busy
+        quickTemplate.isEnabled = !busy; quickTemplate.alpha = if (busy) .55f else 1f
         tools.forEach { it.isEnabled = !busy; it.alpha = if (busy) .55f else 1f }
         val ready = !busy && (input.text.isNotBlank() || photoCount > 0)
         publish.isEnabled = ready

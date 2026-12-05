@@ -1,99 +1,163 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Smart Match pop-up, "Find an organization for me" (redesign 2026-11-21): AI header with the violet gem, two numbered
+    steps (interest chips with icons, an optional note), the glossy Find my matches button, then the matches as glass
+    cards. Sheet background, chips, cards, skeletons and states are built in SmartMatchActivity / SmartMatchUi.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/smartmatchSheet"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_card"
     android:orientation="vertical">
 
-    <!-- BOTTOM SHEET HANDLE -->
-
-    <LinearLayout
+    <!-- Handle -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="24dp"
-        android:gravity="center"
-        android:background="@color/surface_card">
+        android:layout_height="22dp">
 
         <View
-            android:layout_width="45dp"
-            android:layout_height="5dp"
-            android:background="@color/surface_muted" />
+            android:id="@+id/smartmatchHandle"
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center" />
+
+    </FrameLayout>
+
+    <!-- Header: stays in place while the sheet scrolls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <FrameLayout
+            android:id="@+id/smartmatchGem"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/smartmatchTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="@font/poppins_bold"
+                android:includeFontPadding="false"
+                android:text="@string/smart_match_title"
+                android:textColor="@color/co_deep"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/smartmatchPowered"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:drawablePadding="4dp"
+                android:fontFamily="@font/poppins_semibold"
+                android:includeFontPadding="false"
+                android:text="@string/smart_match_powered"
+                android:textColor="@color/co_violet"
+                android:textSize="11sp" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/smartmatchBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/ui_close"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/co_ic_close"
+            app:tint="@color/co_deep" />
 
     </LinearLayout>
 
-    <!-- SCROLLABLE BOTTOM SHEET -->
-
     <ScrollView
+        android:id="@+id/smartmatchScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true"
-        android:background="@color/surface_card">
+        android:overScrollMode="never">
 
         <LinearLayout
+            android:id="@+id/smartmatchBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="20dp"
+            android:paddingTop="4dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="30dp">
+            android:paddingBottom="28dp">
 
-            <!-- TITLE AND CLOSE BUTTON -->
+            <TextView
+                android:id="@+id/smartmatchIntro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_regular"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/smart_match_intro"
+                android:textColor="@color/co_ink_secondary"
+                android:textSize="13sp" />
 
+            <!-- Step 1: interests -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/smartmatchStepOne"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:text="1"
+                    android:textColor="@android:color/white"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Find My Organization"
-                    android:textColor="@color/brand_navy"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
+                    android:accessibilityHeading="true"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:includeFontPadding="false"
+                    android:text="@string/smart_match_interests_label"
+                    android:textColor="@color/co_deep"
+                    android:textSize="14sp" />
 
                 <TextView
-                    android:id="@+id/smartmatchBack"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:text="×"
-                    android:textSize="27sp"
-                    android:textColor="@color/text_secondary"
-                    android:background="@color/surface"
-                    android:contentDescription="@string/ui_close"
-                    android:clickable="true"
-                    android:focusable="true" />
+                    android:id="@+id/smartmatchSelectedCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/co_violet"
+                    android:textSize="11sp" />
 
             </LinearLayout>
-
-            <!-- DESCRIPTION -->
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Discover campus organizations that match your interests, skills, and goals."
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
-
-            <!-- INTERESTS LABEL -->
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="25dp"
-                android:layout_marginBottom="13dp"
-                android:text="SELECT YOUR INTERESTS"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <!-- INTEREST OPTIONS -->
 
             <LinearLayout
                 android:id="@+id/smartmatchInterestContainer"
@@ -101,68 +165,145 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <!-- ADDITIONAL INTEREST -->
-
             <TextView
+                android:id="@+id/smartmatchInterestError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:layout_marginBottom="10dp"
-                android:text="OTHER INTERESTS (OPTIONAL)"
-                android:textColor="@color/text_primary"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/poppins_regular"
+                android:text="@string/smart_match_pick_one"
+                android:textColor="@color/co_bad"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                android:visibility="gone" />
+
+            <!-- Step 2: optional note -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/smartmatchStepTwo"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:text="2"
+                    android:textColor="@android:color/white"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:includeFontPadding="false"
+                    android:text="@string/smart_match_other_label"
+                    android:textColor="@color/co_deep"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/poppins_regular"
+                    android:includeFontPadding="false"
+                    android:text="@string/smart_match_optional"
+                    android:textColor="@color/co_ink_secondary"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/smartmatchOtherInterest"
                 android:layout_width="match_parent"
-                android:layout_height="90dp"
-                android:background="@color/surface"
-                android:gravity="top"
-                android:padding="14dp"
-                android:hint="Tell us what you enjoy doing..."
-                android:textColor="@color/brand_navy"
-                android:textColorHint="@color/text_hint"
-                android:textSize="13sp"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/poppins_regular"
+                android:gravity="top|start"
+                android:hint="@string/smart_match_other_hint"
+                android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
-                android:maxLength="100" />
+                android:maxLength="100"
+                android:minHeight="84dp"
+                android:textColor="@color/co_ink"
+                android:textColorHint="@color/co_ink_secondary"
+                android:textSize="13sp" />
 
-            <!-- FIND MATCH BUTTON -->
+            <TextView
+                android:id="@+id/smartmatchOtherCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/poppins_regular"
+                android:gravity="end"
+                android:importantForAccessibility="no"
+                android:text="0/100"
+                android:textColor="@color/co_ink_secondary"
+                android:textSize="11sp" />
 
+            <!-- Find button: glossy violet (SmartMatchUi.aiButton) -->
             <TextView
                 android:id="@+id/smartmatchFindButton"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="22dp"
-                android:gravity="center"
-                android:background="@color/surface"
-                android:text="✦  Find My Match"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:clickable="true"
-                android:focusable="true" />
-
-            <!-- LOADING INDICATOR: the Univia orbit, as everywhere else in the app -->
-
-            <com.example.kayara.UniviaLoadingIndicator
-                android:id="@+id/smartmatchProgress"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="18dp"
-                android:visibility="gone" />
-
-            <!-- AI RECOMMENDATIONS -->
+                android:drawablePadding="8dp"
+                android:focusable="true"
+                android:fontFamily="@font/poppins_semibold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:minHeight="62dp"
+                android:text="@string/smart_match_find"
+                android:textColor="@android:color/white"
+                android:textSize="15sp" />
 
             <TextView
-                android:id="@+id/smartmatchStatus"
+                android:id="@+id/smartmatchDisclaimer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="23dp"
-                android:text="Select your interests to get started."
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/poppins_regular"
+                android:gravity="center"
+                android:text="@string/smart_match_disclaimer"
+                android:textColor="@color/co_ink_secondary"
+                android:textSize="11sp" />
+
+            <!-- Progress line: the Univia orbit and what is happening -->
+            <LinearLayout
+                android:id="@+id/smartmatchStatusRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.example.kayara.UniviaLoadingIndicator
+                    android:id="@+id/smartmatchProgress"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/smartmatchStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
+                    android:fontFamily="@font/poppins_regular"
+                    android:textColor="@color/co_ink_secondary"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/smartmatchResults"

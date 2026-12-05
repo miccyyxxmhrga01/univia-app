@@ -6,11 +6,10 @@ import android.widget.*
 import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
-import androidx.fragment.app.Fragment
 import com.example.kayara.CoordinatorKit as K
 
 /** Officer workspace page in the approved redesign; every action still reaches OfficerWorkspaceActivity.perform. */
-internal class OfficerWorkspaceFragment:Fragment() {
+internal class OfficerWorkspaceFragment : DockPageFragment() {
     companion object {fun create(page:OfficerPage,id:String="",filter:Int=0)=OfficerWorkspaceFragment().apply {arguments=Bundle().apply {putString("page",page.name);putString("entity",id);putInt("filter",filter)}}}
     val page get()=OfficerPage.valueOf(arguments?.getString("page")?:"HOME")
     private var filter=0;private var query="";private var entity=""
@@ -102,9 +101,17 @@ internal class OfficerWorkspaceFragment:Fragment() {
     }
     override fun onResume(){super.onResume();refresh();owner?.updateNavigation(page.tab);syncDock()}
     override fun onPause(){owner?.suppressDock(false);super.onPause()}
-    override fun onHiddenChanged(hidden:Boolean){super.onHiddenChanged(hidden);if(hidden)owner?.suppressDock(false) else {syncDock();TabMotion.enter(view,TabMotion.step("officer",page.tab))}}
-    // Smooth tab changes (user request 2026-11-14): pages slide toward the tapped dock icon as they appear.
-    override fun onViewCreated(view:View,state:Bundle?){super.onViewCreated(view,state);if(state==null)TabMotion.enter(view,TabMotion.step("officer",page.tab))}
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden) owner?.suppressDock(false) else {
+            syncDock()
+            if (page !in OfficerWorkspaceNavigation.pages) TabMotion.enterDetail(view)
+        }
+    }
+    override fun onViewCreated(view: View, state: Bundle?) {
+        super.onViewCreated(view, state)
+        if (state == null && page !in OfficerWorkspaceNavigation.pages) TabMotion.enterDetail(view)
+    }
     override fun onSaveInstanceState(state:Bundle){state.putInt("filter",filter);state.putString("query",query);state.putString("entity",entity);super.onSaveInstanceState(state)}
     override fun onDestroyView(){body=null;bar=null;chips=null;searchField=null;brandSub=null;super.onDestroyView()}
 }

@@ -254,6 +254,11 @@ class AdminDashboardFragment : Fragment() {
         // Posts opens the organization's posts first; "New post" opens the composer (bug fix 2026-11-17).
         composing = savedInstanceState?.getBoolean("composing") ?: (activity?.intent?.getBooleanExtra("compose", false) == true)
         postingUi.onFilter = { showPosts() }
+        postingUi.selectedPhotosProvider = { selectedImageUris.toList() }
+        postingUi.onSwitchMode = { openComposer ->
+            composing = openComposer
+            postingUi.showComposer(composing)
+        }
         pendingPostId = savedInstanceState?.getString("pendingPostId")
         etComposeText.setText(savedInstanceState?.getString("postDraft").orEmpty())
         postingUi.restoreCategory(savedInstanceState?.getString("postCategory"))
@@ -580,6 +585,7 @@ class AdminDashboardFragment : Fragment() {
                     }
 
                 allPosts = newPosts
+                postingUi.setPostCount(newPosts.size)
                 showPosts()
                 postingUi.status.text = "BISU Balilihan · " + if (newPosts.isEmpty()) "No posts yet" else "${newPosts.size} post${if (newPosts.size == 1) "" else "s"}"
                 postingUi.status.setOnClickListener(null)
@@ -1465,13 +1471,15 @@ class AdminDashboardFragment : Fragment() {
     }
 
     private fun showSelectedPhotos() {
+        val ctx = requireContext()
+        val addButton = view?.findViewById<View>(R.id.btnAddPhoto)
         photoPreviewList.removeAllViews()
         photoPreviewContainer.visibility = if (selectedImageUris.isEmpty()) View.GONE else View.VISIBLE
         tvPhotoCount.text = if (selectedImageUris.isEmpty()) "Photos are optional" else "${selectedImageUris.size} of 100 photos"
-        val thumbnails = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
+        val thumbnails = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         selectedImageUris.toList().forEachIndexed { index, uri ->
-            val frame = android.widget.FrameLayout(requireContext())
-            val photo = ImageView(requireContext()).apply {
+            val frame = android.widget.FrameLayout(ctx)
+            val photo = ImageView(ctx).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 background = CoordinatorKit.surface(context, CoordinatorSurface.RECESSED, 18f)
                 clipToOutline = true
@@ -1479,7 +1487,23 @@ class AdminDashboardFragment : Fragment() {
             }
             frame.addView(photo, android.widget.FrameLayout.LayoutParams(-1, dpToPx(if (index == 0) 210 else 92)))
             Glide.with(this).load(uri).centerCrop().into(photo)
-            val remove = CoordinatorKit.iconButton(requireContext(), R.drawable.co_ic_close, "Remove photo ${index + 1}") {
+            if (index == 0) {
+                val coverBadge = android.widget.TextView(ctx).apply {
+                    text = "Cover"
+                    textSize = 11f
+                    setTextColor(android.graphics.Color.WHITE)
+                    typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.poppins_semibold)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(0xB33B176A.toInt())
+                        cornerRadius = dpToPx(999).toFloat()
+                    }
+                    setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4))
+                }
+                frame.addView(coverBadge, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP or android.view.Gravity.START).apply {
+                    topMargin = dpToPx(10); marginStart = dpToPx(10)
+                })
+            }
+            val remove = CoordinatorKit.iconButton(ctx, R.drawable.co_ic_close, "Remove photo ${index + 1}") {
                 if (!isUploading) { selectedImageUris.remove(uri); showSelectedPhotos() }
             }
             frame.addView(remove, android.widget.FrameLayout.LayoutParams(dpToPx(48), dpToPx(48), android.view.Gravity.TOP or android.view.Gravity.END).apply {
@@ -1488,7 +1512,25 @@ class AdminDashboardFragment : Fragment() {
             if (index == 0) photoPreviewList.addView(frame, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpToPx(12) })
             else thumbnails.addView(frame, LinearLayout.LayoutParams(dpToPx(92), dpToPx(92)).apply { marginEnd = dpToPx(8) })
         }
-        if (thumbnails.childCount > 0) photoPreviewList.addView(android.widget.HorizontalScrollView(requireContext()).apply {
+        if (selectedImageUris.isNotEmpty() && selectedImageUris.size < 100 && addButton != null) {
+            val addMore = android.widget.TextView(ctx).apply {
+                text = "+ Add"
+                textSize = 12.5f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(ctx.getColor(R.color.co_violet))
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.poppins_semibold)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xB3FFFFFF.toInt())
+                    cornerRadius = dpToPx(18).toFloat()
+                    setStroke(dpToPx(1), 0xFFC9B8DE.toInt(), dpToPx(5).toFloat(), dpToPx(4).toFloat())
+                }
+                isClickable = true; isFocusable = true
+                contentDescription = "Add more photos"
+                setOnClickListener { if (!isUploading) addButton.performClick() }
+            }
+            thumbnails.addView(addMore, LinearLayout.LayoutParams(dpToPx(92), dpToPx(92)))
+        }
+        if (thumbnails.childCount > 0) photoPreviewList.addView(android.widget.HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false; addView(thumbnails)
         })
         updatePublishButton()

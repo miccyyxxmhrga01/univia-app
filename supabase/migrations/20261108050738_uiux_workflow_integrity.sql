@@ -219,7 +219,7 @@ begin
     if process_kind='organization_registration' then
         name:=btrim(coalesce(p_request->>'organizationName',''));description:=btrim(coalesce(p_request->>'organizationDescription',''));
         if length(name) not between 2 and 150 or length(description) not between 1 and 5000 then
-            raise exception 'Enter an organization name (2?150 characters) and description (up to 5000 characters).' using errcode='22023'; end if;
+            raise exception 'Enter an organization name (2 to 150 characters) and description (up to 5000 characters).' using errcode='22023'; end if;
         next_data:=next_data||jsonb_build_object('applicationId',split_part(existing_path,'/',2),'uid',uid,'role','admin','email',p_actor->>'email',
             'fullName',coalesce(profile->>'fullName',concat_ws(' ',profile->>'firstName',profile->>'lastName')),'username',coalesce(profile->>'username',''),
             'organizationName',name,'organizationDescription',description,'organizationId','','createdAt',coalesce(existing->'createdAt',now_value),

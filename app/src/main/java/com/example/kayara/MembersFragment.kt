@@ -1,8 +1,7 @@
 package com.example.kayara
 
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,20 +10,23 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.NestedScrollView
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import com.example.kayara.CoordinatorKit as K
 import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 
 class MembersFragment : Fragment() {
 
-    private lateinit var memberAdapter: MemberAdapter
-
-    private lateinit var chipAll: TextView
-    private lateinit var chipOfficers: TextView
-    private lateinit var chipPending: TextView
+    private lateinit var summaryHost: LinearLayout
+    private lateinit var chipsHost: LinearLayout
+    private lateinit var listHost: LinearLayout
+    private lateinit var searchEdit: EditText
+    private var membersLoaded = false
+    private var loadError: String? = null
+    private var searchQuery = ""
 
     private val db =
         SupabaseDatabase.getInstance()
@@ -173,296 +175,225 @@ class MembersFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        FullScreenPage.attach(this)
+        val c = inflater.context
+        val root = K.column(c).apply {
+            background = UniviaGlass.AuraDrawable(resources)
+            fitsSystemWindows = true
+        }
+        val scroll = NestedScrollView(c).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+        }
+        val col = K.column(c).apply {
+            setPadding(K.dp(c, 16), K.dp(c, 8), K.dp(c, 16), K.dp(c, 28))
+        }
+        scroll.addView(col)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, -1))
 
-        val view =
-            inflater.inflate(
-                R.layout.fragment_members,
-                container,
-                false
-            )
+        K.header(col, "Members", "Approved members and requests", back = {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        })
 
-        val rvMembers =
-            view.findViewById<RecyclerView>(
-                R.id.rvMembers
-            )
+        summaryHost = K.column(c)
+        col.addView(summaryHost)
 
-        val etSearchMember =
-            view.findViewById<EditText>(
-                R.id.etSearchMember
-            )
-
-        chipAll =
-            view.findViewById(
-                R.id.chipAllMembers
-            )
-
-        chipOfficers =
-            view.findViewById(
-                R.id.chipOfficers
-            )
-
-        chipPending =
-            view.findViewById(
-                R.id.chipPendingMembers
-            )
-
-        // =====================================================
-        // RECYCLER VIEW
-        // =====================================================
-
-        rvMembers.layoutManager =
-            LinearLayoutManager(
-                requireContext()
-            )
-
-        memberAdapter =
-            MemberAdapter(
-                fullList = members,
-
-                onApprove = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        approveMember(
-                            member
-                        )
-                    }
-                },
-
-                onReject = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        rejectMember(
-                            member
-                        )
-                    }
-                },
-
-                onAssignOfficer = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        showAssignPositionDialog(
-                            member
-                        )
-                    }
-                },
-
-                onViewDocuments = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        showDocumentsDialog(
-                            member
-                        )
-                    }
-                },
-
-                onItemClick = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        if (
-                            member.role == "pending"
-                        ) {
-
-                            // Pending applicant:
-                            // keep existing application-details screen.
-                            showApplicantDetails(
-                                member
-                            )
-
-                        } else {
-
-                            // Approved member/officer:
-                            // open their REAL student profile.
-                            openStudentProfile(
-                                member
-                            )
-                        }
-                    }
-                },
-
-
-
-                // =================================================
-                // NEW: REMOVE ACTIVE MEMBER / OFFICER
-                // =================================================
-
-                onRemoveMember = { position ->
-
-                    val member =
-                        memberAdapter.getMemberAt(
-                            position
-                        )
-
-                    if (member != null) {
-
-                        showRemoveMemberConfirmation(
-                            member
-                        )
-                    }
-                }
-            )
-
-        rvMembers.adapter =
-            memberAdapter
-
-        // =====================================================
-        // INITIAL FILTER
-        // =====================================================
-
-        setActiveChip(
-            when (
-                currentFilter
-            ) {
-
-                "officer" ->
-                    chipOfficers
-
-                "pending" ->
-                    chipPending
-
-                else ->
-                    chipAll
+        searchEdit = EditText(c).apply {
+            id = R.id.etSearchMember
+            hint = "Search name, student ID, or position"
+            setSingleLine()
+            minimumHeight = K.dp(c, 48)
+            setTextColor(c.getColor(R.color.co_ink))
+            setHintTextColor(0xFF6B5B7D.toInt())
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(c, R.font.poppins_regular)
+            doAfterTextChanged { text ->
+                searchQuery = text?.toString().orEmpty()
+                if (membersLoaded) renderMembers()
             }
-        )
+        }
+        K.add(col, CoordinatorUi.searchBox(searchEdit).apply {
+            background = K.surface(c, CoordinatorSurface.RECESSED, 24f)
+            setPadding(K.dp(c, 16), 0, 0, 0)
+        }, 12)
 
+        chipsHost = K.column(c)
+        col.addView(chipsHost)
+
+        listHost = K.column(c)
+        col.addView(listHost)
+
+        K.loading(listHost, "Loading members…", rows = 4, kind = PageSkeletons.Kind.LIST)
+        UniviaPressFeedback.install(root)
         loadMembers()
-
-        // =====================================================
-        // ALL
-        // =====================================================
-
-        chipAll.setOnClickListener {
-
-            currentFilter =
-                "all"
-
-            setActiveChip(
-                chipAll
-            )
-
-            memberAdapter.filter(
-                "all"
-            )
-        }
-
-        // =====================================================
-        // OFFICERS
-        // =====================================================
-
-        chipOfficers.setOnClickListener {
-
-            currentFilter =
-                "officer"
-
-            setActiveChip(
-                chipOfficers
-            )
-
-            memberAdapter.filter(
-                "officer"
-            )
-        }
-
-        // =====================================================
-        // PENDING
-        // =====================================================
-
-        chipPending.setOnClickListener {
-
-            currentFilter =
-                "pending"
-
-            setActiveChip(
-                chipPending
-            )
-
-            memberAdapter.filter(
-                "pending"
-            )
-        }
-
-        // =====================================================
-        // SEARCH
-        // =====================================================
-
-        etSearchMember
-            .addTextChangedListener(
-                object : TextWatcher {
-
-                    override fun beforeTextChanged(
-                        s: CharSequence?,
-                        start: Int,
-                        count: Int,
-                        after: Int
-                    ) {
-                    }
-
-                    override fun onTextChanged(
-                        s: CharSequence?,
-                        start: Int,
-                        before: Int,
-                        count: Int
-                    ) {
-
-                        memberAdapter.search(
-                            s.toString()
-                        )
-                    }
-
-                    override fun afterTextChanged(
-                        s: Editable?
-                    ) {
-                    }
-                }
-            )
-
-        return view
+        return root
     }
 
-    // =========================================================
-    // REFRESH
-    // =========================================================
-
     private fun refreshList() {
+        membersLoaded = true
+        loadError = null
+        renderMembers()
+    }
 
-        memberAdapter.updateList(
-            members
+    private fun showMemberMenu(member: MemberModel) {
+        if (!isAdded) return
+        val c = requireContext()
+        val items = mutableListOf<Triple<Int, String, () -> Unit>>()
+        if (member.role == "pending") {
+            items += Triple(R.drawable.co_ic_info, "View application") { showApplicantDetails(member) }
+            items += Triple(R.drawable.co_ic_check, "Approve member") { approveMember(member) }
+            items += Triple(R.drawable.co_ic_close, "Reject application") { rejectMember(member) }
+        } else {
+            items += Triple(R.drawable.co_ic_user, "Open profile") { openStudentProfile(member) }
+            items += Triple(R.drawable.co_ic_id_card, if (member.role == "officer") "Change officer position" else "Assign officer position") {
+                showAssignPositionDialog(member)
+            }
+            if (member.documents.isNotEmpty()) {
+                items += Triple(R.drawable.co_ic_paperclip, "View submitted documents") { showDocumentsDialog(member) }
+            }
+            items += Triple(R.drawable.co_ic_trash, "Remove member") { showRemoveMemberConfirmation(member) }
+        }
+        K.menuSheet(c, member.fullName.ifBlank { "Member options" }, items)
+    }
+
+    private fun renderMembers() {
+        if (!isAdded || !::listHost.isInitialized) return
+        val c = requireContext()
+        K.cancelSkeleton(listHost)
+
+        val approvedCount = members.count { it.role != "pending" }
+        val officerCount = members.count { it.role == "officer" }
+        val pendingCount = members.count { it.role == "pending" }
+
+        summaryHost.removeAllViews()
+        if (membersLoaded) {
+            val stats = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                Triple(approvedCount, "Approved", R.color.co_deep),
+                Triple(officerCount, "Officers", R.color.co_violet),
+                Triple(pendingCount, "Pending", R.color.co_warn)
+            ).forEachIndexed { idx, (value, label, colorRes) ->
+                val tile = K.column(c).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    background = K.surface(c, CoordinatorSurface.GLASS, 16f)
+                    setPadding(K.dp(c, 8), K.dp(c, 10), K.dp(c, 8), K.dp(c, 10))
+                }
+                tile.addView(K.text(c, value.toString(), 17f, 2, c.getColor(colorRes)).apply { gravity = Gravity.CENTER })
+                tile.addView(K.secondary(c, label, 11f).apply { gravity = Gravity.CENTER })
+                stats.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (idx < 2) marginEnd = K.dp(c, 8)
+                })
+            }
+            K.add(summaryHost, stats, 12)
+        }
+
+        chipsHost.removeAllViews()
+        val selectedIdx = when (currentFilter) {
+            "officer" -> 1
+            "pending" -> 2
+            else -> 0
+        }
+        K.chips(
+            chipsHost,
+            listOf(
+                "All" to if (membersLoaded) members.size else null,
+                "Officers" to if (membersLoaded) officerCount else null,
+                "Pending" to if (membersLoaded) pendingCount else null
+            ),
+            selectedIdx
+        ) { next ->
+            currentFilter = when (next) {
+                1 -> "officer"
+                2 -> "pending"
+                else -> "all"
+            }
+            if (membersLoaded) renderMembers()
+        }
+
+        listHost.removeAllViews()
+        if (!membersLoaded && loadError != null) {
+            K.state(
+                listHost,
+                R.drawable.co_ic_wifi_off,
+                "Couldn’t load members",
+                loadError.orEmpty(),
+                "Try again" to {
+                    loadError = null
+                    K.loading(listHost, "Loading members…", rows = 4, kind = PageSkeletons.Kind.LIST)
+                    loadMembers()
+                }
+            )
+            K.revealIfWasLoading(listHost)
+            return
+        }
+
+        val words = searchQuery.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val filtered = members.filter { m ->
+            val roleOk = when (currentFilter) {
+                "officer" -> m.role == "officer"
+                "pending" -> m.role == "pending"
+                else -> true
+            }
+            if (!roleOk) return@filter false
+            if (words.isEmpty()) return@filter true
+            val hay = listOf(m.fullName, m.details, m.position, m.organizationName, m.role)
+                .joinToString(" ").lowercase()
+            words.all { it in hay }
+        }.sortedWith(
+            compareBy<MemberModel> {
+                when (it.role) {
+                    "officer" -> 0
+                    "member" -> 1
+                    else -> 2
+                }
+            }.thenBy { it.fullName.lowercase() }
         )
 
-        memberAdapter.filter(
-            currentFilter
-        )
-
-        updateChipCounts()
+        val narrowed = currentFilter != "all" || words.isNotEmpty()
+        if (filtered.isEmpty()) {
+            K.state(
+                listHost,
+                R.drawable.co_ic_users,
+                if (narrowed) "No members match" else "No members yet",
+                if (narrowed) "No members match the selected filter or search." else "Approved organization members and requests appear here.",
+                if (narrowed) "Reset filters" to {
+                    currentFilter = "all"
+                    searchQuery = ""
+                    searchEdit.setText("")
+                    renderMembers()
+                } else null
+            )
+        } else {
+            K.add(listHost, K.secondary(c, "${filtered.size} member${if (filtered.size == 1) "" else "s"}", 12f), 8)
+            val group = K.group(listHost, 16)
+            filtered.forEach { m ->
+                val name = m.fullName.ifBlank { "Member" }
+                val meta = listOf(
+                    m.details,
+                    if (m.role == "officer" && m.position.isNotBlank()) m.position else ""
+                ).filter { it.isNotBlank() }.joinToString(" · ")
+                val pill = when (m.role) {
+                    "pending" -> K.pill(c, "Pending", K.Pill.WARN)
+                    "officer" -> K.pill(c, m.position.ifBlank { "Officer" }, K.Pill.VIOLET)
+                    else -> K.pill(c, "Member", K.Pill.OK)
+                }
+                val row = K.row(
+                    group,
+                    K.personAvatar(c, name, m.avatarUrl),
+                    name,
+                    meta.takeIf { it.isNotBlank() },
+                    pill,
+                    below = true
+                ) {
+                    if (m.role == "pending") showApplicantDetails(m) else openStudentProfile(m)
+                }
+                row.setOnLongClickListener {
+                    showMemberMenu(m)
+                    true
+                }
+            }
+        }
+        K.revealIfWasLoading(listHost)
     }
 
     // =========================================================
@@ -797,11 +728,8 @@ class MembersFragment : Fragment() {
                     return@addOnFailureListener
                 }
 
-                Toast.makeText(
-                    requireContext(),
-                    "Failed to load members: ${error.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                loadError = error.message ?: "Failed to load members."
+                renderMembers()
             }
     }
 
@@ -1742,67 +1670,4 @@ class MembersFragment : Fragment() {
             }
     }
 
-    // =========================================================
-    // CHIP STYLE
-    // =========================================================
-
-    private fun setActiveChip(
-        activeChip: TextView
-    ) {
-
-        val allChips =
-            listOf(
-                chipAll,
-                chipOfficers,
-                chipPending
-            )
-
-        allChips.forEach { chip ->
-
-            if (
-                chip == activeChip
-            ) {
-
-                chip.setBackgroundResource(
-                    R.drawable.bg_chip_active
-                )
-
-                chip.setTextColor(
-                    resources.getColor(
-                        R.color.white,
-                        null
-                    )
-                )
-
-            } else {
-
-                chip.setBackgroundResource(
-                    R.drawable.bg_chip
-                )
-
-                chip.setTextColor(
-                    resources.getColor(
-                        R.color.text_gray,
-                        null
-                    )
-                )
-            }
-        }
-    }
-
-    // =========================================================
-    // CHIP COUNTS
-    // =========================================================
-
-    private fun updateChipCounts() {
-
-        chipAll.text =
-            "All (${members.size})"
-
-        chipOfficers.text =
-            "Officers (${members.count { it.role == "officer" }})"
-
-        chipPending.text =
-            "Pending (${members.count { it.role == "pending" }})"
-    }
 }

@@ -252,7 +252,7 @@ class EditOrgProfileActivity : AppCompatActivity() {
     private fun build(): View {
         val c = this
         // One soft monochrome surface (neumorphism needs the cards and the page to share a colour).
-        val root = K.column(c).apply { setBackgroundColor(UI.BASE) }
+        val root = K.column(c).apply { background = UniviaGlass.AuraDrawable(resources) }
         // The header and the tabs stay put; the sections scroll beneath them.
         val top = K.column(c).apply { setPadding(K.dp(c, 11), K.dp(c, 6), K.dp(c, 16), 0) }
         K.add(top, header(), 6)
@@ -275,7 +275,7 @@ class EditOrgProfileActivity : AppCompatActivity() {
 
         // The only solid button on the screen: the main action stands out from every raised secondary one.
         btnSaveProfile = UI.primaryButton(c, "Save changes", R.drawable.co_ic_check) { saveProfile() }.apply { id = R.id.btnSaveProfile }
-        val bar = K.column(c).apply { setBackgroundColor(UI.BASE); setPadding(K.dp(c, 11), K.dp(c, 4), K.dp(c, 11), K.dp(c, 8)) }
+        val bar = K.column(c).apply { setBackgroundColor(0xEBF7F4FD.toInt()); setPadding(K.dp(c, 11), K.dp(c, 4), K.dp(c, 11), K.dp(c, 8)) }
         bar.addView(UI.divider(c), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(1, K.dp(c, 1))).apply {
             marginStart = K.dp(c, 5); marginEnd = K.dp(c, 5); bottomMargin = K.dp(c, 6)
         })

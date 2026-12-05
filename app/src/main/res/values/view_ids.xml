@@ -12,4 +12,10 @@
     <item name="tvPreviousAcademicYear" type="id" />
     <item name="applicationDocumentButtons" type="id" />
     <item name="etEmail" type="id" />
+    <!-- Dock: compact while scrolling down, its expanded clearance, scroll direction and selected tab (2026-11-19). -->
+    <item name="dockCompact" type="id" />
+    <item name="dockExpandedOverlap" type="id" />
+    <item name="dockScrollTravel" type="id" />
+    <item name="dockSelectedTab" type="id" />
+    <!-- Document Sign view: the "By signing, you confirm…" line, shown only with Sign document. -->
 </resources>

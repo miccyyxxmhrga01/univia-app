@@ -14,10 +14,10 @@ internal object CoordinatorNavigation {
     private const val ORIGIN="coordinator.navigation.origin"
     const val DESTINATION="coordinator.navigation.destination"
     // Profile pages are full screen (user request 2026-11-18) and conversations show only a back arrow, like every role.
-    private val pages=setOf(RenewalReviewActivity::class.java.name,ManageAdminsActivity::class.java.name,
-        FolderDocumentsActivity::class.java.name,EventsActivity::class.java.name)
+    // Documents folders are full screen too (user request 2026-11-20): back arrow, no dock.
+    private val pages=setOf(RenewalReviewActivity::class.java.name,ManageAdminsActivity::class.java.name,EventsActivity::class.java.name)
     fun mark(intent:Intent,origin:Int) {
-        if(intent.component?.className in pages)intent.putExtra(ENABLED,true).putExtra(ORIGIN,origin)
+        if(intent.component?.className in pages&&!intent.getBooleanExtra(FullScreenPage.EXTRA,false))intent.putExtra(ENABLED,true).putExtra(ORIGIN,origin)
     }
     fun carry(from:Intent,to:Intent) {if(from.getBooleanExtra(ENABLED,false))mark(to,from.getIntExtra(ORIGIN,0))}
     fun install(activity:Activity) {

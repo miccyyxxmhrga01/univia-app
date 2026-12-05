@@ -77,6 +77,7 @@ class OrganizationProfileFragment : Fragment() {
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("tab", tab.name) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
+        FullScreenPage.attach(this)
         val c = requireContext()
         val page = StudentShowcaseUi.page(c, R.id.organizationProfilePage)
         content = page.second

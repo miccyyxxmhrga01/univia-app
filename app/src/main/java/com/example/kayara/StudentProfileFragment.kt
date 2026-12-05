@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import androidx.fragment.app.Fragment
 import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.AccountAccess
 import com.example.kayara.data.DocumentSnapshot
@@ -17,7 +16,7 @@ import com.example.kayara.CoordinatorKit as K
  * Student Profile tab, built from the same AccountScreens layout as the President, Officer and Coordinator
  * Profiles (user request 2026-11-17). Identity card, My organizations, Workspace, Account & app, Sign out.
  */
-class StudentProfileFragment : Fragment() {
+class StudentProfileFragment : DockPageFragment() {
     private val auth by lazy { SupabaseAuth.getInstance() }
     private val db by lazy { SupabaseDatabase.getInstance() }
     private val listeners = mutableListOf<ListenerRegistration>()

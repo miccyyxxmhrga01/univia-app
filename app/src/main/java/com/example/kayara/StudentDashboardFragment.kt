@@ -16,7 +16,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.ConcatAdapter
@@ -28,7 +27,7 @@ import com.example.kayara.data.FieldValue
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.ListenerRegistration
 
-class StudentDashboardFragment : Fragment() {
+class StudentDashboardFragment : DockPageFragment(), PhotoPostHost {
 
     // =========================================================
     // FIREBASE
@@ -142,7 +141,7 @@ class StudentDashboardFragment : Fragment() {
             onComment = { it.post?.let { post -> PostInteractions.showComments(requireContext(), post) } },
             onShare = ::shareHomePost, onSave = ::saveHomePost, onMore = ::homePostOptions,
             onOrganization = { (activity as? StudentDashboardActivity)?.openStudentOrganization(it.organizationId, it.author) },
-            onPhoto = { images, page -> StudentExplorePhotoViewer.open(childFragmentManager, images, page) }
+            onPhoto = { item, page -> StudentExplorePhotoViewer.open(childFragmentManager, item.images, page, item.key) }
         ).apply { previewAction = { (activity as? StudentDashboardActivity)?.navigateToFeedPost(it.post?.postId.orEmpty()) } }
 
         val home = StudentHomeContent(
@@ -225,6 +224,17 @@ class StudentDashboardFragment : Fragment() {
         val added = bookmarks?.toggle(item.key) ?: return
         renderFeed()
         Toast.makeText(requireContext(), if (added) R.string.explore_saved_message else R.string.explore_removed_message, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Facebook's photo viewer: the post under the photo, with actions that always use the post's latest state. */
+    override fun photoPost(key: String): PhotoPost? {
+        if (!::feedAdapter.isInitialized) return null
+        fun current() = feedAdapter.currentList.firstOrNull { it.key == key }
+        val item = current() ?: return null
+        return FacebookPhotoBar.fromItem(item,
+            onLike = { current()?.post?.let(::toggleLike) },
+            onComment = { current()?.post?.let { PostInteractions.showComments(requireContext(), it) } },
+            onShare = { current()?.let(::shareHomePost) })
     }
 
     private fun shareHomePost(item: StudentExploreItem) {

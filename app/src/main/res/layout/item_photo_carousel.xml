@@ -5,12 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
+    <!-- Pinch to zoom like Instagram (springs back); tap opens the full-screen viewer. -->
+    <com.example.kayara.ZoomableImageView
         android:id="@+id/carouselImage"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/surface"
-        android:contentDescription="Post photo"
-        android:scaleType="fitCenter" />
+        android:contentDescription="Post photo" />
 
 </FrameLayout>

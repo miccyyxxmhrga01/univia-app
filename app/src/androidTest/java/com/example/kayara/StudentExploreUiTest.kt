@@ -151,8 +151,8 @@ class StudentExploreUiTest {
                 activity.setContentView(list)
                 val urls = listOf(R.drawable.campus_entrance_sideview, R.drawable.campus_explore, R.drawable.univia_logo)
                     .map { "android.resource://${activity.packageName}/$it" }
-                val cards = StudentExploreAdapter({}, {}, {}, {}, { _, _ -> }, {}, { images, page ->
-                    StudentExplorePhotoViewer.open(activity.supportFragmentManager, images, page)
+                val cards = StudentExploreAdapter({}, {}, {}, {}, { _, _ -> }, {}, { item, page ->
+                    StudentExplorePhotoViewer.open(activity.supportFragmentManager, item.images, page)
                 })
                 list.adapter = cards
                 cards.submitList(listOf(StudentExploreItem("post:local-photos", ExploreCategory.UPDATE, 1, "Local photo fixture", "", "", "", "", images = urls)))

@@ -2,7 +2,6 @@ package com.example.kayara
 
 import android.os.Bundle
 import android.view.View
-import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -13,7 +12,7 @@ import com.example.kayara.data.Query
 import com.example.kayara.data.SupabaseDatabase
 
 /** Joined organizations only. Existing server authorization still protects every message query. */
-class StudentChatsFragment : Fragment(R.layout.fragment_student_chats) {
+class StudentChatsFragment : DockPageFragment(R.layout.fragment_student_chats) {
     private val auth = SupabaseAuth.getInstance()
     private val db = SupabaseDatabase.getInstance()
     private var header: StudentChatsHeaderAdapter? = null

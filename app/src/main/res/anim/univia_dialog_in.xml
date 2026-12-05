@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pop-ups grow in from 94% and fade in (window animations follow the system animation scale). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/linear_out_slow_in" android:shareInterpolator="true">
+    <scale android:fromXScale="0.94" android:toXScale="1" android:fromYScale="0.94" android:toYScale="1"
+        android:pivotX="50%" android:pivotY="50%" android:duration="220" />
+    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="160" />
+</set>

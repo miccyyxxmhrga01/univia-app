@@ -44,6 +44,11 @@ class OfficerWorkspaceActivity:AppCompatActivity(),PageSkeletons.Source {
         val fragment=supportFragmentManager.findFragmentByTag(tag)?:OfficerWorkspaceFragment.create(page,id,filter)
         if(current()===fragment)return
         val transaction=supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        val outgoing = current() as? OfficerWorkspaceFragment
+        if (!detail && outgoing != null) {
+            val tabs = OfficerWorkspaceNavigation.pages
+            TabMotion.configure(transaction, outgoing.view, tabs.indexOf(outgoing.page), tabs.indexOf(page))
+        }
         supportFragmentManager.fragments.filter {it.id==R.id.fragmentContainer&&it.isAdded&&!it.isHidden&&it!==fragment}.forEach {transaction.hide(it).setMaxLifecycle(it,androidx.lifecycle.Lifecycle.State.STARTED)}
         if(fragment.isAdded)transaction.show(fragment) else transaction.add(R.id.fragmentContainer,fragment,tag)
         transaction.setMaxLifecycle(fragment,androidx.lifecycle.Lifecycle.State.RESUMED);if(detail)transaction.addToBackStack(tag);transaction.commit();updateNavigation(page.tab)

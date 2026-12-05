@@ -1,0 +1,252 @@
+/* Copy of Android SuperAdminDashboardActivity / CoordinatorWorkspaceFragment / CoordinatorScreens /
+   CoordinatorUi / CoordinatorKit / CoordinatorChart / CoordinatorReviewUi / ManageAdminsActivity.
+   Uses CoordinatorKit palette (not repainted by StudentPremiumUi). */
+
+.coord-shell { min-height: 100dvh; background: #fff; color: #36204F; font-family: "Poppins", system-ui, sans-serif; }
+.coord-shell .sh-page { padding: calc(var(--safe-top) + 8px) 16px calc(var(--safe-bottom) + 112px); max-width: 560px; margin: 0 auto; }
+.coord-shell.no-dock .sh-page { padding-bottom: calc(var(--safe-bottom) + 24px); }
+.coord-shell.no-dock .sh-page.with-bar { padding-bottom: calc(var(--safe-bottom) + 104px); }
+
+/* Restore CoordinatorKit palette inside Coordinator workspace. */
+.coord-shell .k-header h1,
+.coord-shell .k-section h2,
+.coord-shell .k-row-body strong,
+.coord-shell .k-identity-row strong,
+.coord-shell .k-identity-copy h2,
+.coord-shell .k-fact strong,
+.coord-shell .k-state h3,
+.coord-shell .sh-hero-copy h2,
+.coord-shell .sh-tool { color: #3B176A; }
+.coord-shell .k-subtitle,
+.coord-shell .k-row-meta,
+.coord-shell .k-identity-row small,
+.coord-shell .k-email,
+.coord-shell .k-fact small,
+.coord-shell .k-state p,
+.coord-shell .k-loading,
+.coord-shell .k-pill.outline { color: #665672; }
+.coord-shell .k-prose,
+.coord-shell .sh-hero-copy p:last-child,
+.coord-shell .k-chip:not(.on) { color: #36204F; }
+.coord-shell .k-back,
+.coord-shell .k-button:not(.primary):not(.danger):not(.danger-solid) { color: #3B176A; }
+.coord-shell .k-pill.violet { color: #5B21B6; }
+.coord-shell .k-chip-count { color: #3B176A; }
+.coord-shell .k-chip.on .k-chip-count { color: #fff; }
+.coord-shell .k-search.with-icon input { color: #36204F; }
+.coord-shell .k-search.with-icon svg { color: #665672; }
+.coord-shell .sh-hero { margin-bottom: 20px; }
+.coord-shell .sh-dock { padding: 0 4px; }
+.coord-shell .k-identity-row > .k-identity-body { flex: 1; min-width: 0; margin-left: 12px; display: flex; flex-direction: column; }
+.coord-shell .k-identity-row > .k-identity-body strong { margin: -1px 0; font-weight: 600; font-size: 15px; line-height: calc(1.4em + 2px); color: #3B176A; }
+.coord-shell .k-identity-row > .k-identity-body small { margin: 2px 0 -1px; font-size: 12px; line-height: calc(1.4em + 2px); color: #665672; }
+.coord-shell .k-identity-row > .k-identity-trail { flex: none; display: inline-flex; flex-direction: row; align-items: center; margin-left: 8px; }
+.coord-shell .k-row-body { overflow: hidden; }
+.coord-shell .k-row-body strong { width: 100%; overflow-wrap: break-word; }
+
+/* Home brand row: 38dp logo, Univia 19sp bold, "Coordinator workspace" 11sp, violet gem bell */
+.coord-brand { display: flex; align-items: center; margin-bottom: 16px; }
+.coord-brand > img { width: 38px; height: 38px; flex: none; }
+.coord-brand-copy { flex: 1; min-width: 0; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-start; }
+.coord-brand-copy h1 { font-weight: 700; font-size: 19px; line-height: 1.25; color: #3B176A; }
+.coord-brand-copy small { margin-top: 2px; font-size: 11px; line-height: 1.3; color: #665672; }
+
+/* Requests dock badge (CoordinatorBadgeIcon.kt) */
+.coord-dock-icon { position: relative; display: grid; place-items: center; width: 24px; height: 24px; }
+.coord-dock-badge { position: absolute; top: -2px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: #D82643; color: #fff; font: 700 8px/14px "Poppins", system-ui, sans-serif; text-align: center; box-sizing: border-box; pointer-events: none; }
+
+/* 2-column Tools grid on Coordinator Home (UniviaGlass.tool with caption) */
+.coord-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.coord-tool { min-height: 116px; padding: 12px 10px 14px 12px; border-radius: 22px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.coord-tool .gem { margin-left: -3px; }
+.coord-tool strong { margin-top: 8px; font: 600 13px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.coord-tool small { margin-top: 2px; font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* Requests count + Sort toggle row */
+.coord-tools-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.coord-tools-row > span { font-size: 12px; color: #665672; }
+.k-button.coord-sort-btn { width: auto; min-height: 44px; padding: 0 4px 0 8px; margin: 0; border: 0; background: none; box-shadow: none;
+  display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1.2 "Poppins", system-ui, sans-serif; color: #6D28D9; }
+.k-button.coord-sort-btn svg { width: 15px; height: 15px; flex: none; color: #6D28D9; }
+
+/* CoordinatorKit.segmented (4-tab & small chart filter tracks) */
+.k-segmented { display: flex; align-items: center; gap: 2px; padding: 4px; margin-bottom: 14px; border-radius: 16px;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12); }
+.k-segmented.small { margin-bottom: 12px; }
+.k-seg-btn { flex: 1; min-width: 0; min-height: 42px; padding: 6px 4px; border: 0; border-radius: 12px; background: none;
+  font: 400 12px/1.15 "Poppins", system-ui, sans-serif; color: #665672; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-segmented.small .k-seg-btn { min-height: 36px; padding: 6px 2px; font-size: clamp(9px, 2.7vw, 11px); text-overflow: clip; letter-spacing: -0.01em; }
+.k-seg-btn.on { background: linear-gradient(135deg, #fff, #F3EEFA); box-shadow: inset 0 0 0 1px #fff, 1.2px 2.2px 8px rgba(59,23,106,.18);
+  font-weight: 600; color: #3B176A; }
+@media (max-width: 375px) {
+  .k-seg-btn { font-size: 10.5px; }
+  .k-segmented.small .k-seg-btn { font-size: 9.5px; }
+}
+
+/* CoordinatorKit.metric / kpi grid */
+.coord-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+.coord-metric { min-height: 112px; padding: 14px 14px 16px 16px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.coord-metric-top { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.coord-metric-top > span:first-child { font: 400 12px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+.coord-metric-val { margin-top: 10px; font: 600 26px/1.15 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #3B176A; }
+.coord-metric-sub { margin-top: 2px; font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* Reports cards: KPI, Donut, 6-month trend, Export */
+.coord-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.coord-kpi { padding: 14px 14px 16px 16px; border-radius: 18px; display: flex; flex-direction: column;
+  background: linear-gradient(135deg, #fff, #F3EEFA); box-shadow: inset 0 0 0 1px #fff, 1.2px 2.2px 8px rgba(59,23,106,.16); }
+.coord-kpi-val { font: 600 26px/1.15 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #3B176A; }
+.coord-kpi-label { margin-top: 4px; font: 600 12px/1.3 "Poppins", system-ui, sans-serif; color: #36204F; }
+.coord-kpi-sub { margin-top: 2px; font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+
+.coord-card { padding: 16px 18px 18px; margin-bottom: 16px; border-radius: 20px; }
+.coord-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.coord-card-head h2 { font: 600 15px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.coord-card-head span { font-size: 12px; color: #665672; }
+.coord-donut-body { display: flex; align-items: center; gap: 12px; }
+.coord-donut-svg { width: 132px; height: 132px; flex: none; }
+@media (max-width: 390px) { .coord-donut-svg { width: 112px; height: 112px; } }
+.coord-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.coord-legend-row { display: flex; align-items: center; min-height: 28px; gap: 6px; }
+.coord-swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.coord-swatch.outline { background: transparent !important; border: 2px solid #BCB0CE; }
+.coord-legend-label { flex: 1; min-width: 0; font-size: 12px; line-height: 1.25; color: #36204F; }
+.coord-legend-val { font: 600 12px/1.2 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #3B176A; }
+.coord-legend-pct { width: 32px; text-align: right; font: 400 12px/1.2 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #665672; }
+.coord-line-svg { width: 100%; height: 160px; display: block; }
+.coord-trend-foot { padding-top: 8px; font-size: 12px; line-height: 1.45; color: #665672; }
+.coord-export-btn { width: 100%; margin-top: 2px; }
+
+/* CoordinatorKit card/facts/steps/answers/decision bar/fields */
+.coord-list-count { margin: 0 0 8px; font-size: 12px; color: #665672; }
+.coord-search-wrap { margin-bottom: 12px; }
+.coord-fine { padding: 0 2px; margin-bottom: 10px; font-size: 11px; line-height: 1.45; color: #665672; }
+.k-meta-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.k-meta-fact { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #665672; }
+.k-meta-fact svg { width: 14px; height: 14px; flex: none; color: #665672; }
+.k-warn-inline { display: inline-flex; align-items: center; gap: 4px; color: #9A3412; font-size: 12px; vertical-align: bottom; }
+.k-warn-inline svg { width: 14px; height: 14px; flex: none; }
+.k-count-badge { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: inline-grid; place-items: center;
+  background: linear-gradient(135deg, #5B21B6, #7C3AED); color: #fff; font: 600 11px/1 "Poppins", system-ui, sans-serif; }
+.k-section-link { border: 0; background: none; padding: 4px 0 4px 8px; min-height: 36px; font: 600 12px "Poppins", system-ui, sans-serif; color: #6D28D9;
+  display: inline-flex; align-items: center; gap: 2px; }
+.k-section-link svg { width: 14px; height: 14px; }
+.k-section-sub { font: 400 12px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+.coord-open-folders { width: 100%; margin-top: 2px; }
+
+/* Progress steps card */
+.k-steps { display: grid; gap: 12px; }
+.k-step { display: flex; align-items: flex-start; }
+.k-step-icon { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+.k-step-icon svg { width: 14px; height: 14px; }
+.k-step-icon.done { background: #DCEFE5; color: #276653; }
+.k-step-icon.now { background: #EFE7FD; color: #6D28D9; }
+.k-step-icon.todo { background: #E7DEF4; color: #8C7CA2; }
+.k-step-icon.bad { background: #FBE4EA; color: #AC3C4E; }
+.k-step-icon.warn { background: #FFEAD9; color: #9A3412; }
+.k-step-copy { flex: 1; min-width: 0; margin: 3px 0 0 12px; }
+.k-step-copy strong { display: block; font: 600 12px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-step-copy small { display: block; margin-top: 2px; font: 400 12px/1.4 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* Answers / kv rows */
+.k-answer-row { position: relative; padding: 12px 16px; }
+.k-answer-row + .k-answer-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: #E6DCF2; }
+.k-answer-row small { display: block; font-size: 11px; line-height: 1.35; color: #665672; }
+.k-answer-row p { margin-top: 3px; font-size: 13px; line-height: 1.45; color: #36204F; white-space: pre-wrap; overflow-wrap: anywhere; }
+.k-kv-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 16px; }
+.k-kv-row + .k-kv-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: #E6DCF2; }
+.k-kv-row span { flex: 1; font-size: 12px; color: #665672; }
+.k-kv-row strong { flex: 1.4; text-align: right; font-weight: 600; font-size: 12px; color: #36204F; overflow-wrap: anywhere; }
+
+/* Fixed decision bar (overrides student.css .k-decision .k-button width & absolute svg) */
+.coord-decision { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-width: 560px; margin: 0 auto; padding: 12px 14px calc(var(--safe-bottom) + 14px);
+  border-radius: 24px 24px 0 0; background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(244,239,251,.96));
+  border-top: 1px solid rgba(255,255,255,.9); box-shadow: 0 -2px 12px rgba(59,23,106,.08); }
+.coord-decision-row { display: flex; gap: 8px; align-items: stretch; }
+.coord-decision-row .k-button { flex: 1; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; position: static; white-space: nowrap; }
+.coord-decision-row .k-button.primary { flex: 1.3; }
+.coord-decision-row .k-button.wide-btn { flex: 1.45; }
+.coord-decision-row .k-button svg { width: 16px; height: 16px; flex: none; position: static; margin: 0; }
+.k-button.danger { background: linear-gradient(135deg, #fff, #FCF2F5); box-shadow: inset 0 0 0 1px #F0C8D2, 1.2px 2.2px 8px rgba(59,23,106,.18); color: #AC3C4E; }
+.k-button.danger-solid { border-color: transparent; background: linear-gradient(135deg, #AC3C4E, #A0364A); box-shadow: 0 4px 10px rgba(172,60,78,.36); color: #fff; }
+.k-button:disabled { opacity: .45; }
+.coord-shell .k-sheet-actions .k-button { width: auto; min-width: 0; margin: 0; }
+
+/* Reason sheet fields */
+.k-reason-label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 12px; color: #36204F; }
+.k-reason-field { display: block; width: 100%; min-height: 104px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none; resize: vertical;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
+  font: 400 14px/1.45 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-reason-field::placeholder { color: #6B5B7D; opacity: 1; }
+.k-reason-field:focus { border-color: #7C3AED; }
+.k-reason-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11px; color: #665672; }
+.k-reason-err { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: #AC3C4E; }
+.k-reason-err svg { width: 15px; height: 15px; flex: none; }
+
+/* Menu sheet items */
+.k-menu-list { display: grid; gap: 4px; margin: 12px 0 14px; }
+.k-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 4px; border: 0; border-radius: 14px; background: none; text-align: left;
+  font: 400 14px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-menu-item:active { background: rgba(124,58,237,.08); }
+.k-sheet-close-btn { width: 100%; margin: 0; }
+
+/* Renewal review progress + signature cards (CoordinatorReviewUi) */
+.k-segments { display: flex; gap: 5px; width: 100%; padding: 1px 0; }
+.k-segment { flex: 1; height: 8px; border-radius: 4px; background: #E7DEF4; }
+.k-segment.on { background: linear-gradient(90deg, #6D28D9, #8B5CF6); }
+.coord-renewal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 6px; }
+.coord-renewal-head span { font-size: 12px; color: #665672; }
+.coord-renewal-head strong { font: 600 12px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.coord-missing-note { margin-top: 12px; margin-bottom: 0; }
+.coord-sig-card { padding: 4px 6px 12px; margin-bottom: 10px; border-radius: 20px; }
+.coord-sig-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 6px 8px 6px 10px; border: 0; border-radius: 14px;
+  background: none; text-align: left; font: 600 14px/1.3 "Poppins", system-ui, sans-serif; color: #36204F; }
+.coord-sig-head svg { width: 18px; height: 18px; flex: none; color: #9585A6; }
+.coord-sig-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 8px 0; }
+.coord-sig-chip { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(255,255,255,.7); border: 1px solid #E6DCF2; }
+.coord-sig-chip.mine { background: #F3ECFE; border-color: #C4B0F2; }
+.coord-sig-chip svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.coord-sig-chip.signed svg { color: #276653; }
+.coord-sig-chip.mine svg { color: #6D28D9; }
+.coord-sig-chip.wait svg { color: #B45309; }
+.coord-sig-chip strong { display: block; font: 600 12px/1.3 "Poppins", system-ui, sans-serif; color: #36204F; }
+.coord-sig-chip small { display: block; margin-top: 1px; font: 400 11px/1.3 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* President access (ManageAdminsActivity) */
+.coord-field-label { display: block; margin: 0 0 6px; font: 600 13px/1.35 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.coord-select-wrap { position: relative; margin-bottom: 14px; }
+.coord-select-display { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.75); background: linear-gradient(180deg, #E9E1F5, #F3EEFA);
+  box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12); font: 400 14px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.coord-select-display > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coord-select-icon { width: 18px; height: 18px; flex: none; color: #6D28D9; }
+.coord-select-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
+.coord-pres-card { padding: 14px 18px 16px; margin-bottom: 12px; border-radius: 20px; }
+.coord-pres-eyebrow { display: block; font: 600 10px/1.2 "Poppins", system-ui, sans-serif; letter-spacing: .05em; color: #6D28D9; }
+.coord-pres-name { display: block; margin-top: 4px; font: 600 16px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.coord-pres-detail { display: block; margin-top: 3px; font: 400 12px/1.4 "Poppins", system-ui, sans-serif; color: #665672; overflow-wrap: anywhere; }
+.coord-result-card { padding: 14px 18px 16px; margin-bottom: 12px; border-radius: 20px; font: 400 13px/1.55 "Poppins", system-ui, sans-serif; color: #36204F; white-space: pre-line; }
+.coord-input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; margin-bottom: 10px; border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.75); outline: none; background: linear-gradient(180deg, #E9E1F5, #F3EEFA);
+  box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12); font: 400 14px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; }
+.coord-input::placeholder { color: #6B5B7D; opacity: 1; }
+.coord-input:focus { border-color: #7C3AED; }
+.coord-access-btn { width: 100%; margin-bottom: 14px; }
+.coord-access-err { margin: 4px 0 14px; font-size: 13px; color: #AC3C4E; }
+
+/* Notifications inside Coordinator workspace */
+.coord-shell .n-titles h1,
+.coord-shell .n-top strong { color: #3B176A; }
+.coord-shell .n-titles h1 { flex: none; }
+.coord-shell .n-time,
+.coord-shell .n-message,
+.coord-shell .n-group-label,
+.coord-shell .n-fine { color: #665672; }
+.coord-shell .n-card.unread .n-time { color: #6D28D9; }
+.coord-shell .n-card-wrap { margin: 0 2px 15px; }
+.coord-shell .n-card-wrap .n-card { margin: 0; width: 100%; }
+.coord-shell .n-inline { display: flex; gap: 8px; margin-top: 10px; }
+.coord-shell .n-inline .k-button { flex: 1; width: auto; min-height: 40px; font-size: 13px; padding: 4px 12px; }

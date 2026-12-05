@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Date and time pickers: the pop-up card with small insets, so the calendar keeps its full width on narrow phones. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="6dp" android:insetRight="6dp" android:insetTop="8dp" android:insetBottom="8dp">
+    <shape android:shape="rectangle">
+        <solid android:color="#FFFFFFFF" />
+        <corners android:radius="24dp" />
+    </shape>
+</inset>

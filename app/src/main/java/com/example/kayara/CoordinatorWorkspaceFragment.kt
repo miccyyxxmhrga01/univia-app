@@ -9,10 +9,9 @@ import android.widget.*
 import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
-import androidx.fragment.app.Fragment
 import com.example.kayara.CoordinatorKit as K
 
-internal class CoordinatorWorkspaceFragment : Fragment() {
+internal class CoordinatorWorkspaceFragment : DockPageFragment() {
     companion object {
         fun create(page:CoordinatorPage,id:String="",initialFilter:Int=0)=CoordinatorWorkspaceFragment().apply {
             arguments=Bundle().apply {putString("page",page.name);putString("id",id);putInt("initialFilter",initialFilter)}
@@ -39,9 +38,14 @@ internal class CoordinatorWorkspaceFragment : Fragment() {
         super.onCreate(state);remarksDraft=state?.getString("remarks");filter=state?.getInt("filter")?:arguments?.getInt("initialFilter")?:0
         query=state?.getString("query").orEmpty();oldestFirst=state?.getBoolean("oldestFirst")?:false
     }
-    // Smooth tab changes (user request 2026-11-14): pages slide toward the tapped dock icon as they appear.
-    override fun onViewCreated(view:View,state:Bundle?){super.onViewCreated(view,state);if(state==null)TabMotion.enter(view,TabMotion.step("coordinator",page.tab))}
-    override fun onHiddenChanged(hidden:Boolean){super.onHiddenChanged(hidden);if(!hidden)TabMotion.enter(view,TabMotion.step("coordinator",page.tab))}
+    override fun onViewCreated(view: View, state: Bundle?) {
+        super.onViewCreated(view, state)
+        if (state == null && page !in CoordinatorUi.tabPages) TabMotion.enterDetail(view)
+    }
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden && page !in CoordinatorUi.tabPages) TabMotion.enterDetail(view)
+    }
     override fun onCreateView(inflater:LayoutInflater,container:ViewGroup?,state:Bundle?):View {
         val c=inflater.context
         val frame=FrameLayout(c)

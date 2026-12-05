@@ -33,6 +33,8 @@ internal object DocumentSigning {
         return !unsupported.containsMatchIn(entry.text("fileName"))&&!unsupported.containsMatchIn(entry.text("fileUrl").ifBlank {entry.text("documentUrl")}.substringBefore('?').substringBefore('#'))
     }
     fun cancelled(entry:CoordinatorEntry)=(entry.values["signing"] as? Map<*,*>)?.get("cancelled")==true
+    /** The server records the organization's manager as "Organization Manager"; everywhere else the app calls them President. */
+    fun title(kind:String?,position:String?)=if(kind=="manager")"President" else position.orEmpty().ifBlank {if(kind=="coordinator")"Coordinator" else "Officer"}
     fun required(entry:CoordinatorEntry):List<DocumentSigner> {
         val signing=entry.values["signing"] as? Map<*,*> ?: return emptyList()
         return (signing["required"] as? List<*>)?.mapNotNull {raw->
@@ -55,7 +57,9 @@ internal object DocumentSigning {
         required(entry).isNotEmpty()->"Awaiting Signatures"
         !DocumentReviews.cancelled(entry)&&DocumentReviews.required(entry).any {it.status=="pending"}->"For Review"
         !DocumentReviews.cancelled(entry)&&DocumentReviews.required(entry).let {it.isNotEmpty()&&it.all {r->r.status=="reviewed"}}->"Reviewed"
-        entry.status=="approved"->"Reviewed"
+        // Uploaded organization files are saved as "approved" without anyone reviewing them; only a renewal
+        // requirement's approved status comes from an actual review.
+        entry.status=="approved"&&(entry.text("requirementId").isNotBlank()||entry.values["requirementNumber"]!=null)->"Reviewed"
         else->"Uploaded"
     }
 }

@@ -224,10 +224,7 @@ class StudentDashboardActivity :
         findViewById<android.widget.TextView>(R.id.studentNotificationsBadge).apply {
             text = if (count > 99) "99+" else count.toString()
             visibility = if (count > 0) View.VISIBLE else View.GONE
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 12 * resources.displayMetrics.density
-                setColor(getColor(R.color.home_violet))
-            }
+            UniviaGlass.badge(this)
         }
         findViewById<View>(R.id.studentNotificationsButton).contentDescription = if (count > 0)
             resources.getQuantityString(R.plurals.alerts_unread_count, count, count) else getString(R.string.student_home_notifications)
@@ -396,9 +393,9 @@ class StudentDashboardActivity :
         val currentSaved = (currentStudentFragment() as? StudentExploreFragment)?.arguments?.getBoolean("explore.savedOnly") == true
         if (tab == currentTab && savedOnly == currentSaved && supportFragmentManager.backStackEntryCount == 0) return
         val generation = ++tabChangeGeneration
-        // Smooth page change (user request 2026-11-14): slide toward the tapped icon; no motion on the first page.
-        val motion = TabMotion.direction(StudentTabs.routes.indexOf(currentTab), StudentTabs.routes.indexOf(tab))
-        val animatePage = currentStudentFragment() != null
+        val from = StudentTabs.routes.indexOf(currentTab)
+        val to = StudentTabs.routes.indexOf(tab)
+        val outgoing = currentStudentFragment()
         // Acknowledge the tap before the next screen starts inflating or reading cached data.
         setActiveTab(tab)
         val change = Runnable {
@@ -427,6 +424,7 @@ class StudentDashboardActivity :
                 else -> StudentDashboardFragment()
             }
             val transaction = supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+            if (outgoing is DockPageFragment) TabMotion.configure(transaction, outgoing.view, from, to)
             supportFragmentManager.fragments.filter { it.id == R.id.fragmentContainer && it.isAdded }.forEach { other ->
                 if (other !== fragment) {
                     if (other === cached) transaction.remove(other)
@@ -437,7 +435,7 @@ class StudentDashboardActivity :
             else transaction.add(R.id.fragmentContainer, fragment, tag)
             transaction.setMaxLifecycle(fragment, androidx.lifecycle.Lifecycle.State.RESUMED).commitNow()
             refreshStudentChrome()
-            if (animatePage) TabMotion.enter(fragment.view, motion)
+            if (outgoing != null && (from < 0 || to < 0)) TabMotion.enterDetail(fragment.view)
         }
         // Keep each tab's content and scroll position; routine navigation needs no page replay.
         change.run()
@@ -488,8 +486,11 @@ class StudentDashboardActivity :
         findViewById<View>(R.id.studentSearchButton).visibility = View.GONE
         homeBack.isEnabled = currentTab != "home" || detailOpen
         // Profile and Notifications open full screen (user request 2026-11-18); detail pages above them manage their own bar.
-        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && !detailOpen)
+        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && !detailOpen || documentsOpen())
     }
+
+    /** Documents (forms and requirements) is a full page with its own back arrow: no dock while it shows (2026-11-20). */
+    private fun documentsOpen() = supportFragmentManager.fragments.any { it is RequirementsFragment && it.isAdded && !it.isHidden && !it.isRemoving }
 
     fun refreshStudentChrome() { syncStudentChrome(); StudentPremiumUi.apply(findViewById(R.id.rootDashboard)) }
 
@@ -497,7 +498,7 @@ class StudentDashboardActivity :
         findViewById<View>(R.id.studentNotificationsButton).isSelected = currentTab == "notifications"
         StudentTabs.update(findViewById(R.id.rootDashboard), currentTab)
         StudentPremiumUi.apply(findViewById(R.id.rootDashboard))
-        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && supportFragmentManager.backStackEntryCount == 0)
+        FullScreenPage.dock(this, currentTab in setOf("profile", "notifications") && supportFragmentManager.backStackEntryCount == 0 || documentsOpen())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

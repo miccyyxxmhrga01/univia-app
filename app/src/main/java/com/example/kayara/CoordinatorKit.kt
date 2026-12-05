@@ -1,5 +1,7 @@
 package com.example.kayara
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Resources
@@ -28,6 +30,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -243,6 +246,8 @@ internal object CoordinatorKit {
         contentDescription = description; isClickable = true; isFocusable = true; setOnClickListener { click() }
         CoordinatorUi.interactive(this, 24)
         layoutParams = ViewGroup.LayoutParams(size, size)
+        // Every role's bell is the violet gem (2026-11-19).
+        if (res == R.drawable.co_ic_bell && raised) UniviaGlass.bell(this, getChildAt(0) as ImageView)
     }
 
     // ---------- Sections and lists ----------
@@ -803,19 +808,68 @@ internal object CoordinatorKit {
         }
         return box
     }
-    /** Skeleton rows while data loads: one polite announcement; the shapes are hidden from accessibility. */
+    private val skeletonEase = PathInterpolator(.23f, 1f, .32f, 1f)
+
+    /** Cancels any pending delayed skeleton reveal on [parent]. */
+    fun cancelSkeleton(parent: View) {
+        (parent.getTag(R.id.coSkeletonPending) as? Runnable)?.let { parent.removeCallbacks(it) }
+        parent.setTag(R.id.coSkeletonPending, null)
+    }
+
+    /**
+     * Smoothly fades/rises loaded content into [parent] ONLY when a skeleton had actually become
+     * visible on screen (so fast cached loads or search/filter updates never animate unnecessarily).
+     */
+    fun revealIfWasLoading(parent: View) {
+        cancelSkeleton(parent)
+        if (parent.getTag(R.id.coSkeletonShown) != true) return
+        parent.setTag(R.id.coSkeletonShown, false)
+        parent.animate().cancel()
+        if (!Logo3DView.motionEnabled(parent.context)) {
+            parent.alpha = 1f
+            parent.translationY = 0f
+            return
+        }
+        parent.alpha = 0f
+        parent.translationY = dp(parent.context, 6).toFloat()
+        parent.animate().alpha(1f).translationY(0f)
+            .setDuration(190L).setInterpolator(skeletonEase).withLayer().start()
+    }
+
+    /**
+     * Delayed skeletal placeholder while data loads: waits ~180ms before fading in so fast or cached
+     * transitions never flash a skeleton. One polite announcement; shapes are hidden from accessibility.
+     */
     fun loading(parent: LinearLayout, label: String, rows: Int = 4, kind: PageSkeletons.Kind = PageSkeletons.Kind.LIST) {
         val c = parent.context
-        // The Univia orbit beside the status, then the page's outline (one motion language everywhere).
-        add(parent, hRow(c).apply {
-            addView(UniviaLoaderView(c), LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)))
-            addView(secondary(c, label, 12f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(c, 8) })
-        }, 10)
-        // Shaped like the page that is loading (requests, files, chats, a form, a profile…), on one shared shimmer clock.
-        val shapes = column(c).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
-        PageSkeletons.content(shapes, kind, rows)
-        add(parent, shapes, 14)
+        cancelSkeleton(parent)
+        val wrapper = column(c).apply {
+            alpha = 0f
+            add(this, hRow(c).apply {
+                addView(UniviaLoaderView(c), LinearLayout.LayoutParams(dp(c, 18), dp(c, 18)))
+                addView(secondary(c, label, 12f).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(c, 8) })
+            }, 10)
+            val shapes = column(c).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+            PageSkeletons.content(shapes, kind, rows)
+            add(this, shapes, 14)
+        }
+        add(parent, wrapper, 0)
+        val reveal = Runnable {
+            parent.setTag(R.id.coSkeletonPending, null)
+            if (!wrapper.isAttachedToWindow) return@Runnable
+            parent.setTag(R.id.coSkeletonShown, true)
+            if (!Logo3DView.motionEnabled(c)) {
+                wrapper.alpha = 1f
+            } else {
+                ObjectAnimator.ofPropertyValuesHolder(wrapper, PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f)).apply {
+                    duration = 180L
+                    interpolator = skeletonEase
+                }.start()
+            }
+        }
+        parent.setTag(R.id.coSkeletonPending, reveal)
+        parent.postDelayed(reveal, 180L)
     }
     /** A labelled, recessed text field. [id] keeps existing handlers that read the field by id working. */
     fun inputField(parent: LinearLayout, id: Int, label: String, value: String = "", hint: String = label, multiline: Boolean = false, max: Int = 100, note: String = ""): EditText {

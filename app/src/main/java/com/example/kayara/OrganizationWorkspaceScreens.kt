@@ -47,10 +47,12 @@ internal object OrganizationWorkspaceScreens {
     }
 
     fun render(p:LinearLayout,page:OrganizationPage,d:OrganizationWorkspaceData,id:String,filter:Int,query:String,a:(OrganizationAction)->Unit,bar:LinearLayout?=null) {
+        K.cancelSkeleton(p)
         p.removeAllViews()
         bar?.apply {removeAllViews();visibility=View.GONE}
         val required=OrganizationWorkspaceData.requiredSource(page)+"organization"
         if(required.any {it in d.failed}){
+            K.revealIfWasLoading(p)
             K.state(p,R.drawable.co_ic_wifi_off,"Organization data couldn't load","Check your connection, then try again. Counts stay hidden until the data loads, so nothing shows a false zero.",
                 "Try again" to go(a,OrganizationCommand.RETRY));return
         }
@@ -67,6 +69,7 @@ internal object OrganizationWorkspaceScreens {
             OrganizationPage.PROFILE->profile(p,d,a)
             OrganizationPage.SETTINGS->settings(p,d)
         }
+        K.revealIfWasLoading(p)
     }
 
     // ---------- shared ----------
@@ -190,8 +193,10 @@ internal object OrganizationWorkspaceScreens {
             rows.forEach {m->
                 val name=applicantName(m);val at=m.number("dateApplied")?:m.date;val waited=days(at)
                 val age:CharSequence=if(m.status=="pending"&&waited>=7)K.withIcon(c,R.drawable.co_ic_clock,c.getColor(R.color.co_warn),"Waiting $waited days",12f) else ago(at).let {if(it.isBlank())"" else "Applied $it"}
-                val meta=SpannableStringBuilder(listOf(m.text("studentSchoolId"),m.text("course")).filter(String::isNotBlank).joinToString(" · ")).apply {if(age.isNotBlank()){if(isNotEmpty())append("\n");append(age)}}
-                K.row(g,K.personAvatar(c,name,m.text("profileImageUrl")),name,meta,if(filter==0)statusPill(c,m) else null,below=true,click=go(a,OrganizationCommand.APPLICATION,m.id))
+                val hasFiles=parseSubmittedDocuments(m.values["submittedDocuments"]).isNotEmpty()
+                val ageWithFiles=if(hasFiles){SpannableStringBuilder(age).apply {if(isNotEmpty())append(" · ");append("Files attached")}} else age
+                val meta=SpannableStringBuilder(listOf(m.text("studentSchoolId"),m.text("course")).filter(String::isNotBlank).joinToString(" · ")).apply {if(ageWithFiles.isNotBlank()){if(isNotEmpty())append("\n");append(ageWithFiles)}}
+                K.row(g,K.personAvatar(c,name,m.text("profileImageUrl")),name,meta,statusPill(c,m),below=true,click=go(a,OrganizationCommand.APPLICATION,m.id))
             }
         }
         K.section(p,"Application setup")
@@ -210,32 +215,11 @@ internal object OrganizationWorkspaceScreens {
         val needsCoordinator=settings?.get("requiresCoordinatorApproval")==true
         val at=m.number("dateApplied")?:m.date
         val card=K.card(p,20)
-        K.identity(card,K.personAvatar(c,name,m.text("profileImageUrl"),48),name,listOf(m.text("studentSchoolId"),m.text("course")).filter(String::isNotBlank).joinToString(" · "))
+        K.identity(card,K.personAvatar(c,name,m.text("profileImageUrl"),48),name,listOf(m.text("studentSchoolId"),m.text("course"),m.text("yearLevel"),m.text("email")).filter(String::isNotBlank).joinToString(" · "))
         K.metaFlow(card,listOf(statusPill(c,m),K.fact(c,R.drawable.co_ic_clock,date(at).let {if(it.isBlank())"Applied" else "Applied $it"})),0)
         val reason=m.text("managerMessage").ifBlank {m.text("rejectionReason")}
         if(reason.isNotBlank()&&m.status in setOf("revision","rejected"))K.note(p,(if(m.status=="rejected")"Reason: " else "Requested changes: ")+reason,m.status=="rejected",20)
 
-        K.section(p,"Progress")
-        val steps=mutableListOf(Triple(Step.DONE,"Application sent",listOf(date(at),formTitle).filter(String::isNotBlank).joinToString(" · ")))
-        when {
-            awaitingCoordinator->{steps+=Triple(Step.DONE,"Approved by the President","");steps+=Triple(Step.NOW,"Coordinator decision","This form needs the Coordinator after the President.")}
-            m.status=="pending"->steps+=Triple(Step.NOW,"Your review","Approve, reject or ask for changes below.")
-            m.status=="revision"->steps+=Triple(Step.WARN,"Sent back for changes","Waiting for $first to resubmit.")
-            m.status=="approved"->steps+=Triple(Step.DONE,"Approved","")
-            else->steps+=Triple(Step.BAD,"Rejected","")
-        }
-        if(needsCoordinator&&!awaitingCoordinator&&m.status in setOf("pending","revision"))steps+=Triple(Step.TODO,"Coordinator decision","This form needs the Coordinator after your approval.")
-        steps+=if(m.status=="approved")Triple(Step.DONE,"Member","$first can use the members chat and activities.") else Triple(Step.TODO,"Becomes a member",if(needsCoordinator)"After the Coordinator approves." else "After your approval.")
-        K.steps(p,steps)
-
-        val googleFormUrl=form?.get("googleFormUrl") as? String
-        if(googleFormUrl!=null&&GoogleForms.valid(googleFormUrl)){
-            K.section(p,"Google Form application")
-            K.note(p,"The applicant reports submitting the Google Form. Check their response and match their university email or Student ID before approving.")
-            val g=K.group(p,20)
-            K.row(g,K.tile(c,R.drawable.co_ic_external,Tone.BLUE),"Open application form","The published form used for this request."){openUrl(c,googleFormUrl)}
-            if(!coordinator)K.row(g,K.tile(c,R.drawable.co_ic_clipboard,Tone.SLATE),"Manage Google Forms","Open your form's Responses tab to review the submission."){openUrl(c,GoogleForms.HOME)}
-        }
         m.text("applicationNote").takeIf(String::isNotBlank)?.let {K.section(p,"Applicant's note");K.prose(p,it,20)}
         // Answers are a server-made snapshot of the exact form version the student completed.
         val answers=(m.values["answerSummary"] as? List<*>)?.mapNotNull {it as? Map<*,*>}.orEmpty()
@@ -263,6 +247,27 @@ internal object OrganizationWorkspaceScreens {
                     click=file?.let {go(a,OrganizationCommand.DOCUMENT,it.url,"attachment")})
             } else files.forEach {file->K.row(g,K.tile(c,R.drawable.co_ic_paperclip,Tone.SLATE),file.title,file.fileName,click=go(a,OrganizationCommand.DOCUMENT,file.url,"attachment"))}
         }
+        val googleFormUrl=form?.get("googleFormUrl") as? String
+        if(googleFormUrl!=null&&GoogleForms.valid(googleFormUrl)){
+            K.section(p,"Google Form application")
+            K.note(p,"The applicant reports submitting the Google Form. Check their response and match their university email or Student ID before approving.")
+            val g=K.group(p,20)
+            K.row(g,K.tile(c,R.drawable.co_ic_external,Tone.BLUE),"Open application form","The published form used for this request."){openUrl(c,googleFormUrl)}
+            if(!coordinator)K.row(g,K.tile(c,R.drawable.co_ic_clipboard,Tone.SLATE),"Manage Google Forms","Open your form's Responses tab to review the submission."){openUrl(c,GoogleForms.HOME)}
+        }
+
+        K.section(p,"Progress")
+        val steps=mutableListOf(Triple(Step.DONE,"Application sent",listOf(date(at),formTitle).filter(String::isNotBlank).joinToString(" · ")))
+        when {
+            awaitingCoordinator->{steps+=Triple(Step.DONE,"Approved by the President","");steps+=Triple(Step.NOW,"Coordinator decision","This form needs the Coordinator after the President.")}
+            m.status=="pending"->steps+=Triple(Step.NOW,"Your review","Approve, reject or ask for changes below.")
+            m.status=="revision"->steps+=Triple(Step.WARN,"Sent back for changes","Waiting for $first to resubmit.")
+            m.status=="approved"->steps+=Triple(Step.DONE,"Approved","")
+            else->steps+=Triple(Step.BAD,"Rejected","")
+        }
+        if(needsCoordinator&&!awaitingCoordinator&&m.status in setOf("pending","revision"))steps+=Triple(Step.TODO,"Coordinator decision","This form needs the Coordinator after your approval.")
+        steps+=if(m.status=="approved")Triple(Step.DONE,"Member","$first can use the members chat and activities.") else Triple(Step.TODO,"Becomes a member",if(needsCoordinator)"After the Coordinator approves." else "After your approval.")
+        K.steps(p,steps)
         // The existing decision and message handlers read this field; the reason sheets fill it first.
         val remarks=EditText(c).apply {this.id=R.id.orgWorkspaceRemarks;visibility=View.GONE}
         p.addView(remarks)
@@ -308,7 +313,7 @@ internal object OrganizationWorkspaceScreens {
             val g=K.group(p,20)
             files.forEach {f->
                 K.row(g,K.tile(c,R.drawable.co_ic_file,Tone.VIOLET),f.entry.text("fileName").ifBlank {f.entry.text("requirementName")}.ifBlank {"Submitted document"},
-                    K.joinMeta(if(f.source=="renewalRequirements")"Renewal" else f.entry.text("documentCategory").ifBlank {"Organization document"},f.entry.text("academicYear")),
+                    K.joinMeta(if(f.source=="renewalRequirements")"Renewal" else f.entry.text("documentCategory").ifBlank {"Organization document"},f.entry.text("academicYear"),date(f.entry.date)),
                     K.statusPill(c,signLabel(f.entry,d.uid)),below=true,click=go(a,OrganizationCommand.DOCUMENT,f.path))
             }
         }
@@ -321,14 +326,15 @@ internal object OrganizationWorkspaceScreens {
     private fun officers(p:LinearLayout,d:OrganizationWorkspaceData,a:(OrganizationAction)->Unit) {
         val c=p.context
         val list=d.officers.sortedBy {officerRank(it.text("position"),true)}
-        K.section(p,"Current officers",if(list.isNotEmpty())K.secondary(c,list.size.toString(),12f) else null)
+        K.section(p,"Current officers",K.link(c,"+ Assign") {a(OrganizationAction(OrganizationCommand.ASSIGN))})
         if(list.isEmpty())K.state(p,R.drawable.co_ic_users,"No officers yet","Assign approved members to positions for this academic year.","Assign officer" to go(a,OrganizationCommand.ASSIGN),gap=12)
         else {
             val g=K.group(p,12)
             list.forEach {m->
                 val name=m.text("fullName").ifBlank {"Member"}
+                val pos=m.text("position").ifBlank {"Officer"}
                 K.row(g,K.personAvatar(c,name,m.text("profileImageUrl")),name+if(m.text("studentId")==d.uid)" (You)" else "",
-                    K.joinMeta(m.text("position"),m.text("officerTerm").let {if(it.isBlank())"" else "AY $it"}),click=go(a,OrganizationCommand.ASSIGN,m.id))
+                    m.text("officerTerm").let {if(it.isBlank())"Current term" else "AY $it"},K.pill(c,pos,Pill.VIOLET,false),click=go(a,OrganizationCommand.ASSIGN,m.id))
             }
         }
         K.fine(p,"The Coordinator assigns the President. Officers must be approved members; ending a term removes access to officer documents and the officers chat.",20)
@@ -367,8 +373,69 @@ internal object OrganizationWorkspaceScreens {
         val card=K.card(p,20)
         K.identity(card,K.personAvatar(c,name,selected.text("profileImageUrl"),48),name,K.joinMeta(selected.text("studentSchoolId"),selected.text("course")).toString(),
             K.pill(c,if(officer)selected.text("position").ifBlank {"Officer"} else "Approved member",if(officer)Pill.VIOLET else Pill.OK),0)
-        K.inputField(p,R.id.orgWorkspacePosition,"Position",selected.text("position"),"e.g. Secretary",note="One person per position, except representatives and committee members.")
-        K.inputField(p,R.id.orgWorkspaceTerm,"Academic year",selected.text("officerTerm").ifBlank {d.term},"YYYY-YYYY",note=if(d.term.isBlank())"Use the format 2026-2027." else "The current academic year is ${d.term}.")
+        val posChoices=listOf("Vice President","Secretary","Treasurer","Auditor","Public Information Officer","Business Manager","Representative","Committee Member")
+        val posFlow=AccountScreens.Flow(c,K.dp(c,6),K.dp(c,6))
+        val posChips=linkedMapOf<String,TextView>()
+        val posEdit=K.inputField(p,R.id.orgWorkspacePosition,"Position",selected.text("position"),"e.g. Secretary",note="One person per position, except representatives and committee members.")
+        fun paintPosChips(cur:String) {
+            val norm=cur.trim().lowercase().replace("-"," ").replace(Regex("\\s+")," ")
+            posChips.forEach {(opt,tv)->
+                val on=opt.lowercase()==norm
+                val taken=OfficerPositions.holder(d,opt,selected.id)!=null
+                tv.text=if(taken)"$opt · taken" else opt
+                tv.background=K.surface(c,if(on)CoordinatorSurface.SELECTED else CoordinatorSurface.RAISED,18f)
+                tv.setTextColor(if(on)android.graphics.Color.WHITE else c.getColor(R.color.co_ink))
+                tv.alpha=if(taken&&!on)0.55f else 1f
+            }
+        }
+        posChoices.forEach {opt->
+            val tv=K.text(c,opt,12f,1,c.getColor(R.color.co_ink)).apply {
+                setPadding(K.dp(c,12),K.dp(c,7),K.dp(c,12),K.dp(c,7))
+                isClickable=true;isFocusable=true
+                setOnClickListener {posEdit.setText(opt);posEdit.setSelection(opt.length);paintPosChips(opt)}
+                CoordinatorUi.interactive(this,18,choice=true)
+            }
+            posChips[opt]=tv;posFlow.addView(tv)
+        }
+        paintPosChips(posEdit.text.toString())
+        val posIdx=p.indexOfChild(posEdit)
+        if(posIdx>=0)p.addView(posFlow,posIdx,LinearLayout.LayoutParams(-1,-2).apply {bottomMargin=K.dp(c,8)})
+        posEdit.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,d:Int)=Unit
+            override fun onTextChanged(s:CharSequence?,a:Int,b:Int,d:Int)=Unit
+            override fun afterTextChanged(s:android.text.Editable?)=paintPosChips(s?.toString().orEmpty())
+        })
+        val termEdit=K.inputField(p,R.id.orgWorkspaceTerm,"Academic year",selected.text("officerTerm").ifBlank {d.term},"YYYY-YYYY",note=if(d.term.isBlank())"Use the format 2026-2027." else "The current academic year is ${d.term}.")
+        val termChoices=listOf(d.term,d.renewalTerm).filter {it.isNotBlank()&&OrganizationWorkspaceData.validTerm(OrganizationWorkspaceData.normalizedTerm(it))}.distinct()
+        if(termChoices.isNotEmpty()){
+            val termFlow=AccountScreens.Flow(c,K.dp(c,6),K.dp(c,6))
+            val termChips=linkedMapOf<String,TextView>()
+            fun paintTermChips(cur:String) {
+                val n=OrganizationWorkspaceData.normalizedTerm(cur)
+                termChips.forEach {(opt,tv)->
+                    val on=OrganizationWorkspaceData.normalizedTerm(opt)==n
+                    tv.background=K.surface(c,if(on)CoordinatorSurface.SELECTED else CoordinatorSurface.RAISED,18f)
+                    tv.setTextColor(if(on)android.graphics.Color.WHITE else c.getColor(R.color.co_ink))
+                }
+            }
+            termChoices.forEach {opt->
+                val tv=K.text(c,"AY $opt",12f,1,c.getColor(R.color.co_ink)).apply {
+                    setPadding(K.dp(c,12),K.dp(c,7),K.dp(c,12),K.dp(c,7))
+                    isClickable=true;isFocusable=true
+                    setOnClickListener {termEdit.setText(opt);termEdit.setSelection(opt.length);paintTermChips(opt)}
+                    CoordinatorUi.interactive(this,18,choice=true)
+                }
+                termChips[opt]=tv;termFlow.addView(tv)
+            }
+            paintTermChips(termEdit.text.toString())
+            val termIdx=p.indexOfChild(termEdit)
+            if(termIdx>=0)p.addView(termFlow,termIdx,LinearLayout.LayoutParams(-1,-2).apply {bottomMargin=K.dp(c,8)})
+            termEdit.addTextChangedListener(object:android.text.TextWatcher{
+                override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,d:Int)=Unit
+                override fun onTextChanged(s:CharSequence?,a:Int,b:Int,d:Int)=Unit
+                override fun afterTextChanged(s:android.text.Editable?)=paintTermChips(s?.toString().orEmpty())
+            })
+        }
         K.note(p,"The position applies to this organization and academic year. The member is notified and can open the Officer workspace. President access is assigned separately by the Coordinator.",gap=16)
         K.add(p,K.button(c,if(officer)"Save position" else "Assign officer",Style.PRIMARY,R.drawable.co_ic_check,go(a,OrganizationCommand.SAVE_OFFICER,selected.id)),10)
         if(officer)K.add(p,K.button(c,"End term",Style.DANGER,click=go(a,OrganizationCommand.REMOVE_OFFICER,selected.id)),10)
@@ -378,25 +445,29 @@ internal object OrganizationWorkspaceScreens {
     private fun renewal(p:LinearLayout,d:OrganizationWorkspaceData,a:(OrganizationAction)->Unit) {
         val c=p.context
         if(d.renewalTerm.isBlank()){K.state(p,R.drawable.co_ic_refresh,"No renewal is open","The Coordinator opens renewals for each academic year.");return}
-        val packet=renewalFiles(d);val uploaded=packet.count {it.second!=null};val (label,tone)=renewalState(d)
+        val packet=renewalFiles(d);val uploadedFiles=packet.mapNotNull {it.second};val uploaded=uploadedFiles.size;val (label,tone)=renewalState(d)
+        val unsigned=uploadedFiles.count {f->!DocumentSigning.cancelled(f)&&DocumentSigning.required(f).any {s->s.status!="signed"}}
+        val signedCount=uploadedFiles.size-unsigned
         val card=K.card(p,20)
         K.identity(card,K.orgAvatar(c,d.organization,48),d.organization?.name.orEmpty(),"Renewing for AY ${d.renewalTerm}")
-        K.metaFlow(card,listOf(K.pill(c,label,tone)),12)
+        val pills=mutableListOf<View>(K.pill(c,label,tone))
+        if(uploadedFiles.isNotEmpty())pills+=K.pill(c,"$signedCount/${uploadedFiles.size} signed",if(unsigned==0)Pill.OK else Pill.VIOLET,false)
+        K.metaFlow(card,pills,12)
         val head=K.hRow(c)
         head.addView(K.secondary(c,"Requirements uploaded",12f),LinearLayout.LayoutParams(0,-2,1f))
         head.addView(K.text(c,"$uploaded of ${packet.size}",12f,1,c.getColor(R.color.co_deep)))
         K.add(card,head,8);K.add(card,segment(c,uploaded,packet.size),0)
         d.renewal?.text("rejectionReason")?.takeIf(String::isNotBlank)?.let {K.note(p,"Review feedback: $it",true,20)}
         val missing=packet.filter {it.second==null&&it.first.required}
-        K.section(p,"Requirements")
+        val open=renewalOpen(d)
+        K.section(p,"Requirements",if(open&&missing.isNotEmpty())K.secondary(c,"Tap missing row to upload",11.5f) else null)
         val g=K.group(p,20)
         packet.forEach {(req,file)->
-            if(file==null)K.row(g,K.tile(c,R.drawable.co_ic_dashed,Tone.SLATE),req.title,if(req.required)"Not uploaded yet" else "Optional · not uploaded",K.pill(c,"Missing",if(req.required)Pill.WARN else Pill.MUTED),below=true)
+            if(file==null)K.row(g,K.tile(c,R.drawable.co_ic_dashed,Tone.SLATE),req.title,if(req.required)"Not uploaded yet" else "Optional · not uploaded",K.pill(c,if(open)"Upload" else "Missing",if(req.required)Pill.WARN else Pill.MUTED),below=true,
+                click=if(open)go(a,OrganizationCommand.RENEWAL,value="submit") else null)
             else K.row(g,K.tile(c,R.drawable.co_ic_check,Tone.GREEN),req.title,file.text("fileName"),K.statusPill(c,signLabel(file,d.uid)),below=true,
                 click=go(a,OrganizationCommand.DOCUMENT,"renewalRequirements/${file.id}"))
         }
-        val unsigned=packet.mapNotNull {it.second}.count {f->!DocumentSigning.cancelled(f)&&DocumentSigning.required(f).any {s->s.status!="signed"}}
-        val open=renewalOpen(d)
         if(open&&(missing.isNotEmpty()||unsigned>0))K.note(p,"Before submitting, "+listOfNotNull(missing.size.takeIf {it>0}?.let {"upload ${plural(it,"requirement")}"},unsigned.takeIf {it>0}?.let {"collect signatures on ${plural(it,"document")}"})
             .joinToString(" and ")+".",true,14)
         if(open)K.add(p,K.button(c,if(missing.isEmpty())"Submit renewal" else "Upload requirements",Style.PRIMARY,R.drawable.co_ic_check,go(a,OrganizationCommand.RENEWAL,value="submit")),10)

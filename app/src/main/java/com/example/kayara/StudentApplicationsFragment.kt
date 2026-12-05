@@ -6,7 +6,6 @@ import android.text.format.DateUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import androidx.fragment.app.Fragment
 import com.example.kayara.CoordinatorKit.Pill
 import com.example.kayara.CoordinatorKit.Tone
 import com.example.kayara.auth.SupabaseAuth
@@ -16,7 +15,7 @@ import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.CoordinatorKit as K
 
 /** Student Requests tab (approved redesign): membership applications and new-organization requests. */
-class StudentApplicationsFragment : Fragment() {
+class StudentApplicationsFragment : DockPageFragment() {
     private val db = SupabaseDatabase.getInstance()
     private val auth = SupabaseAuth.getInstance()
     private val listeners = mutableListOf<ListenerRegistration>()

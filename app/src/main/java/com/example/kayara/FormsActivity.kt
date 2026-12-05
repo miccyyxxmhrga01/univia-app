@@ -142,7 +142,7 @@ class FormsActivity : AppCompatActivity() {
             previewReturn=runCatching {Page.valueOf(state.getString("previewReturn").orEmpty())}.getOrDefault(Page.EDITOR)
             recoveringEditor=page!=Page.LIST
         }
-        scroll = NestedScrollView(this).apply { isFillViewport = true; background = StudentBackdropDrawable(resources, true) }
+        scroll = NestedScrollView(this).apply { isFillViewport = true; background = UniviaGlass.AuraDrawable(resources) }
         val frame = FrameLayout(this)
         val width = minOf(resources.displayMetrics.widthPixels, CoordinatorUi.dp(this, 840))
         body = CoordinatorUi.column(this).apply {
@@ -193,6 +193,7 @@ class FormsActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        K.cancelSkeleton(body)
         body.removeAllViews()
         when (page) {
             Page.LIST -> renderList()
@@ -200,6 +201,7 @@ class FormsActivity : AppCompatActivity() {
             Page.PREVIEW -> renderPreview()
             Page.VERSIONS -> renderVersions()
         }
+        K.revealIfWasLoading(body)
     }
 
     /** Rebuild the editor while keeping the reader's place. */
@@ -524,10 +526,9 @@ class FormsActivity : AppCompatActivity() {
 
     private fun chooseFieldType() {
         if (schema.fields.size >= 60) { notice("A form can have at most 60 questions."); return }
-        val types = FormFieldType.entries
-        AlertDialog.Builder(this).setTitle("Question type").setItems(types.map { it.label }.toTypedArray()) { _, index ->
-            editField(null, types[index])
-        }.setNegativeButton("Cancel", null).show()
+        K.menuSheet(this, "Question type", FormFieldType.entries.map { t ->
+            Triple(R.drawable.co_ic_clipboard, t.label) { editField(null, t) }
+        })
     }
 
     private fun dialogFrame(): Pair<ScrollView, LinearLayout> {
@@ -805,8 +806,10 @@ class FormsActivity : AppCompatActivity() {
     private fun openVersion(id: String, version: Int) {
         if (busy) return
         busy = true
+        K.loading(body, "Loading version $version…", rows = 3, kind = PageSkeletons.Kind.DETAIL)
         SupabaseDatabase.getInstance().forms(request("version").put("id", id).put("version", version)).addOnSuccessListener(this) { reply ->
             busy = false
+            K.cancelSkeleton(body)
             if (!active()) return@addOnSuccessListener
             val published = reply.optJSONObject("form") ?: return@addOnSuccessListener
             previewTitle = published.optString("title"); previewDescription = published.optString("description")
@@ -815,7 +818,8 @@ class FormsActivity : AppCompatActivity() {
             show(Page.PREVIEW)
         }.addOnFailureListener(this) {
             busy = false
-            if (active()) notice(it.message ?: "This version couldn't load.")
+            K.cancelSkeleton(body)
+            if (active()) { render(); notice(it.message ?: "This version couldn't load.") }
         }
     }
 }

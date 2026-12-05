@@ -78,10 +78,16 @@ object StudentPremiumUi {
                     val kind = if (view is StudentNavItem) StudentGlassDrawable.CLEAR else if (view.isSelected) StudentGlassDrawable.SELECTED else StudentGlassDrawable.CLEAR
                     surface(view, kind, 16f)
                 }
-                view.id == R.id.customBottomNav -> surface(view, StudentGlassDrawable.NAVIGATION, 30f)
+                view.id == R.id.customBottomNav -> if (view.getTag(R.id.studentPremiumSurface) != "dock") {
+                    view.setTag(R.id.studentPremiumSurface, "dock"); view.background = UniviaGlass.dockBar(view.resources)
+                }
                 view.id == R.id.studentHomeAsk || view.id == R.id.studentHomeAskOrb ->
                     if (!(alerts && view.id == R.id.studentHomeAskOrb) && view.background != null) view.background = null
-                view.id == R.id.studentNotificationsButton || view.id == R.id.studentSearchButton -> surface(view, if (view.isSelected) StudentGlassDrawable.SELECTED else if (home) StudentGlassDrawable.CONTROL else StudentGlassDrawable.CLEAR, if (home) 16f else 22f)
+                view.id == R.id.studentNotificationsButton -> if (view.getTag(R.id.studentPremiumSurface) != "bell") {
+                    view.setTag(R.id.studentPremiumSurface, "bell")
+                    view.findViewById<ImageView>(R.id.studentNotificationIcon)?.let { UniviaGlass.bell(view, it) }
+                }
+                view.id == R.id.studentSearchButton -> surface(view, if (view.isSelected) StudentGlassDrawable.SELECTED else if (home) StudentGlassDrawable.CONTROL else StudentGlassDrawable.CLEAR, if (home) 16f else 22f)
                 view is MaterialButton -> {
                     if (view.getTag(R.id.studentPremiumSurface) != "material") {
                         view.backgroundTintList = ColorStateList.valueOf(view.context.getColor(R.color.student_control_top))
@@ -124,7 +130,9 @@ object StudentPremiumUi {
                 }
             }
             if (view is ImageView) {
-                if (view.id == R.id.studentNotificationIcon || view.id == R.id.studentSearchIcon) {
+                // The bell keeps its own violet (UniviaGlass.bell); only the search icon follows the page ink.
+                if (view.id == R.id.studentNotificationIcon) Unit
+                else if (view.id == R.id.studentSearchIcon) {
                     view.imageTintList = ColorStateList.valueOf(if (home || (view.parent as? View)?.isSelected == true) blue else ink)
                 } else if (view.id in navIcons) {
                     // Glass docks (UniviaGlass.dock, every role) draw their own frosted circles and violet orb.

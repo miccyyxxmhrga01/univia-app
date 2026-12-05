@@ -335,19 +335,32 @@ object PageSkeletons {
                     }, 10)
                 }
             }
+            // The document screen (2026-11-20): the page on its lavender viewer with the page and zoom controls under
+            // it, then the bar with the signers and Sign.
             Kind.DOCUMENT -> {
+                add(col, K.column(c).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFF2EEF8.toInt()); cornerRadius = dp(c, 22).toFloat() }
+                    setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 8))
+                    addView(K.column(c).apply {
+                        setBackgroundColor(android.graphics.Color.WHITE); setPadding(dp(c, 20), dp(c, 24), dp(c, 20), dp(c, 34))
+                        addView(bar(c, 150, 14, 6))
+                        listOf(-1, -1, 210, -1, 180, -1, -1, 160, -1, 190, -1).forEachIndexed { i, w ->
+                            addView(bar(c, w, 8, 4), LinearLayout.LayoutParams(if (w < 0) -1 else dp(c, w), dp(c, 8)).apply { topMargin = dp(c, if (i == 0) 20 else if (i == 5) 18 else 10) })
+                        }
+                    }, LinearLayout.LayoutParams(-1, -2))
+                    addView(K.hRow(c).apply {
+                        setPadding(0, dp(c, 14), 0, dp(c, 6))
+                        addView(bar(c, 84, 14, 7))
+                        addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+                        addView(bar(c, 96, 14, 7))
+                    }, LinearLayout.LayoutParams(-1, -2))
+                }, 12)
                 add(col, glass(c).apply {
-                    setPadding(dp(c, 22), dp(c, 26), dp(c, 22), dp(c, 26))
-                    addView(bar(c, 160, 16, 6))
-                    listOf(-1, -1, 230, -1, 200, -1, -1, 170, -1, 210).forEachIndexed { i, w ->
-                        addView(bar(c, w, 9, 4), LinearLayout.LayoutParams(if (w < 0) -1 else dp(c, w), dp(c, 9)).apply { topMargin = dp(c, if (i == 0) 22 else if (i == 5) 20 else 10) })
-                    }
-                    addView(bar(c, 110, 36, 8), LinearLayout.LayoutParams(dp(c, 110), dp(c, 36)).apply { topMargin = dp(c, 26); gravity = Gravity.END })
-                }, 14)
-                add(col, bar(c, 80, 12, 6).also { (it.layoutParams as? LinearLayout.LayoutParams)?.gravity = Gravity.CENTER_HORIZONTAL }, 16)
-                add(col, K.hRow(c).apply {
-                    addView(pill(c, -1, 48), LinearLayout.LayoutParams(0, dp(c, 48), 1f))
-                    addView(pill(c, -1, 48), LinearLayout.LayoutParams(0, dp(c, 48), 1f).apply { marginStart = dp(c, 12) })
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(c, 14), dp(c, 12), dp(c, 12), dp(c, 14))
+                    addView(circle(c, 30)); addView(circle(c, 30).apply { (layoutParams as LinearLayout.LayoutParams).marginStart = -dp(c, 9) })
+                    addView(K.column(c).apply { addView(bar(c, 130, 12, 6)); addView(bar(c, 90, 9, 4).below(c, 7)) }, weighted(c, 10))
+                    addView(pill(c, 92, 44))
                 }, 0)
             }
             Kind.EXPLORE -> repeat(2) { i ->

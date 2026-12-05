@@ -57,10 +57,10 @@ class OfficerWorkspaceUiTest {
                             Canvas(image).apply {drawText("UNIVIA — LAYOUT CHECK",40f,65f,Paint(Paint.ANTI_ALIAS_FLAG).apply {color=Color.rgb(23,16,68);textSize=23f});val p=Paint().apply {color=Color.LTGRAY;strokeWidth=5f};repeat(14){i->drawLine(40f,120f+i*32,540f,120f+i*32,p)}}
                             ui.preview.setImageBitmap(image);ui.record.visibility=if(name=="review_flow")View.GONE else View.VISIBLE;frame.addView(ui.root,FrameLayout.LayoutParams(-1,-1));selection=1
                             OfficerWorkspaceNavigation.installInContainer(root as FrameLayout,1){}
-                            // As the screen does once it knows: Proceed to sign shows only for a signer on the flow tab.
-                            ui.root.findViewById<View>(R.id.officerProceedToSign).visibility=if(name=="flow")View.VISIBLE else View.GONE
-                            ui.root.findViewById<TextView>(R.id.officerSigningPage).text="Selected page: "+ui.page.text
-                            if(name.startsWith("sign_"))click(ui.root,"Sign this page")
+                            // As the screen does once it knows: Sign shows in the bar only for a signer.
+                            ui.sign.visibility=if(name=="review_flow")View.GONE else View.VISIBLE
+                            ui.root.findViewById<TextView>(R.id.officerSigningPage).text="Page 1 of 2 · bottom of the page"
+                            if(name.startsWith("sign_"))click(ui.root,"Sign")
                             ui.record.isEnabled=ui.signature.hasSignature;ui.record.alpha=if(ui.record.isEnabled)1f else .45f
                             ui.apply.isEnabled=ui.signature.hasSignature;ui.apply.alpha=ui.record.alpha
                             host.setContentView(root);val dp=c.resources.displayMetrics.density;layout(root,(width*dp).toInt(),(height*dp).toInt())

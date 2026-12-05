@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart Match, "Find an organization for me" (redesign 2026-11-21). -->
+<resources>
+    <!-- Organizations tab button -->
+    <string name="smart_match_button_title">Find an organization for me</string>
+    <string name="smart_match_button_caption">AI picks based on your interests</string>
+    <string name="smart_match_button_description">Find an organization for me. AI picks based on your interests.</string>
+
+    <!-- Pop-up -->
+    <string name="smart_match_title">Find my organization</string>
+    <string name="smart_match_powered">Powered by Univia AI</string>
+    <string name="smart_match_intro">Tell us what you enjoy. Univia AI reads every campus organization and suggests up to three that fit you, with the reason why.</string>
+    <string name="smart_match_interests_label">What are you into?</string>
+    <string name="smart_match_other_label">Anything else?</string>
+    <string name="smart_match_optional">Optional</string>
+    <string name="smart_match_other_hint">For example: photography, debate, helping in outreach programs…</string>
+    <string name="smart_match_find">Find my matches</string>
+    <string name="smart_match_finding">Matching…</string>
+    <string name="smart_match_disclaimer">AI can make mistakes. Check each organization\'s page before you apply.</string>
+    <string name="smart_match_pick_one">Pick at least one interest or describe what you enjoy.</string>
+    <string name="smart_match_status_loading">Reading campus organizations…</string>
+    <string name="smart_match_status_matching">Univia AI is matching your interests…</string>
+    <string name="smart_match_results_title">Top matches for you</string>
+    <string name="smart_match_based_on">Based on %1$s</string>
+    <string name="smart_match_and_more">%1$s and %2$d more</string>
+    <string name="smart_match_selected">%1$d selected</string>
+    <string name="smart_match_ai_picks">AI picks</string>
+    <string name="smart_match_keyword_picks">Keyword matches</string>
+    <string name="smart_match_keyword_note">Univia AI isn\'t available right now, so these matches come from keywords in each organization\'s description.</string>
+    <string name="smart_match_best">Best match</string>
+    <string name="smart_match_why">Why it fits you</string>
+    <string name="smart_match_why_keyword">Why it showed up</string>
+    <string name="smart_match_keyword_reason">Its description mentions things related to your interests.</string>
+    <string name="smart_match_view">View organization</string>
+    <string name="smart_match_try_again">Try different interests</string>
+    <string name="smart_match_open">Open to join</string>
+    <string name="smart_match_closed">Recruitment closed</string>
+    <string name="smart_match_ask">Ask about recruitment</string>
+    <string name="smart_match_empty_title">No clear matches yet</string>
+    <string name="smart_match_empty_body">Try other interests, or describe what you enjoy in your own words.</string>
+    <string name="smart_match_none_title">No organizations yet</string>
+    <string name="smart_match_none_body">Campus organizations will show up here once they\'re registered.</string>
+    <string name="smart_match_error_title">Couldn\'t load organizations</string>
+    <string name="smart_match_error_body">Check your connection and try again.</string>
+    <string name="smart_match_retry">Try again</string>
+    <string name="smart_match_signed_out_title">Sign in to get matches</string>
+    <string name="smart_match_signed_out_body">Log in with your student account first.</string>
+</resources>

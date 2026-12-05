@@ -13,12 +13,27 @@
 
         <item name="android:windowNoTitle">true</item>
 
+        <!-- AppCompat reads its own flags; without them the window showed an "Univia" title above the sheet. -->
+        <item name="windowNoTitle">true</item>
+
+        <item name="windowActionBar">false</item>
+
         <item name="android:backgroundDimEnabled">true</item>
 
         <item name="android:backgroundDimAmount">0.5</item>
 
         <item name="android:windowCloseOnTouchOutside">true</item>
 
+        <item name="android:windowAnimationStyle">@style/Animation.SmartMatchSheet</item>
+
+        <item name="android:windowSoftInputMode">adjustResize</item>
+
+    </style>
+
+    <!-- The sheet slides up from the bottom and back down (2026-11-21). -->
+    <style name="Animation.SmartMatchSheet" parent="">
+        <item name="android:windowEnterAnimation">@anim/smartmatch_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/smartmatch_sheet_out</item>
     </style>
 
 </resources>

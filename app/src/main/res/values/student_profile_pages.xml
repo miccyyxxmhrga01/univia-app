@@ -25,7 +25,7 @@
     <string name="profile_qr_saved">Your QR image is saved</string>
     <string name="profile_qr_id_missing">Your student ID is not available yet. You can upload an existing QR image.</string>
     <string name="profile_no_memberships">You haven’t joined an organization yet.</string>
-    <item name="profileEditName" type="id" /><item name="profileEditCourse" type="id" /><item name="profileEditYear" type="id" /><item name="profileEditContact" type="id" /><item name="profileEditInterests" type="id" />
+    <item name="profileEditName" type="id" /><item name="profileEditFirstName" type="id" /><item name="profileEditLastName" type="id" /><item name="profileEditMiddleName" type="id" /><item name="profileEditCourse" type="id" /><item name="profileEditYear" type="id" /><item name="profileEditContact" type="id" /><item name="profileEditInterests" type="id" />
     <item name="studentIdentityNumber" type="id" />
     <item name="profilePageSave" type="id" /><item name="profileQrPreview" type="id" /><item name="profileQrGenerate" type="id" /><item name="profileQrUpload" type="id" /><item name="profilePhotoChoose" type="id" />
 </resources>

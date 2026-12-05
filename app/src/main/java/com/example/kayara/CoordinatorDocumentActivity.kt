@@ -12,7 +12,6 @@ import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.widget.NestedScrollView
 import com.example.kayara.auth.SupabaseAuth
 import com.example.kayara.data.SupabaseDatabase
 import com.example.kayara.data.DocumentJson
@@ -35,7 +34,7 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
     private lateinit var apply:TextView
     private lateinit var status:TextView
     private lateinit var pageLabel:TextView
-    private lateinit var originalButton:TextView
+    private lateinit var layout:CoordinatorDocumentLayout
     private lateinit var signers:LinearLayout
     private lateinit var recordButton:TextView
     private var currentRecord=CoordinatorEntry("")
@@ -54,8 +53,37 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
     private var originalUrl=""
     private var userId=""
     private var reviewDraft=""
+    private lateinit var placementHint:TextView
+    private lateinit var signingPageText:TextView
+    private lateinit var drawingArea:View
+    private var showTab:(Int)->Unit={}
+    /** The current page in points as displayed (rotation applied), for laying signatures out like the export. */
+    private var pageSize:Pair<Float,Float>?=null
+    /** Where this signer tapped to place the signature, and on which page (only used on that page). */
+    private var spot:SignatureLayout.Spot?=null
+    private var spotPage=-1
+    /** The server keeps a chosen spot only after the signature-placement update; before it, signatures go to the page footer. */
+    private var placementSupported=false
+    private var recordedImages:Map<Int,Bitmap> = emptyMap()
+    private var pendingImage:Bitmap?=null
     private fun recordedSignatures()=((currentRecord.values["signing"] as? Map<*,*>)?.get("required") as? List<*>)?.mapNotNull {it as? Map<*,*>}?.filter {it["status"]=="signed"}.orEmpty()
     private fun canExport()=signature.hasSignature||recordedSignatures().isNotEmpty()
+    private fun signingHere()=maySign&&DocumentSigning.needs(currentRecord,userId,coordinator)
+    private fun pendingSpot()=spot.takeIf {spotPage==page&&placementSupported}
+    private fun recordedPage(entry:Map<*,*>)=((entry["pageNumber"] as? Number)?.toInt()?:1)-1
+    private fun spotOf(entry:Map<*,*>):SignatureLayout.Spot? {
+        val place=entry["placement"] as? Map<*,*> ?: return null
+        val x=(place["x"] as? Number)?.toFloat()?:return null;val y=(place["y"] as? Number)?.toFloat()?:return null
+        return SignatureLayout.Spot(x,y).takeIf {SignatureLayout.valid(it)}
+    }
+    /** "President · Nov 19, 2026": printed under the signature in the preview and the signed copy. */
+    private fun captionOf(entry:Map<*,*>):String {
+        val at=(entry["signedAt"] as? Number)?.toLong()?:0L
+        return listOf(DocumentSigning.title(entry["kind"] as? String,entry["position"] as? String),
+            if(at>0)java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(at)) else "").filter(String::isNotBlank).joinToString(" · ")
+    }
+    private fun myTitle()=DocumentSigning.required(currentRecord).firstOrNull {it.status!="signed"&&((it.kind=="coordinator"&&coordinator)||(userId.isNotBlank()&&it.userId==userId))}
+        ?.let {DocumentSigning.title(it.kind,it.position)}.orEmpty()
     private val save=registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {uri->
         if(uri!=null)SupabaseDatabase.getInstance().organizationWorkflow(workflow("document_info")).addOnSuccessListener(this) {
             if(active()){
@@ -70,23 +98,47 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
         val state=SessionRestore.state(this,saved) // Page and review remarks survive a restart.
         super.onCreate(state)
         userId=SupabaseAuth.getInstance().currentUser?.uid.orEmpty()
-        if(state?.getString("uid")==userId){page=state.getInt("page");reviewDraft=state.getString("reviewDraft").orEmpty()}
+        if(state?.getString("uid")==userId){page=state.getInt("page");reviewDraft=state.getString("reviewDraft").orEmpty()
+            state.getFloatArray("spot")?.takeIf {it.size==3}?.let {spotPage=it[0].toInt();spot=SignatureLayout.Spot(it[1],it[2]).takeIf(SignatureLayout::valid)}}
         val ui=CoordinatorDocumentUi.build(this,{finish()}, {
             if(!busy&&file!=null&&canExport())save.launch(filename.substringBeforeLast('.')+"-signed.pdf")
         }, {
             if(originalUrl.startsWith("https://"))runCatching {startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(originalUrl)))}.onFailure {notice("No application can open this file.")}
         }, {if(!busy&&page>0){page--;renderPage()}}, {if(!busy&&page+1<pages){page++;renderPage()}}, {
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(filename)
-                .setMessage("${pages.takeIf {it>0}?.let {"$it pages\n"}.orEmpty()}Exports a PDF copy with all recorded signatures and any new drawing. Original document text is retained. Review status is unchanged.")
-                .setPositiveButton("Close",null).show()
+            // Document details as the kit's info sheet, with the original one tap away.
+            CoordinatorKit.infoSheet(this,filename,summary()+"\n\nSave signed copy downloads a separate PDF with every recorded signature, its signer and date. "+
+                "The original file and its review status don't change.",
+                if(originalUrl.startsWith("https://"))"Open original" to {runCatching {startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(originalUrl)))}.onFailure {notice("No application can open this file.")};Unit} else null)
         },officer=intent.getBooleanExtra("officer.document",false),flow=intent.getBooleanExtra("officer.document.flow",false),readText=::readPageText,initialTab=state?.takeIf {it.getString("uid")==userId}?.getInt("tab",0))
-        preview=ui.preview;signature=ui.signature;apply=ui.apply;status=ui.status;pageLabel=ui.page;originalButton=ui.original
-        signers=ui.signers;recordButton=ui.record
+        layout=ui;preview=ui.preview;signature=ui.signature;apply=ui.apply;status=ui.status;pageLabel=ui.page
+        signers=ui.signers;recordButton=ui.record;placementHint=ui.placement;signingPageText=ui.signingPage;drawingArea=ui.drawing;showTab=ui.showTab
+        signature.committed={refreshOverlays()}
+        // The signature spot is chosen while signing (the panel is open), so browsing the page never moves it.
+        preview.onPlace={x,y->
+            if(!busy&&ui.tab==2&&placementSupported&&signingHere()){spot=SignatureLayout.Spot(x,y);spotPage=page;refreshOverlays();updateButton()}
+        }
+        ui.onTab={describePlacement()}
+        onBackPressedDispatcher.addCallback(this,ui.back)
         recordButton.setOnClickListener {
             if(!busy&&file!=null&&signature.hasSignature){
-                androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Sign this document?")
-                    .setMessage("Your signature will be recorded against this document and your verified account.")
-                    .setNegativeButton("Cancel",null).setPositiveButton("Sign document"){_,_->recordSignature()}.show()
+                // The confirmation shows the signature exactly as it will be applied, and where.
+                val drawn=signature.image()
+                val shown=android.widget.ImageView(this).apply {
+                    setImageBitmap(drawn);scaleType=android.widget.ImageView.ScaleType.FIT_CENTER;contentDescription="Your drawn signature"
+                    background=android.graphics.drawable.GradientDrawable().apply {cornerRadius=CoordinatorKit.dp(this@CoordinatorDocumentActivity,16).toFloat()
+                        setColor(0xFFFAF7FF.toInt());setStroke(CoordinatorKit.dp(this@CoordinatorDocumentActivity,1),0xFFE6DCF2.toInt())}
+                    val p=CoordinatorKit.dp(this@CoordinatorDocumentActivity,10);setPadding(p,p,p,p)
+                }
+                val frame=FrameLayout(this).apply {
+                    val side=CoordinatorKit.dp(this@CoordinatorDocumentActivity,24)
+                    setPadding(side,CoordinatorKit.dp(this@CoordinatorDocumentActivity,4),side,CoordinatorKit.dp(this@CoordinatorDocumentActivity,8))
+                    addView(shown,FrameLayout.LayoutParams(-1,CoordinatorKit.dp(this@CoordinatorDocumentActivity,92)))
+                }
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Sign page ${page+1}?")
+                    .setMessage((if(pendingSpot()!=null)"Your signature goes where you placed it. " else "Your signature goes at the bottom of the page. ")+
+                        "By signing, you confirm you reviewed this document. It is recorded with your verified account.")
+                    .setView(frame)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Sign"){_,_->recordSignature()}.show()
             }
         }
         setContentView(ui.root);signature.changed={updateButton()};updateButton()
@@ -96,19 +148,67 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
             if(allowed&&!requested){requested=true;load()};allowed
         }
         UniviaInsets.apply(this)
+        // The page no longer scrolls, so the bottom inset shows: the dock (when shown) already clears the navigation
+        // bar, and padding for it again left an empty band between the Sign bar and the dock.
+        var bottom=0
+        fun docked()=((ui.root.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin?:0)>0
+        fun padBottom(){val want=if(docked())0 else bottom;if(ui.root.paddingBottom!=want)ui.root.setPadding(ui.root.paddingLeft,ui.root.paddingTop,ui.root.paddingRight,want)}
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(ui.root){view,insets->
+            val bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            bottom=maxOf(bars.bottom,insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom)
+            view.setPadding(bars.left,bars.top,bars.right,view.paddingBottom);padBottom();insets
+        }
+        ui.root.addOnLayoutChangeListener {view,_,_,_,_,_,_,_,_->if(view.paddingBottom!=(if(docked())0 else bottom))view.post {padBottom()}}
+        androidx.core.view.ViewCompat.requestApplyInsets(ui.root)
     }
     private fun updateButton(){
-        if(::originalButton.isInitialized)originalButton.isEnabled=originalUrl.startsWith("https://")
-        if(::apply.isInitialized){apply.isEnabled=!busy&&file!=null&&canExport();apply.alpha=if(apply.isEnabled)1f else .45f}
-        if(::recordButton.isInitialized){recordButton.visibility=if(maySign&&DocumentSigning.needs(currentRecord,userId,coordinator))View.VISIBLE else View.GONE
-            recordButton.isEnabled=!busy&&file!=null&&signature.hasSignature;recordButton.alpha=if(recordButton.isEnabled)1f else .45f}
-        // Officer flow tab: "Proceed to sign" only while this account still has to sign (no duplicate "Back to document").
-        findViewById<TextView>(R.id.officerProceedToSign)?.visibility=if(intent.getBooleanExtra("officer.document",false)&&::signers.isInitialized&&signers.visibility==View.VISIBLE&&
-            maySign&&DocumentSigning.needs(currentRecord,userId,coordinator))View.VISIBLE else View.GONE
-        // Officers with nothing to sign (review-only tasks) see just Open original under the preview.
-        findViewById<TextView>(R.id.officerStartSigning)?.apply {val needs=maySign&&DocumentSigning.needs(currentRecord,userId,coordinator)
-            visibility=if(needs)View.VISIBLE else View.GONE;isEnabled=needs&&!busy&&file!=null}
-        findViewById<TextView>(R.id.officerSigningPage)?.text="Selected page: "+if(::pageLabel.isInitialized)pageLabel.text else "Loading…"
+        if(!::layout.isInitialized)return
+        val needs=signingHere()
+        // The bar holds Sign while this account still has to sign, otherwise Save copy once there is something to export.
+        layout.sign.visibility=if(needs)View.VISIBLE else View.GONE;layout.sign.isEnabled=needs&&!busy&&file!=null
+        apply.visibility=if(!needs&&file!=null&&canExport())View.VISIBLE else View.GONE;apply.isEnabled=!busy&&file!=null&&canExport()
+        recordButton.visibility=if(needs)View.VISIBLE else View.GONE
+        recordButton.isEnabled=!busy&&file!=null&&signature.hasSignature
+        describePlacement()
+    }
+    /** Tells the signer where "Sign document" puts the signature: the spot they tapped, or the page footer. */
+    private fun describePlacement(){
+        if(!::placementHint.isInitialized)return
+        val placed=pendingSpot()!=null
+        val pageText=if(pages>0)"Page ${page+1} of $pages" else "Loading page…"
+        // Once this account has signed (and has nothing left to sign), the Sign view shows that instead of an empty pad.
+        val mine=recordedSignatures().firstOrNull {(it["kind"]=="coordinator"&&coordinator)||(userId.isNotBlank()&&it["userId"]==userId&&it["kind"]!="coordinator")}
+        val done=mine!=null&&!signingHere()&&!signature.hasSignature
+        drawingArea.visibility=if(done)View.GONE else View.VISIBLE
+        signingPageText.text=when {
+            done->"You signed page ${recordedPage(mine!!)+1}"+((mine["signedAt"] as? Number)?.toLong()?.takeIf {it>0}
+                ?.let {" on "+java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it))}.orEmpty())+"."
+            !signingHere()&&!signature.hasSignature->pageText
+            placed->"$pageText · where you placed it"
+            else->"$pageText · bottom of the page"
+        }
+        recordButton.text=if(pages>0)"Sign page ${page+1}" else "Sign document"
+        // On the page while signing: where to tap (signatures go to the page footer when placement isn't available).
+        placementHint.visibility=if(file!=null&&signingHere()&&placementSupported&&layout.tab==2)View.VISIBLE else View.GONE
+        placementHint.text=if(placed)"Tap another spot to move your signature" else "Tap the page where you want to sign"
+    }
+    /** Draws recorded signatures (and this signer's pending one) on the preview, laid out exactly as the signed copy. */
+    private fun refreshOverlays(){
+        if(!::preview.isInitialized)return
+        val (width,height)=pageSize?:run {preview.overlays=emptyList();return}
+        val recorded=recordedSignatures().withIndex().filter {recordedPage(it.value)==page}
+        val pending=signature.hasSignature||signingHere()
+        val spots=recorded.map {spotOf(it.value)}+if(pending)listOf(pendingSpot()) else emptyList()
+        val boxes=runCatching {SignatureLayout.boxes(width,height,spots)}.getOrNull()
+        val previous=pendingImage
+        pendingImage=if(pending&&signature.hasSignature)signature.image() else null
+        preview.overlays=if(boxes==null)emptyList() else boxes.mapIndexed {index,box->
+            val area=android.graphics.RectF(box.left/width,box.top/height,(box.left+box.width)/width,(box.top+box.height)/height)
+            if(index<recorded.size)CoordinatorPdfPreview.Overlay(area,recordedImages[recorded[index].index],captionOf(recorded[index].value))
+            else CoordinatorPdfPreview.Overlay(area,pendingImage,myTitle(),pending=true)
+        }
+        previous?.recycle()
+        describePlacement()
     }
     private fun active()=!isFinishing&&!isDestroyed&&SupabaseAuth.getInstance().currentUser?.uid==userId
     private fun load() {
@@ -133,27 +233,44 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
         mayManage=info.optBoolean("mayManage")
         maySign=info.optBoolean("maySign");mayReview=info.optBoolean("mayReview")
         currentOfficerTerm=info.optString("currentOfficerTerm")
+        placementSupported=info.optBoolean("signaturePlacement")
+        val previousImages=recordedImages
+        recordedImages=recordedSignatures().withIndex().mapNotNull {(index,entry)->runCatching {
+            val bytes=android.util.Base64.decode(entry["signaturePng"] as String,android.util.Base64.DEFAULT)
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+        }.getOrNull()?.let {index to it}}.toMap()
+        refreshOverlays();previousImages.values.forEach {it.recycle()}
         signers.removeAllViews()
         CoordinatorDocumentUi.signatures(signers,currentRecord,userId,coordinator)
+        layout.progress(currentRecord,userId,coordinator)
+        // Sign straight from the timeline: it opens the page with the signing panel, where the signer places and draws.
+        if(signingHere())CoordinatorKit.add(signers,CoordinatorKit.button(this,"Sign now",CoordinatorKit.Style.PRIMARY,R.drawable.co_ic_pen){showTab(2)},14)
+        // Nothing left to sign here (signed elsewhere, or a restored signing view): show the page instead of an empty panel.
+        else if(layout.tab==2&&!signature.hasSignature)showTab(0)
         val required=DocumentSigning.required(currentRecord)
-        if(mayManage&&required.isEmpty()&&!currentRecord.flag("archived")&&DocumentSigning.supportsSigning(currentRecord))CoordinatorUi.add(signers,CoordinatorUi.button(this,"Request Signatures"){if(!busy&&file!=null)requestSignatures() else notice("Signatures require a PDF. Open the original to review other file types, or upload a PDF for signing.")})
-        if(!DocumentSigning.supportsSigning(currentRecord))CoordinatorUi.add(signers,CoordinatorUi.text(this,"This file can be reviewed in its original app. Upload a PDF to use digital signing.",14f))
+        // Same button kit and sentence case as the rest of the document screen; the destructive Archive comes last.
+        if(mayManage&&required.isEmpty()&&!currentRecord.flag("archived")&&DocumentSigning.supportsSigning(currentRecord))
+            CoordinatorKit.add(signers,CoordinatorKit.button(this,"Request signatures",CoordinatorKit.Style.PRIMARY,R.drawable.co_ic_pen){
+                if(!busy&&file!=null)requestSignatures() else notice("Signatures require a PDF. Open the original to review other file types, or upload a PDF for signing.")},10)
+        if(!DocumentSigning.supportsSigning(currentRecord))CoordinatorKit.note(signers,"This file can be reviewed in its original app. Upload a PDF to use digital signing.",gap=10)
         if(mayManage&&required.isNotEmpty()&&!DocumentSigning.signed(currentRecord)&&!DocumentSigning.cancelled(currentRecord))
-            CoordinatorUi.add(signers,CoordinatorUi.button(this,"Cancel Signature Request",true){confirmWorkflow("cancel_signatures","Cancel the incomplete signature request?")})
-        if(mayManage&&intent.getStringExtra("source")=="organizationDocuments"&&!currentRecord.flag("archived"))
-            CoordinatorUi.add(signers,CoordinatorUi.button(this,"Archive Document",true){confirmWorkflow("archive_document","Archive this document?")})
+            CoordinatorKit.add(signers,CoordinatorKit.button(this,"Cancel signature request",CoordinatorKit.Style.DANGER){confirmWorkflow("cancel_signatures","Cancel the incomplete signature request?")},10)
         showReviews()
-        if(mayManage&&intent.getStringExtra("source")=="organizationDocuments"&&!currentRecord.flag("archived")) {
+        // Managing the file (classify, refresh, archive) sits in its own section below the signing work.
+        val manage=mayManage&&intent.getStringExtra("source")=="organizationDocuments"&&!currentRecord.flag("archived")
+        CoordinatorKit.section(signers,if(manage)"Manage document" else "Status",CoordinatorKit.link(this,"Refresh"){refreshInfo()}.apply {contentDescription="Refresh status"})
+        if(manage) {
             val purposes=arrayOf(getString(R.string.document_purpose_officers),getString(R.string.document_purpose_general))
             val current=when(currentRecord.text("documentPurpose")){"officer_list"->0;"general"->1;else->-1}
-            CoordinatorUi.row(signers,getString(R.string.document_purpose),if(current<0)getString(R.string.document_purpose_unclassified) else purposes[current]) {
+            CoordinatorKit.row(CoordinatorKit.group(signers),CoordinatorKit.tile(this,R.drawable.co_ic_clipboard,CoordinatorKit.Tone.VIOLET,40),getString(R.string.document_purpose),
+                if(current<0)getString(R.string.document_purpose_unclassified) else purposes[current]) {
                 if(!busy)androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.document_purpose)
                     .setSingleChoiceItems(purposes,current){dialog,index->
                         dialog.dismiss();saveWorkflow(workflow("classify_document").put("purpose",if(index==0)"officer_list" else "general"))
                     }.setNegativeButton(android.R.string.cancel,null).show()
             }
-        }
-        CoordinatorUi.row(signers,"Refresh Signature Status",resource=R.drawable.ic_nav_documents){refreshInfo()}
+            CoordinatorKit.add(signers,CoordinatorKit.button(this,"Archive document",CoordinatorKit.Style.DANGER){confirmWorkflow("archive_document","Archive this document?")},10)
+        } else CoordinatorKit.fine(signers,"Signatures and reviews update here as people act. Use Refresh to check now.",10)
         updateButton()
     }
     private fun readPageText(){
@@ -179,8 +296,8 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
             if(originalUrl.isNotBlank()&&currentUrl!=originalUrl){file?.delete();file=null;preview.setImageDrawable(null);bitmap?.recycle();bitmap=null;load()}
         }}.addOnFailureListener(this){
             maySign=false;mayReview=false;updateButton();signers.removeAllViews()
-            CoordinatorUi.add(signers,CoordinatorUi.text(this,"Document access couldn't be confirmed. Recheck your connection and current officer assignment.",11f))
-            CoordinatorUi.add(signers,CoordinatorUi.button(this,"Retry Document Access"){refreshInfo()})
+            CoordinatorKit.note(signers,"Document access couldn't be confirmed. Recheck your connection and current officer assignment.",warn=true,gap=10)
+            CoordinatorKit.add(signers,CoordinatorKit.button(this,"Retry",CoordinatorKit.Style.PRIMARY,R.drawable.co_ic_refresh){refreshInfo()},10)
         }
     }
     private fun confirmWorkflow(command:String,title:String){if(busy)return;androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title).setMessage("The original file and recorded signatures will be retained.").setNegativeButton("Cancel",null).setPositiveButton("Confirm"){_,_->saveWorkflow(workflow(command))}.show()}
@@ -189,13 +306,17 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
         val drawing=signature.image();val bytes=ByteArrayOutputStream()
         try{drawing.compress(Bitmap.CompressFormat.PNG,100,bytes)}finally{drawing.recycle()}
         val requestId=(currentRecord.values["signing"] as? Map<*,*>)?.get("requestId") as? String?:return
-        saveWorkflow(workflow("sign_document").put("requestId",requestId).put("pageNumber",page+1).put("signaturePng",android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP)))
+        val request=workflow("sign_document").put("requestId",requestId).put("pageNumber",page+1).put("signaturePng",android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP))
+        pendingSpot()?.let {request.put("placement",JSONObject().put("x",it.x.toDouble()).put("y",it.y.toDouble()))}
+        saveWorkflow(request)
     }
     private fun requestSignatures(reviews:Boolean=false){
         val org=currentRecord.text("organizationId")
         SupabaseDatabase.getInstance().collection("memberships").whereEqualTo("organizationId",org).whereEqualTo("status","approved").whereEqualTo("role","officer").get(useCache=false)
             .addOnSuccessListener(this){snapshot->
+                // The President is always a required signer, so their own officer entry isn't offered again.
                 val officers=snapshot.documents.filter {officer->
+                    if(userId.isNotBlank()&&officer.getString("studentId")==userId)return@filter false
                     val term=officer.getString("officerTerm").orEmpty()
                     term.isBlank()||currentOfficerTerm.isBlank()||OrganizationWorkspaceData.normalizedTerm(term)==OrganizationWorkspaceData.normalizedTerm(currentOfficerTerm)
                 }
@@ -206,9 +327,15 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
     }
     private fun saveWorkflow(body:JSONObject){
         if(busy)return;busy=true;status.text=filename+"\nSaving document update…";updateButton()
+        val signed=body.optString("command")=="sign_document";val signedPage=body.optInt("pageNumber",page+1)
         SupabaseDatabase.getInstance().organizationWorkflow(body).addOnSuccessListener {
-            busy=false;if(active()){signature.clear();status.text=filename;notice("Document updated successfully.");refreshInfo();updateButton()}
-        }.addOnFailureListener {busy=false;if(active()){status.text=filename;updateButton();notice(it.message?:"Could not update the document. Please try again.")}}
+            busy=false;if(active()){
+                // After signing, return to the page so the signer sees the signature where it was applied.
+                if(signed){spot=null;spotPage=-1;showTab(0);if(page!=signedPage-1&&file!=null){page=(signedPage-1).coerceIn(0,maxOf(0,pages-1));renderPage()}}
+                signature.clear();status.text=filename+"\n"+summary()
+                notice(if(signed)"Signature recorded on page $signedPage. It now appears on the document." else "Document updated successfully.");refreshInfo();updateButton()
+            }
+        }.addOnFailureListener {busy=false;if(active()){status.text=filename+"\n"+summary();updateButton();notice(it.message?:"Could not update the document. Please try again.")}}
     }
     private fun showReviews(){
         CoordinatorDocumentUi.reviews(signers,currentRecord,userId)
@@ -225,9 +352,9 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
                     }.show()
             }
         }
-        if(mayManage&&reviews.isEmpty()&&!currentRecord.flag("archived"))CoordinatorUi.add(signers,CoordinatorUi.button(this,"Assign Document Review"){if(!busy)requestSignatures(true)})
-        if(mayManage&&reviews.any {it.status=="pending"}&&!DocumentReviews.cancelled(currentRecord))CoordinatorUi.add(signers,CoordinatorUi.button(this,"Cancel Review Request",true){confirmWorkflow("cancel_reviews","Cancel the incomplete review request?")})
-        if(maySign.not()&&DocumentSigning.needs(currentRecord,userId,coordinator)&&mine?.status=="pending")CoordinatorUi.add(signers,CoordinatorUi.text(this,"Complete your assigned review before signing this document.",11f))
+        if(mayManage&&reviews.isEmpty()&&!currentRecord.flag("archived"))CoordinatorKit.add(signers,CoordinatorKit.button(this,"Assign a review",CoordinatorKit.Style.SECONDARY,R.drawable.co_ic_clipboard){if(!busy)requestSignatures(true)},10)
+        if(mayManage&&reviews.any {it.status=="pending"}&&!DocumentReviews.cancelled(currentRecord))CoordinatorKit.add(signers,CoordinatorKit.button(this,"Cancel review request",CoordinatorKit.Style.DANGER){confirmWorkflow("cancel_reviews","Cancel the incomplete review request?")},10)
+        if(maySign.not()&&DocumentSigning.needs(currentRecord,userId,coordinator)&&mine?.status=="pending")CoordinatorKit.note(signers,"Complete your assigned review before signing this document.",gap=10)
     }
     private fun download(address:String):File {
         var current=URL(address)
@@ -254,10 +381,14 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
                     val count=renderer.pageCount
                     renderer.openPage(current.coerceIn(0,count-1)).use {pdf->
                         val width=1000;val height=(pdf.height.toFloat()/pdf.width*width).toInt().coerceIn(1,4000)
-                        val image=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);image.eraseColor(Color.WHITE);pdf.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);image to count
+                        val image=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);image.eraseColor(Color.WHITE);pdf.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        Triple(image,count,pdf.width.toFloat() to pdf.height.toFloat())
                     }
                 }
-            }.onSuccess {(image,count)->runOnUiThread {if(active()){bitmap?.recycle();bitmap=image;pages=count;page=page.coerceIn(0,count-1);preview.setImageBitmap(image);preview.reset();status.text=filename;pageLabel.text="${page+1} / $pages";busy=false;updateButton()}else image.recycle()}}
+            }.onSuccess {(image,count,size)->runOnUiThread {if(active()){
+                bitmap?.recycle();bitmap=image;pages=count;page=page.coerceIn(0,count-1);pageSize=size
+                preview.setImageBitmap(image);preview.reset();status.text=filename+"\n"+summary();pageLabel.text="${page+1} / $pages";busy=false;refreshOverlays();updateButton()
+            }else image.recycle()}}
                 .onFailure {runOnUiThread {if(active()){busy=false;file?.delete();file=null;status.text=filename+"\nThis file cannot be previewed as a PDF. Open the original instead.";updateButton()}}}
         }
     }
@@ -268,9 +399,10 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
             recordedSignatures().forEach {entry->
                 val bytes=android.util.Base64.decode(entry["signaturePng"] as? String?:error("Missing signature"),android.util.Base64.DEFAULT)
                 val image=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("Unreadable signature")
-                marks.add(CoordinatorPdfExport.Mark(image,((entry["pageNumber"] as? Number)?.toInt()?:1)-1))
+                marks.add(CoordinatorPdfExport.Mark(image,recordedPage(entry),spotOf(entry),captionOf(entry)))
             }
-            if(signature.hasSignature)marks.add(CoordinatorPdfExport.Mark(signature.image(),page))
+            // An unrecorded drawing is labelled with the signer's role only: it has no recorded date.
+            if(signature.hasSignature)marks.add(CoordinatorPdfExport.Mark(signature.image(),page,pendingSpot(),myTitle()))
         } catch(error:Exception){marks.forEach {it.image.recycle()};notice("A recorded signature could not be loaded. Refresh signature status before exporting.");return}
         busy=true;updateButton()
         worker.execute {
@@ -280,15 +412,40 @@ class CoordinatorDocumentActivity:AppCompatActivity() {
             marks.forEach {it.image.recycle()};runOnUiThread {if(active()){busy=false;updateButton();notice(if(result.isSuccess)"Signed PDF copy saved. The original review status is unchanged." else "Could not save the signed copy. Check the chosen location and PDF, then try again.")}}
         }
     }
-    private fun notice(text:String)=Toast.makeText(this,text,Toast.LENGTH_LONG).show()
+    /** "PDF · 2 pages · 1 of 2 signed": the line under the file name once the page is shown. */
+    private fun summary():String {
+        val required=DocumentSigning.required(currentRecord)
+        val signing=when {
+            required.isEmpty()->""
+            DocumentSigning.cancelled(currentRecord)->"Request cancelled"
+            DocumentSigning.signed(currentRecord)->"Fully signed"
+            else->"${required.count {it.status=="signed"}} of ${required.size} signed"
+        }
+        return listOf("PDF",if(pages>0)"$pages page"+(if(pages==1)"" else "s") else "",signing).filter(String::isNotBlank).joinToString(" · ")
+    }
+    /** Messages show as a snackbar above the dock (they used to be toasts at the bottom edge, under the dock). */
+    private fun notice(text:String){
+        val host=findViewById<View>(android.R.id.content)?:return
+        com.google.android.material.snackbar.Snackbar.make(host,text,com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply {
+            findViewById<View>(R.id.customBottomNav)?.takeIf {it.isShown}?.let {anchorView=it}
+            setTextMaxLines(4)
+        }.show()
+    }
     override fun onRestoreInstanceState(savedInstanceState:Bundle){
         super.onRestoreInstanceState(savedInstanceState)
         if(savedInstanceState.getString("uid")!=userId)signature.clear()
     }
     override fun onSaveInstanceState(state:Bundle){
         signers.findViewById<EditText>(R.id.officerReviewRemarks)?.let {reviewDraft=it.text.toString()}
-        state.putInt("tab",findViewById<View>(R.id.uiDocumentRoot).getTag(R.id.uiDocumentTab) as? Int?:0);state.putString("uid",userId);state.putInt("page",page);state.putString("reviewDraft",reviewDraft);super.onSaveInstanceState(state)
+        state.putInt("tab",findViewById<View>(R.id.uiDocumentRoot).getTag(R.id.uiDocumentTab) as? Int?:0);state.putString("uid",userId);state.putInt("page",page);state.putString("reviewDraft",reviewDraft)
+        spot?.let {state.putFloatArray("spot",floatArrayOf(spotPage.toFloat(),it.x,it.y))}
+        super.onSaveInstanceState(state)
     }
     override fun onResume(){super.onResume();if(requested&&::signers.isInitialized)refreshInfo()}
-    override fun onDestroy(){worker.shutdown();if(::signature.isInitialized)signature.clear();bitmap?.recycle();file?.delete();super.onDestroy()}
+    override fun onDestroy(){
+        worker.shutdown();if(::preview.isInitialized)preview.overlays=emptyList()
+        if(::signature.isInitialized){signature.committed=null;signature.clear()}
+        recordedImages.values.forEach {it.recycle()};recordedImages=emptyMap();pendingImage?.recycle();pendingImage=null
+        bitmap?.recycle();file?.delete();super.onDestroy()
+    }
 }

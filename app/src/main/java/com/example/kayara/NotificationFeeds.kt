@@ -222,7 +222,7 @@ internal object NotificationBell {
         val label = bell.contentDescription?.toString() ?: "Notifications"
         bell.addView(K.text(c, "", 10f, 1, Color.WHITE).apply {
             id = R.id.notificationBellCount; gravity = Gravity.CENTER; minWidth = K.dp(c, 18); setPadding(K.dp(c, 5), 0, K.dp(c, 5), 0)
-            background = GradientDrawable().apply { cornerRadius = K.dp(c, 9).toFloat(); setColor(c.getColor(R.color.co_violet)); setStroke(K.dp(c, 1.5f), Color.WHITE) }
+            UniviaGlass.badge(this)
             visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, K.dp(c, 18), Gravity.TOP or Gravity.END).apply { topMargin = K.dp(c, 4); marginEnd = K.dp(c, 1) })
         bell.setTag(R.id.notificationBellCount, label)

@@ -103,6 +103,23 @@ class CreateEventActivity : AppCompatActivity() {
 
         // Glass in every role (2026-11-18): the shared aura behind the form.
         UniviaGlass.page(this)
+        findViewById<android.widget.ImageView>(R.id.btnBackEvents)?.apply {
+            setImageResource(R.drawable.co_ic_back)
+            imageTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.co_deep))
+        }
+        listOf(R.id.etEventTitle, R.id.etEventDate, R.id.etEventTime, R.id.etEventVenue, R.id.etEventDescription).forEach { id ->
+            findViewById<EditText>(id)?.apply {
+                background = CoordinatorKit.surface(context, CoordinatorSurface.RECESSED, 16f)
+                setTextColor(getColor(R.color.co_ink))
+                setHintTextColor(0xFF6B5B7D.toInt())
+                setPadding(CoordinatorKit.dp(context, 14), CoordinatorKit.dp(context, 12), CoordinatorKit.dp(context, 14), CoordinatorKit.dp(context, 12))
+            }
+        }
+        findViewById<MaterialButton>(R.id.btnSaveEvent)?.apply {
+            backgroundTintList = null
+            background = CoordinatorKit.surface(context, CoordinatorSurface.PRIMARY, 18f)
+            setTextColor(android.graphics.Color.WHITE)
+        }
 
 
         // =====================================================

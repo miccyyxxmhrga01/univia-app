@@ -2,15 +2,26 @@ package com.example.kayara
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.ViewCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.example.kayara.CoordinatorKit as K
 
@@ -23,8 +34,21 @@ enum class StudentProfilePage(val title: Int) {
     MEMBERSHIPS(R.string.profile_memberships), SETTINGS(R.string.settings_title)
 }
 
-data class StudentProfileData(val name: String, val studentId: String, val course: String, val year: String,
-    val email: String, val contact: String, val interests: String, val photoUrl: String, val gender: String = "") {
+data class StudentProfileData(
+    val name: String,
+    val studentId: String,
+    val course: String,
+    val year: String,
+    val email: String,
+    val contact: String,
+    val interests: String,
+    val photoUrl: String,
+    val gender: String = "",
+    val firstName: String = "",
+    val middleName: String = "",
+    val lastName: String = "",
+    val college: String = ""
+) {
     /** False for a staff-only account (the Coordinator), which has no school ID, course or year level. */
     val student get() = studentId.isNotBlank() || course.isNotBlank() || year.isNotBlank()
 }
@@ -106,4 +130,302 @@ class StudentProfilePageUi(val root: View, val page: StudentProfilePage) {
     }
     /** Label → value facts (Details page), in the shared key-value group. */
     fun facts(rows: List<Pair<String, String>>) { group = null; K.kv(content, rows, 16) }
+
+    // ---------- Upgraded Edit Profile sections (matching Web ProfileEdit.tsx) ----------
+
+    fun sectionTitle(title: String) {
+        group = null
+        val label = K.text(context, title, 14f, 1, context.getColor(R.color.co_deep)).apply {
+            ViewCompat.setAccessibilityHeading(this, true)
+            setPadding(K.dp(context, 2), 0, K.dp(context, 2), 0)
+        }
+        K.add(content, label, 8)
+    }
+
+    fun glassCard(gap: Int = 16): LinearLayout {
+        group = null
+        return K.card(content, gap)
+    }
+
+    /** Top live identity preview card; returns (name, course, year) updater lambda. */
+    fun editIdentityCard(
+        data: StudentProfileData,
+        initialDisplayName: String,
+        initialCourse: String,
+        initialYear: String,
+        onPhotoClick: () -> Unit
+    ): (String, String, String) -> Unit {
+        group = null
+        val c = context
+        val card = K.card(content, 16)
+        val row = K.hRow(c).apply { gravity = Gravity.TOP }
+        row.addView(AccountScreens.avatar(c, initialDisplayName, data.photoUrl, "", onPhotoClick, "Change profile photo"))
+        val copy = K.column(c)
+        val nameTv = K.text(c, initialDisplayName, 17f, 2, c.getColor(R.color.co_deep)).apply {
+            ViewCompat.setAccessibilityHeading(this, true)
+        }
+        copy.addView(nameTv)
+        val subText = if (data.student) listOf(initialCourse, initialYear).filter { it.isNotBlank() }.joinToString(" · ")
+            else c.getString(R.string.profile_campus)
+        val subTv = K.secondary(c, subText, 12f).apply {
+            visibility = if (subText.isBlank()) View.GONE else View.VISIBLE
+        }
+        copy.addView(subTv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = K.dp(c, 2) })
+        val meta = AccountScreens.Flow(c, K.dp(c, 8), K.dp(c, 4))
+        if (data.student && data.studentId.isNotBlank()) meta.addView(AccountScreens.idChip(c, data.studentId))
+        else if (!data.student) meta.addView(K.pill(c, "Coordinator", K.Pill.VIOLET, false))
+        if (data.email.isNotBlank()) {
+            meta.addView(K.secondary(c, if ('@' in data.email) data.email.replace(".", ".\u2060").replace("@", "\u200B@") else data.email, 12f))
+        }
+        if (meta.childCount > 0) copy.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = K.dp(c, 6) })
+        val changePhoto = K.text(c, K.withIcon(c, R.drawable.ic_post_photo, c.getColor(R.color.co_violet), "Change photo", 12f), 12f, 1, c.getColor(R.color.co_violet)).apply {
+            minHeight = K.dp(c, 36); gravity = Gravity.CENTER_VERTICAL
+            isClickable = true; isFocusable = true; setOnClickListener { onPhotoClick() }
+        }
+        copy.addView(changePhoto, LinearLayout.LayoutParams(-2, -2).apply { topMargin = K.dp(c, 6) })
+        row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = K.dp(c, 14) })
+        card.addView(row)
+        return { nextName, nextCourse, nextYear ->
+            nameTv.text = nextName.ifBlank { if (data.student) "Student" else "Coordinator" }
+            if (data.student) {
+                val joined = listOf(nextCourse.trim(), nextYear.trim()).filter { it.isNotBlank() }.joinToString(" · ")
+                subTv.text = joined
+                subTv.visibility = if (joined.isBlank()) View.GONE else View.VISIBLE
+            }
+        }
+    }
+
+    /** 2-column First/Last name + Middle name (optional) inside [card], registering keys into [fields]. */
+    fun nameFields(
+        card: LinearLayout,
+        first: String,
+        last: String,
+        middle: String,
+        onChange: () -> Unit
+    ) {
+        val c = card.context
+        val grid = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
+        val left = K.column(c); val right = K.column(c)
+        val fnEdit = K.inputField(left, R.id.profileEditFirstName, "First name", first, "First name", max = 80)
+        val lnEdit = K.inputField(right, R.id.profileEditLastName, "Last name", last, "Last name", max = 80)
+        grid.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = K.dp(c, 5) })
+        grid.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = K.dp(c, 5) })
+        card.addView(grid)
+        val mnEdit = K.inputField(card, R.id.profileEditMiddleName, "Middle name (optional)", middle, "Middle name", max = 80)
+        fields["firstName"] = fnEdit
+        fields["lastName"] = lnEdit
+        fields["middleName"] = mnEdit
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = onChange()
+        }
+        fnEdit.addTextChangedListener(watcher)
+        lnEdit.addTextChangedListener(watcher)
+        mnEdit.addTextChangedListener(watcher)
+    }
+
+    /** Course / Program picker row inside [card]; returns (course, college, errorText?) updater. */
+    fun coursePickerRow(
+        card: LinearLayout,
+        initialCourse: String,
+        initialCollege: String,
+        onClick: () -> Unit
+    ): (String, String, String?) -> Unit {
+        val c = card.context
+        K.add(card, K.text(c, "Course / Program", 12f, 1), 6)
+        val trigger = K.hRow(c).apply {
+            id = R.id.profileEditCourse
+            minimumHeight = K.dp(c, 54)
+            setPadding(K.dp(c, 14), K.dp(c, 10), K.dp(c, 14), K.dp(c, 10))
+            background = K.surface(c, CoordinatorSurface.RECESSED, 16f)
+            isClickable = true; isFocusable = true
+            setOnClickListener { onClick() }
+            CoordinatorUi.interactive(this, 16)
+        }
+        val copy = K.column(c)
+        val titleTv = K.text(c, initialCourse.ifBlank { "Choose your course" }, 13.5f, if (initialCourse.isBlank()) 0 else 1,
+            if (initialCourse.isBlank()) 0xFF6B5B7D.toInt() else c.getColor(R.color.co_ink))
+        val subTv = K.secondary(c, initialCollege.ifBlank { "Tap to choose from campus programs" }, 11.5f)
+        copy.addView(titleTv)
+        copy.addView(subTv, LinearLayout.LayoutParams(-1, -2).apply { topMargin = K.dp(c, 2) })
+        trigger.addView(copy, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = K.dp(c, 10) })
+        trigger.addView(K.icon(c, R.drawable.co_ic_chevron_down, c.getColor(R.color.co_violet), 18))
+        K.add(card, trigger, 6)
+        val errTv = K.text(c, "", 12f, 0, c.getColor(R.color.co_bad)).apply { visibility = View.GONE }
+        K.add(card, errTv, 12)
+        return { nextCourse, nextCollege, err ->
+            titleTv.text = nextCourse.ifBlank { "Choose your course" }
+            titleTv.setTextColor(if (nextCourse.isBlank()) 0xFF6B5B7D.toInt() else c.getColor(R.color.co_ink))
+            titleTv.typeface = ResourcesCompat.getFont(c, if (nextCourse.isBlank()) R.font.poppins_regular else R.font.poppins_semibold)
+            subTv.text = nextCollege.ifBlank { "Tap to choose from campus programs" }
+            errTv.text = err.orEmpty()
+            errTv.visibility = if (err.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** Tactile wrapping choice/suggestion chips (Year level, Gender, Suggested interests). Returns sync((Set<String>) -> Unit). */
+    fun choiceChips(
+        parent: LinearLayout,
+        label: String,
+        options: List<String>,
+        initialSelected: Set<String>,
+        gapBottom: Int = 12,
+        onTap: (String) -> Unit
+    ): (Set<String>, String?) -> Unit {
+        val c = parent.context
+        K.add(parent, K.text(c, label, 12f, 1), 6)
+        val flow = AccountScreens.Flow(c, K.dp(c, 8), K.dp(c, 8))
+        val views = linkedMapOf<String, LinearLayout>()
+        var currentSelected = initialSelected.map { it.trim().lowercase() }.toSet()
+
+        fun paintChip(chip: LinearLayout, option: String, on: Boolean) {
+            chip.removeAllViews()
+            chip.background = K.surface(c, if (on) CoordinatorSurface.SELECTED else CoordinatorSurface.RAISED, 20f)
+            chip.isSelected = on
+            if (on) {
+                chip.addView(K.icon(c, R.drawable.co_ic_check, Color.WHITE, 14), LinearLayout.LayoutParams(K.dp(c, 14), K.dp(c, 14)).apply { marginEnd = K.dp(c, 6) })
+            }
+            chip.addView(K.text(c, option, 12.5f, if (on) 1 else 0, if (on) Color.WHITE else c.getColor(R.color.co_ink)))
+        }
+
+        options.forEach { opt ->
+            val on = opt.trim().lowercase() in currentSelected
+            val chip = K.hRow(c).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = K.dp(c, 40)
+                setPadding(K.dp(c, 14), K.dp(c, 6), K.dp(c, 14), K.dp(c, 6))
+                isClickable = true; isFocusable = true
+                contentDescription = opt
+                setOnClickListener { onTap(opt) }
+                CoordinatorUi.interactive(this, 20, choice = true)
+            }
+            paintChip(chip, opt, on)
+            views[opt] = chip
+            flow.addView(chip)
+        }
+        K.add(parent, flow, 4)
+        val errTv = K.text(c, "", 12f, 0, c.getColor(R.color.co_bad)).apply { visibility = View.GONE }
+        K.add(parent, errTv, gapBottom)
+        return { nextSet, err ->
+            currentSelected = nextSet.map { it.trim().lowercase() }.toSet()
+            views.forEach { (opt, chip) -> paintChip(chip, opt, opt.trim().lowercase() in currentSelected) }
+            errTv.text = err.orEmpty()
+            errTv.visibility = if (err.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** Searchable bottom sheet grouped by College for choosing a campus program (supports abbreviations like BSIT/BSCS). */
+    fun showCoursePickerSheet(
+        programsByCollege: Map<String, List<String>>,
+        selectedCourse: String,
+        onSelect: (course: String, college: String) -> Unit
+    ) {
+        val c = context
+        val dialog = BottomSheetDialog(c)
+        val sheet = K.column(c).apply {
+            setPadding(K.dp(c, 18), K.dp(c, 10), K.dp(c, 18), K.dp(c, 20))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.WHITE, 0xFFF7F2FC.toInt())).apply {
+                val r = K.dp(c, 28).toFloat(); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+            addView(View(c).apply { background = GradientDrawable().apply { setColor(0xFFCFC2DF.toInt()); cornerRadius = K.dp(c, 2).toFloat() } },
+                LinearLayout.LayoutParams(K.dp(c, 40), K.dp(c, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = K.dp(c, 14) })
+        }
+        val head = K.hRow(c)
+        head.addView(K.text(c, "Choose your course", 17f, 1, c.getColor(R.color.co_deep)).apply { ViewCompat.setAccessibilityHeading(this, true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        val done = K.text(c, "Done", 12f, 1, c.getColor(R.color.co_violet)).apply {
+            background = GradientDrawable().apply { setColor(0xFFEFE7FD.toInt()); cornerRadius = K.dp(c, 18).toFloat() }
+            setPadding(K.dp(c, 12), K.dp(c, 7), K.dp(c, 12), K.dp(c, 7))
+            isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
+        }
+        head.addView(done)
+        K.add(sheet, head, 10)
+
+        val searchInput = EditText(c).apply {
+            hint = "Search course or BSIT, BSCS…"
+            setSingleLine()
+            minimumHeight = K.dp(c, 44)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            typeface = ResourcesCompat.getFont(c, R.font.poppins_regular)
+            setTextColor(c.getColor(R.color.co_ink))
+            setHintTextColor(0xFF6B5B7D.toInt())
+        }
+        val searchBox = CoordinatorUi.searchBox(searchInput).apply {
+            background = K.surface(c, CoordinatorSurface.RECESSED, 14f)
+            setPadding(K.dp(c, 12), 0, 0, 0)
+        }
+        K.add(sheet, searchBox, 12)
+
+        val listHost = K.column(c)
+        val scroll = ScrollView(c).apply { isVerticalScrollBarEnabled = false; addView(listHost) }
+        sheet.addView(scroll, LinearLayout.LayoutParams(-1, (c.resources.displayMetrics.heightPixels * 0.56f).toInt()))
+
+        val abbrevs = listOf(
+            Regex("\\bcomputer science\\b", RegexOption.IGNORE_CASE) to listOf("bscs", "cs", "comsci"),
+            Regex("\\binformation technology\\b", RegexOption.IGNORE_CASE) to listOf("bsit", "it", "infotech"),
+            Regex("\\belectrical technology\\b", RegexOption.IGNORE_CASE) to listOf("bset", "electrical"),
+            Regex("\\bfood technology\\b", RegexOption.IGNORE_CASE) to listOf("bsft", "fpst", "food"),
+            Regex("\\belectronics technology\\b", RegexOption.IGNORE_CASE) to listOf("bselex", "electronics", "ece"),
+            Regex("\\bcriminology\\b", RegexOption.IGNORE_CASE) to listOf("bscrim", "crim")
+        )
+        fun matches(college: String, program: String, query: String): Boolean {
+            val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+            if (words.isEmpty()) return true
+            val extra = abbrevs.filter { it.first.containsMatchIn(program) }.flatMap { it.second }
+            val haystack = (listOf(college, program) + extra).joinToString(" ").lowercase()
+            return words.all { it in haystack }
+        }
+
+        fun renderList(q: String) {
+            listHost.removeAllViews()
+            var any = false
+            programsByCollege.forEach { (col, programs) ->
+                val matched = programs.filter { matches(col, it, q) }
+                if (matched.isEmpty()) return@forEach
+                any = true
+                K.add(listHost, K.text(c, col.uppercase(), 11f, 1, c.getColor(R.color.co_violet)), 6)
+                matched.forEach { program ->
+                    val on = program.equals(selectedCourse.trim(), ignoreCase = true)
+                    val optRow = K.hRow(c).apply {
+                        minimumHeight = K.dp(c, 48)
+                        setPadding(K.dp(c, 14), K.dp(c, 10), K.dp(c, 14), K.dp(c, 10))
+                        background = GradientDrawable().apply {
+                            cornerRadius = K.dp(c, 14).toFloat()
+                            setColor(if (on) 0xFFEFE7FD.toInt() else 0xDCFFFFFF.toInt())
+                            setStroke(K.dp(c, 1), if (on) 0xFFC4B0F2.toInt() else 0xFFFFFFFF.toInt())
+                        }
+                        addView(K.text(c, program, 13.5f, if (on) 1 else 0, if (on) c.getColor(R.color.co_deep) else c.getColor(R.color.co_ink)),
+                            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = K.dp(c, 8) })
+                        if (on) addView(K.icon(c, R.drawable.co_ic_check, c.getColor(R.color.co_violet), 17))
+                        isClickable = true; isFocusable = true
+                        setOnClickListener { dialog.dismiss(); onSelect(program, col) }
+                        CoordinatorUi.interactive(this, 14)
+                    }
+                    K.add(listHost, optRow, 6)
+                }
+                K.add(listHost, View(c), 6)
+            }
+            if (!any) {
+                K.add(listHost, K.secondary(c, "No courses match “${q.trim()}”.", 13f).apply {
+                    gravity = Gravity.CENTER; setPadding(0, K.dp(c, 24), 0, K.dp(c, 24))
+                }, 0)
+            }
+        }
+
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = renderList(s?.toString().orEmpty())
+        })
+        renderList("")
+
+        dialog.setContentView(sheet)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
+            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            dialog.behavior.skipCollapsed = true
+        }
+        dialog.show()
+    }
 }

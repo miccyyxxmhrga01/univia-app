@@ -1,0 +1,148 @@
+/* Copy of Android StudentProfilePageActivity + StudentProfilePageUi + activity_student_profile_page.xml
+   + CoordinatorKit.inputField. Kit palette (not repainted by StudentPremiumUi). */
+
+.pe-shell { min-height: 100dvh; background: #fff; color: #36204F; font-family: "Poppins", system-ui, sans-serif; }
+.pe-page { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+.pe-header { display: flex; align-items: center; min-height: 64px; padding: calc(var(--safe-top) + 0px) 16px 0; }
+.pe-back { width: 48px; height: 48px; padding: 13px; flex: none; border: 0; background: none; color: #3B176A; display: grid; place-items: center; }
+.pe-back svg { width: 22px; height: 22px; }
+.pe-header h1 { flex: 1; min-width: 0; margin-left: 2px; font-weight: 600; font-size: 17px; line-height: 1.4; color: #3B176A; }
+
+.pe-body { flex: 1; padding: 12px 16px calc(var(--safe-bottom) + 28px); display: flex; flex-direction: column; }
+.pe-body.with-bar { padding-bottom: calc(var(--safe-bottom) + 108px); }
+.pe-status { padding: 8px; font-size: 13px; line-height: 1.45; color: #665672; }
+.pe-note { padding: 0 2px; margin-bottom: 12px; font-size: 12px; line-height: 1.45; color: #665672; }
+
+/* Restore kit colors inside pe-shell for KGroup / KRow / KButton / pills */
+.pe-shell .k-row-body strong { color: #3B176A; }
+.pe-shell .k-row-meta { color: #665672; }
+.pe-shell .k-button:not(.primary) { color: #3B176A; }
+.pe-shell .k-pill.violet { color: #5B21B6; }
+
+/* Top live identity preview card */
+.pe-identity-card { padding: 16px; margin-bottom: 16px; border-radius: 20px; }
+.pe-identity-row { display: flex; align-items: flex-start; gap: 14px; }
+.pe-avatar { position: relative; width: 72px; height: 72px; flex: none; padding: 0; border: 0; background: none; }
+.pe-avatar .k-avatar-face { font-size: 20px; }
+.pe-identity-copy { flex: 1; min-width: 0; }
+.pe-identity-copy h2 { font-weight: 700; font-size: 17px; line-height: 1.3; color: #3B176A; overflow-wrap: anywhere; }
+.pe-identity-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; color: #665672; }
+.pe-identity-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+.pe-photo-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 0; border: 0; background: none;
+  font: 600 12px "Poppins", system-ui, sans-serif; color: #6D28D9; }
+.pe-photo-link svg { width: 14px; height: 14px; }
+
+/* Section headings & frosted glass cards */
+.pe-section-title { margin: 0 2px 8px; font: 600 13.5px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pe-card { padding: 16px; margin-bottom: 16px; border-radius: 20px; }
+.pe-name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+/* CoordinatorKit.inputField: 12sp semibold label (6dp bottom), 16dp recessed EditText (48dp minHeight, 14px/12px pad) */
+.pe-field-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 12px; line-height: calc(1.4em + 2px); color: #36204F; }
+.pe-field-wrap { margin-bottom: 14px; }
+.pe-field-wrap.last { margin-bottom: 0; }
+.pe-input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
+  font: 400 14px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; text-align: left; }
+.pe-input::placeholder { color: #6B5B7D; opacity: 1; }
+.pe-input:focus { border-color: #7C3AED; }
+.pe-input.pe-placeholder { color: #6B5B7D; }
+.pe-input.pe-invalid { border-color: #AC3C4E; }
+.pe-field-err { margin-top: 4px; padding-left: 2px; font-size: 12px; color: #AC3C4E; }
+
+/* Course picker trigger */
+.pe-picker-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 54px;
+  padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none; text-align: left;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12); }
+.pe-picker-btn:focus-visible { border-color: #7C3AED; }
+.pe-picker-btn.pe-invalid { border-color: #AC3C4E; }
+.pe-picker-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pe-picker-copy strong { font: 600 13.5px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; overflow-wrap: break-word; }
+.pe-picker-copy strong.muted { font-weight: 400; color: #6B5B7D; }
+.pe-picker-copy small { margin-top: 2px; font: 400 11.5px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+.pe-picker-chev { width: 18px; height: 18px; flex: none; color: #6D28D9; }
+
+/* Choice & suggestion chips (Year level, Gender, Interests) */
+.pe-choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-choice-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid #fff;
+  background: linear-gradient(135deg, #fff, #F3EEFA); box-shadow: 1px 2px 6px rgba(59,23,106,.14);
+  font: 500 12.5px/1.25 "Poppins", system-ui, sans-serif; color: #36204F; text-align: left; }
+.pe-choice-chip svg { width: 14px; height: 14px; flex: none; }
+.pe-choice-chip.on { border-color: transparent; background: linear-gradient(135deg, #5B21B6, #7C3AED);
+  box-shadow: 0 3px 8px rgba(91,33,182,.34); color: #fff; font-weight: 600; }
+.pe-sub-label { margin-top: 10px; margin-bottom: 6px; font-size: 11.5px; color: #665672; }
+
+/* Course picker bottom sheet */
+.pe-sheet-scrim { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; background: rgba(20,10,35,.44); }
+.pe-sheet { width: 100%; max-width: 560px; max-height: 82dvh; margin: 0 auto; padding: 10px 18px calc(var(--safe-bottom) + 18px);
+  border-radius: 28px 28px 0 0; background: linear-gradient(135deg, #fff, #F7F2FC); display: flex; flex-direction: column;
+  animation: k-sheet-in 220ms ease-out; font-family: "Poppins", system-ui, sans-serif; }
+.pe-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.pe-sheet-head h2 { font: 600 17px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pe-sheet-close { min-height: 36px; padding: 4px 12px; border: 0; border-radius: 18px; background: #EFE7FD;
+  font: 600 12px "Poppins", system-ui, sans-serif; color: #5B21B6; }
+.pe-sheet-search { position: relative; margin-bottom: 12px; }
+.pe-sheet-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #665672; pointer-events: none; }
+.pe-sheet-search input { width: 100%; min-height: 44px; padding: 10px 38px 10px 38px; border-radius: 14px; border: 1px solid rgba(255,255,255,.75);
+  outline: none; background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
+  font: 400 13.5px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.pe-sheet-search input:focus { border-color: #7C3AED; }
+.pe-sheet-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: none; color: #665672; display: grid; place-items: center; }
+.pe-sheet-clear svg { position: static; transform: none; width: 16px; height: 16px; }
+.pe-sheet-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.pe-sheet-group { margin-bottom: 14px; }
+.pe-sheet-group h3 { margin: 0 2px 6px; font: 600 11px/1.3 "Poppins", system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #6D28D9; }
+.pe-sheet-items { display: grid; gap: 6px; }
+.pe-sheet-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px;
+  padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.95); text-align: left;
+  background: rgba(255,255,255,.86); box-shadow: 0 1px 4px rgba(59,23,106,.08);
+  font: 400 13.5px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.pe-sheet-option.on { background: #EFE7FD; border-color: #C4B0F2; font-weight: 600; color: #3B176A; }
+.pe-sheet-option svg { width: 17px; height: 17px; flex: none; color: #6D28D9; }
+.pe-sheet-empty { padding: 24px 12px; text-align: center; font-size: 13px; color: #665672; }
+
+/* Fixed bottom save bar */
+.pe-save-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-width: 560px; margin: 0 auto;
+  padding: 10px 16px calc(var(--safe-bottom) + 14px); border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(244,239,251,.97));
+  border-top: 1px solid rgba(255,255,255,.92); box-shadow: 0 -2px 12px rgba(59,23,106,.08);
+  display: flex; align-items: center; gap: 12px; }
+.pe-save-hint { font: 500 11.5px/1.3 "Poppins", system-ui, sans-serif; color: #6D28D9; white-space: nowrap; }
+.k-button.pe-save-btn { flex: 1; width: auto; min-height: 46px; margin: 0; }
+
+.pe-btn { width: calc(100% - 4px); margin: 1.5px 2px 11.5px !important; }
+.pe-btn:disabled, .k-button.pe-save-btn:disabled { opacity: .45; }
+
+/* Profile photo preview (StudentProfilePageUi.preview: min(240dp, screenWidth - 64dp) circle) */
+.pe-photo-box { width: min(240px, calc(100vw - 64px)); height: min(240px, calc(100vw - 64px)); margin: 8px auto 20px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; background: #F1ECF8; }
+.pe-photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pe-photo-box svg { width: 58%; height: 58%; color: #6D28D9; }
+.pe-file-input { display: none; }
+
+/* AlertDialog single-choice list for Gender (ProfileGender.options) */
+.pe-radio-list { display: grid; gap: 2px; margin-top: 12px; }
+.pe-radio-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 4px; border: 0; border-radius: 10px; background: none; text-align: left;
+  font: 400 14px "Poppins", system-ui, sans-serif; color: #36204F; }
+.pe-radio-item:active { background: rgba(124,58,237,.08); }
+.pe-radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #665672; flex: none; display: grid; place-items: center; }
+.pe-radio-item.on .pe-radio-dot { border-color: #7C3AED; }
+.pe-radio-item.on .pe-radio-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #7C3AED; }
+
+/* Profile details, Student ID card dialog, My QR, Settings */
+.pe-shell .k-identity-copy h2,
+.pe-shell .k-section h2,
+.pe-shell .k-kv-row strong { color: #3B176A; }
+.pe-shell .k-email,
+.pe-shell .k-kv-row span { color: #665672; }
+.pe-qr-box { width: min(240px, calc(100vw - 64px)); height: min(240px, calc(100vw - 64px)); margin: 8px auto 12px; border-radius: 16px; overflow: hidden;
+  display: grid; place-items: center; background: #fff; box-shadow: 0 2px 10px rgba(59,23,106,.10); }
+.pe-qr-box img, .pe-qr-box canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pe-id-card { margin-top: 12px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(250,247,255,.92));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), 1.2px 2.2px 8px rgba(59,23,106,.16); }
+.pe-id-card strong { display: block; padding: 4px 0; font-weight: 700; font-size: 16px; color: #3B176A; }
+.pe-id-card p { margin: 0; padding: 4px 0; font-size: 13px; color: #36204F; }
+.pe-fine { padding: 0 2px; margin: 0 0 20px; font-size: 11px; line-height: 1.45; color: #665672; }
+

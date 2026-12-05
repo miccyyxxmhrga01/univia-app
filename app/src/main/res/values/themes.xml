@@ -13,17 +13,23 @@
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorOutline">@color/outline</item>
         <item name="colorError">@color/error</item>
-        <item name="android:colorBackground">@color/surface</item>
-        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/page_background</item>
+        <item name="android:windowBackground">@color/page_background</item>
         <item name="android:fontFamily">@font/poppins_regular</item>
         <item name="android:colorAccent">@color/brand_navy</item>
         <item name="colorControlHighlight">@color/press_feedback</item>
         <item name="android:colorControlHighlight">@color/press_feedback</item>
-        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:statusBarColor">@color/page_background</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/page_background</item>
         <item name="materialButtonStyle">@style/Widget.Univia.Button</item>
         <item name="android:editTextStyle">@style/Widget.Univia.Input</item>
+        <!-- Every pop-up and sheet uses the Univia card (res/values/dialog_styles.xml). -->
+        <item name="alertDialogTheme">@style/ThemeOverlay.Univia.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Univia.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Univia.BottomSheet</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.Univia.Picker</item>
+        <item name="android:timePickerDialogTheme">@style/ThemeOverlay.Univia.Picker</item>
     </style>
     <style name="Theme.Univia" parent="Base.Theme.Univia" />
     <style name="Widget.Univia.Button" parent="Widget.Material3.Button">

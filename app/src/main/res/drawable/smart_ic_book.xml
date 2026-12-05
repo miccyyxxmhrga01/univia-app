@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart Match interest icon (Academic Activities): an open book. Line icon in the Coordinator style; tint at use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12,6.5C9.5,4.8 6.5,4.4 3,5v13c3.5,-0.6 6.5,-0.2 9,1.5C14.5,17.8 17.5,17.4 21,18V5c-3.5,-0.6 -6.5,-0.2 -9,1.5z M12,6.5v13" />
+</vector>

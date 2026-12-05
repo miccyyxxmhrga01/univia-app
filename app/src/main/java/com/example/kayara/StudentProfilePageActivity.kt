@@ -5,11 +5,14 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.view.View
-import androidx.appcompat.app.AlertDialog
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import com.example.kayara.CoordinatorKit as K
 import com.bumptech.glide.Glide
 import com.bumptech.glide.signature.ObjectKey
 import com.cloudinary.android.MediaManager
@@ -33,6 +36,7 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
     override fun loadingSkeleton() = PageSkeletons.profilePage(if (::page.isInitialized) page else StudentProfilePage.SETTINGS)
     private var uid = ""
     private var profile: StudentProfileData? = null
+    private var policy: RegistrationPolicy? = null
     private var draft: Bundle? = null
     private var pendingImage: Uri? = null
     private var busy = false
@@ -40,6 +44,12 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
     private var profileMissing = false
     private val listeners = mutableListOf<ListenerRegistration>()
     private var membershipGeneration = 0
+    private var selectedCollege = ""
+    private var selectedCourse = ""
+    private var selectedYear = ""
+    private var selectedGender = ""
+    private var showCourseError: ((String?) -> Unit)? = null
+    private var showYearError: ((String?) -> Unit)? = null
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -104,10 +114,39 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
             }
             profileMissing = false
             fun value(key: String) = document.getString(key).orEmpty()
-            val data = StudentProfileData(value("fullName"), value("studentId"), value("course"), value("yearLevel"),
-                value("email").ifBlank { auth.currentUser?.email.orEmpty() }, value("contactNumber"), value("interest"), value("profileImageUrl"), value("gender"))
+            val arrayInterests = (document.get("interests") as? List<*>)
+                ?.mapNotNull { it?.toString()?.trim() }?.filter { it.isNotBlank() }?.joinToString(", ").orEmpty()
+            val firstName = value("firstName")
+            val middleName = value("middleName")
+            val lastName = value("lastName")
+            val fullName = value("fullName").ifBlank { joinFullName(firstName, middleName, lastName) }
+            val data = StudentProfileData(
+                name = fullName,
+                studentId = value("studentId"),
+                course = value("course"),
+                year = value("yearLevel"),
+                email = value("email").ifBlank { auth.currentUser?.email.orEmpty() },
+                contact = value("contactNumber"),
+                interests = value("interest").ifBlank { arrayInterests },
+                photoUrl = value("profileImageUrl"),
+                gender = value("gender"),
+                firstName = firstName,
+                middleName = middleName,
+                lastName = lastName,
+                college = value("college")
+            )
             profile = data
-            render(data)
+            if (page == StudentProfilePage.EDIT && policy == null) {
+                db.registrationConfig().addOnCompleteListener(this) { task ->
+                    if (!active()) return@addOnCompleteListener
+                    if (task.isSuccessful) {
+                        policy = runCatching { RegistrationPolicy.fromJson(task.result) }.getOrNull()
+                    }
+                    render(data)
+                }
+            } else {
+                render(data)
+            }
         }.addOnFailureListener(this) { if (active()) loadError() }
     }
 
@@ -118,32 +157,151 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
         ui.clear()
         when (page) {
             StudentProfilePage.EDIT -> {
-                ui.row(getString(R.string.profile_photo), getString(R.string.profile_photo_hint)) { open(StudentProfilePage.PHOTO) }
-                ui.line(getString(R.string.profile_save_note))
-                fun field(key: String, label: Int, value: String, id: Int, phone: Boolean = false) =
-                    ui.field(key, label, draft?.getString(key) ?: value, id, phone)
-                field("fullName", R.string.profile_full_name, data.name, R.id.profileEditName)
+                showCourseError = null
+                showYearError = null
+                val programsMap = defaultProgramsByCollege(policy)
+                val legacy = if (data.firstName.isBlank() && data.middleName.isBlank() && data.lastName.isBlank()) {
+                    splitLegacyName(data.name)
+                } else {
+                    Triple(data.firstName, data.middleName, data.lastName)
+                }
+                val initFirst = draft?.getString("firstName") ?: legacy.first
+                val initMiddle = draft?.getString("middleName") ?: legacy.second
+                val initLast = draft?.getString("lastName") ?: legacy.third
+                val initFullName = draft?.getString("fullName") ?: data.name
+                selectedCourse = draft?.getString("course") ?: data.course
+                selectedCollege = (draft?.getString("college") ?: data.college)
+                    .ifBlank { findCollege(selectedCourse, programsMap) }
+                selectedYear = draft?.getString("yearLevel") ?: data.year
+                selectedGender = draft?.getString("gender") ?: data.gender
+                val initContact = draft?.getString("contactNumber") ?: data.contact
+                val initInterest = draft?.getString("interest") ?: data.interests
+
+                fun currentDisplayName(): String = if (data.student) {
+                    joinFullName(
+                        ui.fields["firstName"]?.text?.toString().orEmpty(),
+                        ui.fields["middleName"]?.text?.toString().orEmpty(),
+                        ui.fields["lastName"]?.text?.toString().orEmpty()
+                    ).ifBlank { data.name }
+                } else {
+                    ui.fields["fullName"]?.text?.toString()?.trim().orEmpty().ifBlank { data.name }
+                }
+
+                val initialDisplayName = if (data.student) {
+                    joinFullName(initFirst, initMiddle, initLast).ifBlank { data.name }
+                } else {
+                    initFullName
+                }
+                val updatePreview = ui.editIdentityCard(data, initialDisplayName, selectedCourse, selectedYear) {
+                    open(StudentProfilePage.PHOTO)
+                }
+
+                ui.sectionTitle("Personal information")
+                val personalCard = ui.glassCard(16)
+                if (data.student) {
+                    ui.nameFields(personalCard, initFirst, initLast, initMiddle) {
+                        updatePreview(currentDisplayName(), selectedCourse, selectedYear)
+                    }
+                    lateinit var syncGender: (Set<String>, String?) -> Unit
+                    syncGender = ui.choiceChips(
+                        personalCard,
+                        getString(R.string.profile_gender),
+                        ProfileGender.options,
+                        setOfNotNull(selectedGender.takeIf { it.isNotBlank() }),
+                        gapBottom = 12
+                    ) { tapped ->
+                        selectedGender = tapped
+                        syncGender(setOf(selectedGender), null)
+                    }
+                } else {
+                    val nameEdit = K.inputField(
+                        personalCard, R.id.profileEditName, getString(R.string.profile_full_name),
+                        initFullName, getString(R.string.profile_full_name), max = 100
+                    )
+                    ui.fields["fullName"] = nameEdit
+                    nameEdit.addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+                        override fun afterTextChanged(s: Editable?) = updatePreview(currentDisplayName(), selectedCourse, selectedYear)
+                    })
+                }
+                val contactEdit = K.inputField(
+                    personalCard, R.id.profileEditContact, getString(R.string.student_premium_contact),
+                    initContact, "0917 123 4567", max = 20
+                ).apply { inputType = InputType.TYPE_CLASS_PHONE }
+                ui.fields["contactNumber"] = contactEdit
+
                 if (!data.student) {
-                    // Coordinator: name and contact number only (no course, year level or student details).
-                    field("contactNumber", R.string.student_premium_contact, data.contact, R.id.profileEditContact, true)
+                    ui.line(getString(R.string.profile_save_note))
                     ui.button(R.string.profile_save_changes, R.id.profilePageSave, action = ::saveProfile)
                     return
                 }
-                field("course", R.string.profile_course, data.course, R.id.profileEditCourse)
-                field("yearLevel", R.string.student_premium_year, data.year, R.id.profileEditYear)
-                // Gender is chosen from the same options as profile setup (a picker, not free text).
-                field("gender", R.string.profile_gender, data.gender, View.generateViewId())
-                ui.fields["gender"]?.apply {
-                    isFocusable = false; isCursorVisible = false; isLongClickable = false
-                    setOnClickListener {
-                        val options = ProfileGender.options.toTypedArray()
-                        AlertDialog.Builder(this@StudentProfilePageActivity).setTitle(R.string.profile_gender)
-                            .setSingleChoiceItems(options, options.indexOf(text.toString())) { dialog, which -> setText(options[which]); dialog.dismiss() }
-                            .setNegativeButton(android.R.string.cancel, null).show()
+
+                ui.sectionTitle("Academic details")
+                val academicCard = ui.glassCard(16)
+                val updateCourseRow = ui.coursePickerRow(academicCard, selectedCourse, selectedCollege) {
+                    ui.showCoursePickerSheet(programsMap, selectedCourse) { chosenCourse, chosenCollege ->
+                        selectedCourse = chosenCourse
+                        selectedCollege = chosenCollege
+                        showCourseError?.invoke(null)
+                        updatePreview(currentDisplayName(), selectedCourse, selectedYear)
                     }
                 }
-                field("contactNumber", R.string.student_premium_contact, data.contact, R.id.profileEditContact, true)
-                field("interest", R.string.profile_interests, data.interests, R.id.profileEditInterests)
+                showCourseError = { err -> updateCourseRow(selectedCourse, selectedCollege, err) }
+
+                val baseYears = policy?.years?.takeIf { it.isNotEmpty() } ?: DEFAULT_YEARS
+                val yearOptions = if (selectedYear.isNotBlank() && baseYears.none { it.equals(selectedYear, ignoreCase = true) }) {
+                    baseYears + selectedYear
+                } else {
+                    baseYears
+                }
+                lateinit var syncYear: (Set<String>, String?) -> Unit
+                syncYear = ui.choiceChips(
+                    academicCard,
+                    getString(R.string.student_premium_year),
+                    yearOptions,
+                    setOfNotNull(selectedYear.takeIf { it.isNotBlank() }),
+                    gapBottom = 4
+                ) { tapped ->
+                    selectedYear = tapped
+                    syncYear(setOf(selectedYear), null)
+                    updatePreview(currentDisplayName(), selectedCourse, selectedYear)
+                }
+                showYearError = { err -> syncYear(setOfNotNull(selectedYear.takeIf { it.isNotBlank() }), err) }
+
+                ui.sectionTitle("Interests")
+                val interestsCard = ui.glassCard(16)
+                val interestSuggestions = policy?.interests?.takeIf { it.isNotEmpty() } ?: DEFAULT_INTERESTS
+                val interestEdit = K.inputField(
+                    interestsCard, R.id.profileEditInterests, "Your interests (comma-separated, optional)",
+                    initInterest, "e.g. Leadership, Sports, Campus Media", max = 300
+                )
+                ui.fields["interest"] = interestEdit
+                var syncingInterests = false
+                lateinit var syncInterests: (Set<String>, String?) -> Unit
+                syncInterests = ui.choiceChips(
+                    interestsCard,
+                    "Suggested interests",
+                    interestSuggestions,
+                    splitTokens(initInterest).toSet(),
+                    gapBottom = 4
+                ) { tag ->
+                    val next = toggleInterestToken(interestEdit.text.toString(), tag)
+                    syncingInterests = true
+                    interestEdit.setText(next)
+                    interestEdit.setSelection(next.length)
+                    syncingInterests = false
+                    syncInterests(splitTokens(next).toSet(), null)
+                }
+                interestEdit.addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        if (!syncingInterests) syncInterests(splitTokens(s?.toString().orEmpty()).toSet(), null)
+                    }
+                })
+
+                ui.line(getString(R.string.profile_save_note))
                 ui.button(R.string.profile_save_changes, R.id.profilePageSave, action = ::saveProfile)
             }
             StudentProfilePage.DETAILS -> {
@@ -173,17 +331,57 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
 
     private fun saveProfile() {
         if (busy || !active()) return
-        val values = ui.fields.mapValues { it.value.text.toString().trim() }
+        val raw = ui.fields.mapValues { it.value.text.toString().trim() }
+        val isStudent = profile?.student != false
         var invalid = false
-        listOf("fullName", "course", "yearLevel").filter { it in ui.fields }.forEach { key ->
-            if (values[key].isNullOrBlank()) { ui.fields[key]?.error = getString(R.string.profile_required); invalid = true }
+
+        val contact = raw["contactNumber"].orEmpty()
+        ContactNumber.error(contact)?.let { err ->
+            ui.fields["contactNumber"]?.error = err
+            invalid = true
+        }
+
+        val values = linkedMapOf<String, Any?>()
+        if (!isStudent) {
+            val fullName = raw["fullName"].orEmpty()
+            if (fullName.isBlank()) {
+                ui.fields["fullName"]?.error = getString(R.string.profile_required)
+                invalid = true
+            }
+            values["fullName"] = fullName
+            values["contactNumber"] = contact
+        } else {
+            val firstName = raw["firstName"].orEmpty()
+            val middleName = raw["middleName"].orEmpty()
+            val lastName = raw["lastName"].orEmpty()
+            if (firstName.isBlank()) { ui.fields["firstName"]?.error = getString(R.string.profile_required); invalid = true }
+            if (lastName.isBlank()) { ui.fields["lastName"]?.error = getString(R.string.profile_required); invalid = true }
+            if (selectedCourse.isBlank()) { showCourseError?.invoke(getString(R.string.profile_required)); invalid = true }
+            else showCourseError?.invoke(null)
+            if (selectedYear.isBlank()) { showYearError?.invoke(getString(R.string.profile_required)); invalid = true }
+            else showYearError?.invoke(null)
+
+            val interestText = raw["interest"].orEmpty()
+            val interestTokens = splitTokens(interestText)
+            val normalizedInterest = interestTokens.joinToString(", ")
+            values["firstName"] = firstName
+            values["middleName"] = middleName
+            values["lastName"] = lastName
+            values["fullName"] = joinFullName(firstName, middleName, lastName)
+            values["college"] = selectedCollege
+            values["course"] = selectedCourse
+            values["yearLevel"] = selectedYear
+            values["gender"] = selectedGender
+            values["contactNumber"] = contact
+            values["interest"] = normalizedInterest
+            values["interests"] = interestTokens
         }
         if (invalid) return
         setBusy(true, R.string.profile_saving)
         // Existing owned-profile fields only. School ID and email keep their signup identity.
         userWrite(values).addOnSuccessListener {
             if (!active()) return@addOnSuccessListener
-            if (profile?.student == false) values["fullName"]?.let(::renameOwnPosts)
+            if (profile?.student == false) (values["fullName"] as? String)?.let(::renameOwnPosts)
             Toast.makeText(this, R.string.profile_saved_success, Toast.LENGTH_SHORT).show(); finish()
         }.addOnFailureListener { if (active()) { setBusy(false); ui.message(getString(R.string.profile_save_error)) } }
     }
@@ -319,7 +517,13 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBundle("profile.draft", Bundle().apply { ui.fields.forEach { (key, field) -> putString(key, field.text.toString()) } })
+        outState.putBundle("profile.draft", Bundle().apply {
+            ui.fields.forEach { (key, field) -> putString(key, field.text.toString()) }
+            putString("college", selectedCollege)
+            putString("course", selectedCourse)
+            putString("yearLevel", selectedYear)
+            putString("gender", selectedGender)
+        })
         outState.putString("profile.image", pendingImage?.toString())
         super.onSaveInstanceState(outState)
     }
@@ -329,6 +533,44 @@ class StudentProfilePageActivity : StudentNavigationActivity(), PageSkeletons.So
     }
     companion object {
         const val PAGE = "profile.page"
+        private val DEFAULT_YEARS = listOf("1st Year", "2nd Year", "3rd Year", "4th Year")
+        private val DEFAULT_INTERESTS = listOf(
+            "Academic", "Arts & Culture", "Campus Media", "Community Service",
+            "Leadership", "Sports", "Tech & Innovation"
+        )
+        private fun defaultProgramsByCollege(policy: RegistrationPolicy?): Map<String, List<String>> {
+            val fromPolicy = policy?.programsByCollege.orEmpty()
+            if (fromPolicy.isNotEmpty()) return fromPolicy
+            val flat = policy?.programs.orEmpty()
+            if (flat.isNotEmpty()) return mapOf("Campus Programs" to flat)
+            return CampusPrograms.byDepartment
+        }
+        private fun findCollege(course: String, map: Map<String, List<String>>): String {
+            val target = course.trim()
+            if (target.isBlank()) return ""
+            return map.entries.firstOrNull { (_, programs) ->
+                programs.any { it.equals(target, ignoreCase = true) }
+            }?.key.orEmpty()
+        }
+        private fun splitLegacyName(fullName: String): Triple<String, String, String> {
+            val words = fullName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            return when (words.size) {
+                0 -> Triple("", "", "")
+                1 -> Triple(words[0], "", "")
+                2 -> Triple(words[0], "", words[1])
+                else -> Triple(words.first(), words.subList(1, words.size - 1).joinToString(" "), words.last())
+            }
+        }
+        private fun joinFullName(first: String, middle: String, last: String): String =
+            listOf(first.trim(), middle.trim(), last.trim()).filter { it.isNotBlank() }.joinToString(" ")
+        private fun splitTokens(raw: String): List<String> =
+            raw.split(Regex("[,\\n]+")).map { it.trim() }.filter { it.isNotBlank() }
+        private fun toggleInterestToken(raw: String, tag: String): String {
+            val current = splitTokens(raw).toMutableList()
+            val idx = current.indexOfFirst { it.equals(tag, ignoreCase = true) }
+            if (idx >= 0) current.removeAt(idx) else current.add(tag)
+            return current.joinToString(", ")
+        }
         fun intent(context: Context, page: StudentProfilePage): Intent = Intent(context, StudentProfilePageActivity::class.java)
             .putExtra(PAGE, page.name).also { StudentStandaloneNavigation.mark(it, "profile") }
     }

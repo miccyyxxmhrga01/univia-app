@@ -24,7 +24,7 @@ import com.example.kayara.data.ListenerRegistration
 import com.example.kayara.data.SupabaseDatabase
 
 /** Live, read-first campus feed. There is intentionally no student publish/FAB control. */
-class StudentExploreFragment : Fragment(R.layout.fragment_student_explore) {
+class StudentExploreFragment : Fragment(R.layout.fragment_student_explore), PhotoPostHost {
     private val db by lazy { SupabaseDatabase.getInstance() }
     private val auth by lazy { SupabaseAuth.getInstance() }
     private var content: StudentExploreContent? = null
@@ -86,7 +86,7 @@ class StudentExploreFragment : Fragment(R.layout.fragment_student_explore) {
             onSave = ::save,
             onMore = ::showOptions,
             onOrganization = ::openOrganization,
-            onPhoto = { images, page -> StudentExplorePhotoViewer.open(childFragmentManager, images, page) }
+            onPhoto = { item, page -> StudentExplorePhotoViewer.open(childFragmentManager, item.images, page, item.key) }
         )
         val sections = StudentExploreContent(recycler, ::render, ::listen) { activity?.onBackPressedDispatcher?.onBackPressed() }
         content = sections
@@ -274,6 +274,16 @@ class StudentExploreFragment : Fragment(R.layout.fragment_student_explore) {
     private fun save(item: StudentExploreItem) {
         val added = bookmarks?.toggle(item.key) ?: return
         render(); toast(if (added) R.string.explore_saved_message else R.string.explore_removed_message)
+    }
+
+    /** Facebook's photo viewer: the post under the photo, with actions that always use the post's latest state. */
+    override fun photoPost(key: String): PhotoPost? {
+        fun current() = cards?.currentList?.firstOrNull { it.key == key }
+        val item = current() ?: return null
+        return FacebookPhotoBar.fromItem(item,
+            onLike = { current()?.let(::toggleLike) },
+            onComment = { current()?.post?.let { PostInteractions.showComments(requireContext(), it) } },
+            onShare = { current()?.let(::share) })
     }
 
     private fun share(item: StudentExploreItem) {

@@ -15,9 +15,10 @@ internal object OrganizationWorkspaceNavigation {
     private const val ORIGIN="organization.workspace.origin"
     val ids=listOf(R.id.mgrNavHome,R.id.mgrNavApplications,R.id.mgrNavDocuments,R.id.mgrNavOfficers,R.id.mgrNavMessages)
     val pages=listOf(OrganizationPage.HOME,OrganizationPage.APPLICATIONS,OrganizationPage.DOCUMENTS,OrganizationPage.OFFICERS,OrganizationPage.MESSAGES)
-    private val tools=setOf(RenewalRequestActivity::class.java.name,FolderDocumentsActivity::class.java.name,EventsActivity::class.java.name,
-        CoordinatorDocumentActivity::class.java.name) // no ChatActivity (back arrow only) and no profile pages (full screen, 2026-11-18)
-    fun mark(intent:Intent,org:String,origin:Int){if(intent.component?.className in tools)intent.putExtra(ENABLED,true).putExtra(ORIGIN,origin).putExtra("organizationId",org)}
+    // No ChatActivity (back arrow only), no profile pages (full screen, 2026-11-18) and no Documents folders (full screen,
+    // 2026-11-20); a document opened from Documents carries FullScreenPage.EXTRA and skips the dock too.
+    private val tools=setOf(RenewalRequestActivity::class.java.name,EventsActivity::class.java.name,CoordinatorDocumentActivity::class.java.name)
+    fun mark(intent:Intent,org:String,origin:Int){if(intent.component?.className in tools&&!intent.getBooleanExtra(FullScreenPage.EXTRA,false))intent.putExtra(ENABLED,true).putExtra(ORIGIN,origin).putExtra("organizationId",org)}
     fun carry(from:Intent,to:Intent){if(from.getBooleanExtra(ENABLED,false))mark(to,from.getStringExtra("organizationId").orEmpty(),from.getIntExtra(ORIGIN,0))}
     fun select(root:View,index:Int){
         val tabs=ids.map {root.findViewById<LinearLayout>(it)?:return}

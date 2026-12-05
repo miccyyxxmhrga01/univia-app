@@ -1,0 +1,476 @@
+/* Copy of Android OrganizationWorkspaceFragment / OrganizationWorkspaceScreens / OrganizationWorkspaceNavigation /
+   UniviaGlass / CoordinatorKit. Uses CoordinatorKit palette (not repainted by StudentPremiumUi). */
+
+.president-shell { min-height: 100dvh; background: #fff; color: #36204F; font-family: "Poppins", system-ui, sans-serif; }
+.president-shell .sh-page { padding: calc(var(--safe-top) + 8px) 16px calc(var(--safe-bottom) + 112px); max-width: 560px; margin: 0 auto; }
+.president-shell.no-dock .sh-page { padding-bottom: calc(var(--safe-bottom) + 24px); }
+.president-shell.no-dock .sh-page.with-bar { padding-bottom: calc(var(--safe-bottom) + 104px); }
+
+/* Restore CoordinatorKit palette inside President workspace. */
+.president-shell .k-header h1,
+.president-shell .k-section h2,
+.president-shell .k-row-body strong,
+.president-shell .k-identity-row strong,
+.president-shell .k-identity-copy h2,
+.president-shell .k-fact strong,
+.president-shell .k-state h3,
+.president-shell .sh-hero-copy h2 { color: #3B176A; }
+.president-shell .k-subtitle,
+.president-shell .k-row-meta,
+.president-shell .k-identity-row small,
+.president-shell .k-email,
+.president-shell .k-fact small,
+.president-shell .k-state p,
+.president-shell .k-loading,
+.president-shell .k-pill.outline { color: #665672; }
+.president-shell .k-prose,
+.president-shell .sh-hero-copy p:last-child,
+.president-shell .k-chip:not(.on) { color: #36204F; }
+.president-shell .k-back,
+.president-shell .k-button:not(.primary):not(.danger):not(.danger-solid) { color: #3B176A; }
+.president-shell .k-pill.violet { color: #5B21B6; }
+.president-shell .k-chip-count { color: #3B176A; }
+.president-shell .k-chip.on .k-chip-count { color: #fff; }
+.president-shell .k-search.with-icon input { color: #36204F; }
+.president-shell .k-search.with-icon svg { color: #665672; }
+.president-shell .sh-chip { color: #3B176A; max-width: 100%; }
+.president-shell .sh-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.president-shell .sh-hero { margin-bottom: 20px; }
+.president-shell .sh-dock { padding: 0 4px; }
+.president-shell .k-identity-row > .k-identity-body { flex: 1; min-width: 0; margin-left: 12px; display: flex; flex-direction: column; }
+.president-shell .k-identity-row > .k-identity-body strong { margin: -1px 0; font-weight: 600; font-size: 15px; line-height: calc(1.4em + 2px); color: #3B176A; }
+.president-shell .k-identity-row > .k-identity-body small { margin: 2px 0 -1px; font-size: 12px; line-height: calc(1.4em + 2px); color: #665672; }
+.president-shell .k-identity-row > .k-identity-trail { flex: none; display: inline-flex; flex-direction: row; align-items: center; margin-left: 8px; }
+
+/* Remaining UniviaGlass.Gem tones */
+.gem.rose { --g1: #FBB6D6; --g2: #E5488F; --g3: #B81E66; --glow: rgba(219,39,119,.45); }
+.gem.teal { --g1: #99F0F0; --g2: #0EA5B7; --g3: #0B6E86; --glow: rgba(14,165,183,.45); }
+.gem.slate { --g1: #C9BEDC; --g2: #7A6A93; --g3: #4F4266; --glow: rgba(79,66,102,.4); }
+
+/* Header actions: + icon button, bell gem, and President avatar button */
+.pres-hdr-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: 6px; }
+.pres-icon-btn { width: 48px; height: 48px; flex: none; padding: 13px; border: 0; border-radius: 24px; background: none; color: #3B176A; display: grid; place-items: center; }
+.pres-icon-btn svg { width: 22px; height: 22px; }
+.pres-avatar-btn { width: 48px; height: 48px; flex: none; padding: 2px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; }
+.pres-avatar-ring { width: 44px; height: 44px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, #C4B5FD, #7C3AED, #1558BB);
+  box-shadow: 0 3px 8px rgba(109,40,217,.32); display: grid; place-items: center; }
+.pres-avatar-inner { width: 40px; height: 40px; padding: 2px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+
+/* Tools grid (UniviaGlass.tool with caption) */
+.pres-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+.pres-tool { min-height: 124px; padding: 12px 8px 14px 12px; border-radius: 22px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.pres-tool .gem { margin-left: -3px; }
+.pres-tool strong { margin-top: 8px; font: 600 13px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; overflow-wrap: normal; word-break: normal; }
+.pres-tool small { margin-top: 2px; font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+@media (max-width: 370px) { .pres-tool strong { font-size: 11.5px; } }
+
+/* Metric grid (CoordinatorKit.metric) */
+.pres-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 8px; }
+.pres-metric { min-height: 112px; padding: 14px 14px 16px 16px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.pres-metric-top { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pres-metric-top > span:first-child { font: 400 12px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-metric-val { margin-top: 10px; font: 600 26px/1.15 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #3B176A; }
+.pres-metric-sub { margin-top: 2px; font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* Section trailing secondary text */
+.k-section-sub { font: 400 11px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* CoordinatorSegmentBar */
+.k-segments { display: flex; gap: 5px; width: 100%; padding: 1px 0; }
+.k-segment { flex: 1; height: 8px; border-radius: 4px; background: #E7DEF4; }
+.k-segment.on { background: linear-gradient(90deg, #6D28D9, #8B5CF6); }
+.pres-renewal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+.pres-renewal-head span { font-size: 12px; color: #665672; }
+.pres-renewal-head strong { font: 600 12px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-card-action { margin-top: 14px; }
+.pres-card-action .k-button { width: 100%; }
+
+/* CoordinatorKit.steps */
+.k-steps { display: grid; gap: 12px; }
+.k-step { display: flex; align-items: flex-start; }
+.k-step-icon { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+.k-step-icon svg { width: 14px; height: 14px; }
+.k-step-icon.done { background: #DCEFE5; color: #276653; }
+.k-step-icon.now { background: #EFE7FD; color: #6D28D9; }
+.k-step-icon.todo { background: #E7DEF4; color: #8C7CA2; }
+.k-step-icon.bad { background: #FBE4EA; color: #AC3C4E; }
+.k-step-icon.warn { background: #FFEAD9; color: #9A3412; }
+.k-step-copy { flex: 1; min-width: 0; margin: 3px 0 0 12px; }
+.k-step-copy strong { display: block; font: 600 12px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-step-copy small { display: block; margin-top: 2px; font: 400 12px/1.4 "Poppins", system-ui, sans-serif; color: #665672; }
+
+/* Application detail answers & actions */
+.k-answer-row { position: relative; padding: 12px 16px; }
+.k-answer-row + .k-answer-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: #E6DCF2; }
+.k-answer-row small { display: block; font-size: 11px; line-height: 1.35; color: #665672; }
+.k-answer-row p { margin-top: 3px; font-size: 13px; line-height: 1.45; color: #36204F; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pres-full-btn { width: 100%; margin-bottom: 8px; }
+.k-warn-inline { display: inline-flex; align-items: center; gap: 4px; color: #9A3412; font-size: 12px; }
+.k-warn-inline svg { width: 14px; height: 14px; flex: none; }
+
+/* Recessed input fields (CoordinatorKit.inputField) */
+.k-field { margin-bottom: 14px; }
+.k-field-label { display: block; margin-bottom: 6px; font: 600 12px/1.35 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.75); outline: none;
+  background: linear-gradient(180deg, #E9E1F5, #F3EEFA); box-shadow: inset 0 1.5px 3px rgba(59,23,106,.12);
+  font: 400 14px/1.4 "Poppins", system-ui, sans-serif; color: #36204F; }
+.k-input::placeholder { color: #6B5B7D; opacity: 1; }
+.k-input:focus { border-color: #7C3AED; }
+textarea.k-input { min-height: 112px; resize: vertical; }
+.k-field-note { margin-top: 6px; font-size: 11px; line-height: 1.4; color: #665672; }
+.k-field-err { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: #AC3C4E; }
+.k-field-err svg { width: 14px; height: 14px; flex: none; }
+.pres-form-actions { display: grid; gap: 10px; margin-bottom: 10px; }
+.pres-form-actions .k-button { width: 100%; }
+
+/* Inline notification buttons on pending membership applications */
+.president-shell .n-titles h1,
+.president-shell .n-top strong { color: #3B176A; }
+.president-shell .n-titles h1 { flex: none; }
+.president-shell .n-time,
+.president-shell .n-message,
+.president-shell .n-group-label,
+.president-shell .n-fine { color: #665672; }
+.president-shell .n-card.unread .n-time { color: #6D28D9; }
+.president-shell .n-card-wrap { margin: 0 2px 15px; }
+.president-shell .n-card-wrap .n-card { margin: 0; width: 100%; }
+.n-inline { display: flex; gap: 8px; margin-top: 10px; }
+.n-inline .k-button { flex: 1; min-height: 40px; font-size: 13px; padding: 4px 12px; }
+
+/* Posts composer & published feed inside President workspace */
+.sh-page.pres-posts-page { padding: 8px 16px 96px; max-width: 480px; margin: 0 auto; overflow-x: clip; }
+.sh-page.pres-posts-page .k-chips { margin: 0 0 12px; padding: 0; gap: 5px; flex-wrap: wrap; overflow: visible; }
+.sh-page.pres-posts-page .k-chip { padding: 4px 10px; font-size: 11.5px; gap: 5px; min-height: 32px; }
+.sh-page.pres-posts-page .k-chip-count { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; }
+.pres-post-header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 6px;
+  margin: -8px -16px 10px; padding: 10px 14px 10px 6px;
+  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(59, 23, 106, 0.12);
+}
+.pres-post-back {
+  width: 38px; height: 38px; border: 0; border-radius: 50%; background: transparent;
+  color: #3B176A; display: grid; place-items: center; cursor: pointer; flex: none; padding: 0;
+}
+.pres-post-back:hover { background: rgba(109, 40, 217, 0.08); }
+.pres-post-back svg { width: 21px; height: 21px; }
+.pres-post-title {
+  flex: 1; min-width: 0; margin: 0; font: 600 16px/1.2 "Poppins", system-ui, sans-serif; color: #3B176A;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.president-shell .pres-post-header .k-button {
+  width: auto; flex: none; min-height: 36px; padding: 6px 12px; border-radius: 999px; margin: 0;
+  font: 600 12px/1.1 "Poppins", system-ui, sans-serif; display: inline-flex; align-items: center; gap: 5px;
+  border: 0; cursor: pointer; white-space: nowrap; box-shadow: none;
+}
+.pres-post-header .k-button svg { width: 14px; height: 14px; flex: none; }
+.president-shell .k-button.pres-publish-btn.ready {
+  background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.24);
+}
+.president-shell .k-button.pres-publish-btn.idle {
+  background: #EDE6F6; color: #8A7F99; cursor: not-allowed; box-shadow: none;
+}
+.president-shell .k-button.pres-newpost-btn {
+  background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.22);
+}
+
+.pres-mode-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  padding: 4px; margin: 0 0 16px; border-radius: 18px;
+  background: rgba(240, 233, 249, 0.92); border: 1px solid rgba(59, 23, 106, 0.08);
+}
+.pres-mode-tab {
+  width: auto; min-height: 36px; border: 0; border-radius: 14px; background: transparent;
+  padding: 6px 10px; font: 500 12.5px/1.2 "Poppins", system-ui, sans-serif; color: #665672;
+  cursor: pointer; transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pres-mode-tab.on {
+  background: #fff; color: #3B176A; font-weight: 600;
+  box-shadow: 0 2px 8px rgba(59, 23, 106, 0.1);
+}
+
+.pres-composer-id { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+.pres-ringed-wrap { position: relative; width: 58px; height: 58px; flex: none; }
+.pres-ringed-avatar {
+  width: 58px; height: 58px; border-radius: 50%; padding: 2.5px;
+  background: linear-gradient(135deg, #7C3AED, #4F46E5); display: grid; place-items: center;
+}
+.pres-ringed-inner {
+  width: 100%; height: 100%; border-radius: 50%; padding: 2px; background: #fff;
+  display: grid; place-items: center; overflow: hidden;
+}
+.pres-ringed-inner .sh-face { width: 100% !important; height: 100% !important; font-size: 16px; }
+.pres-ring-check {
+  position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%;
+  background: #6D28D9; border: 2px solid #fff; color: #fff; display: grid; place-items: center;
+}
+.pres-ring-check svg { width: 11px; height: 11px; }
+.pres-ringed-wrap.sm { width: 46px; height: 46px; }
+.pres-ringed-wrap.sm .pres-ringed-avatar { width: 46px; height: 46px; padding: 2px; }
+.pres-ringed-wrap.sm .pres-ringed-inner .sh-face { font-size: 13px; }
+
+.pres-id-meta { flex: 1; min-width: 0; }
+.pres-id-org { margin: 0; font: 600 15.5px/1.25 "Poppins", system-ui, sans-serif; color: #3B176A; word-break: break-word; }
+.pres-id-role { margin: 2px 0 9px; font: 400 12px/1.3 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-audience-pill {
+  width: auto; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
+  background: #fff; border: 1px solid rgba(59, 23, 106, 0.12); box-shadow: 0 2px 6px rgba(59, 23, 106, 0.06);
+  font: 600 11px/1.2 "Poppins", system-ui, sans-serif; color: #2D1847; cursor: pointer; white-space: nowrap;
+}
+.pres-audience-pill svg { width: 14px; height: 14px; color: #6D28D9; flex: none; }
+.pres-audience-pill .pres-chev { width: 13px; height: 13px; color: #665672; }
+
+.pres-kind-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.pres-kind-pill {
+  width: auto; min-width: 0; min-height: 40px; padding: 6px 8px; border-radius: 20px;
+  border: 1px solid rgba(59, 23, 106, 0.1); background: rgba(255, 255, 255, 0.94); color: #2D1847;
+  font: 500 12px/1.1 "Poppins", system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(59, 23, 106, 0.05);
+}
+.pres-kind-pill svg { width: 14px; height: 14px; color: #6D28D9; flex: none; }
+.pres-kind-pill.on {
+  background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff; border-color: transparent;
+  font-weight: 600; box-shadow: 0 6px 14px rgba(109, 40, 217, 0.24);
+}
+.pres-kind-pill.on svg { color: #fff; }
+
+.pres-write-card {
+  background: rgba(255, 255, 255, 0.9); border: 1px solid #fff; border-radius: 20px;
+  padding: 12px 14px 8px; margin-bottom: 14px; box-shadow: 0 8px 22px rgba(59, 23, 106, 0.07);
+}
+.pres-write-input {
+  width: 100%; min-height: 110px; border: 0; outline: 0; resize: vertical; background: transparent;
+  font: 400 15px/1.5 "Poppins", system-ui, sans-serif; color: #26143D; padding: 4px 0;
+}
+.pres-write-input::placeholder { color: #8A7A9D; }
+.pres-write-foot {
+  display: flex; align-items: center; gap: 6px; padding-top: 8px; margin-top: 6px;
+  border-top: 1px solid rgba(59, 23, 106, 0.1);
+}
+.pres-write-foot svg { width: 14px; height: 14px; color: #6D28D9; flex: none; }
+.pres-write-tip { flex: 1; min-width: 0; font: 400 11.5px/1.3 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-template-pill {
+  width: auto; flex: none; border: 0; border-radius: 999px; background: #EFE7FD; color: #6D28D9;
+  font: 600 11px/1.2 "Poppins", system-ui, sans-serif; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+}
+.pres-char-count { font: 500 11px/1 "Poppins", system-ui, sans-serif; color: #665672; flex: none; }
+.pres-char-count.warn { color: #9A3412; font-weight: 600; }
+
+.pres-dropzone {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 13px 14px; border-radius: 20px; margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.72); border: 1.5px dashed #C9B8DE; cursor: pointer;
+}
+.pres-dropzone.disabled { opacity: 0.55; cursor: not-allowed; }
+.pres-drop-icon {
+  width: 44px; height: 44px; border-radius: 14px; background: #EFE7FD; color: #6D28D9;
+  display: grid; place-items: center; flex: none;
+}
+.pres-drop-icon svg { width: 21px; height: 21px; }
+.pres-drop-copy { flex: 1; min-width: 0; }
+.pres-drop-copy strong { display: block; font: 600 13.5px/1.25 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-drop-copy span { display: block; font: 400 11.5px/1.3 "Poppins", system-ui, sans-serif; color: #665672; margin-top: 2px; }
+.pres-drop-pill {
+  flex: none; padding: 6px 12px; border-radius: 999px; background: #EFE7FD; color: #6D28D9;
+  font: 600 12px/1.2 "Poppins", system-ui, sans-serif; white-space: nowrap;
+}
+
+.pres-media-wrap { margin-bottom: 12px; }
+.pres-cover-frame {
+  position: relative; width: 100%; height: 196px; border-radius: 18px; overflow: hidden;
+  background: #EDE6F6; margin-bottom: 10px;
+}
+.pres-cover-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pres-cover-badge {
+  position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(59, 23, 106, 0.74); color: #fff; font: 600 11px/1.2 "Poppins", system-ui, sans-serif;
+}
+.pres-media-remove {
+  position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: rgba(23, 16, 68, 0.76); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.pres-media-remove svg { width: 15px; height: 15px; }
+.pres-thumb-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.pres-thumb-tile {
+  position: relative; width: 78px; height: 78px; border-radius: 14px; overflow: hidden;
+  background: #EDE6F6; flex: none;
+}
+.pres-thumb-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pres-thumb-add {
+  width: 78px; height: 78px; border-radius: 14px; flex: none; cursor: pointer;
+  background: rgba(255, 255, 255, 0.76); border: 1.5px dashed #C9B8DE; color: #6D28D9;
+  font: 600 12px "Poppins", system-ui, sans-serif; display: grid; place-items: center;
+}
+.pres-remove-all {
+  width: auto; border: 0; background: transparent; padding: 6px 2px; margin-top: 2px;
+  color: #6D28D9; font: 600 12px "Poppins", system-ui, sans-serif; cursor: pointer;
+}
+
+.pres-publish-note {
+  margin: 4px 0 8px; text-align: center; font: 400 11.5px/1.4 "Poppins", system-ui, sans-serif; color: #665672;
+}
+
+.pres-composer-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 25;
+  width: 100%; max-width: 480px; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(59, 23, 106, 0.12); padding: 4px 8px;
+}
+.pres-composer-bar button {
+  width: auto; min-height: 46px; border: 0; border-radius: 12px; background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font: 600 13px/1.2 "Poppins", system-ui, sans-serif; color: #2D1847; cursor: pointer;
+}
+.pres-composer-bar button:disabled { opacity: 0.5; cursor: not-allowed; }
+.pres-composer-bar svg { width: 19px; height: 19px; flex: none; }
+
+.pres-org-summary {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9); border: 1px solid #fff;
+  box-shadow: 0 8px 20px rgba(59, 23, 106, 0.07); margin-bottom: 12px;
+}
+.pres-summary-copy { flex: 1; min-width: 0; }
+.pres-summary-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; font: 600 14.5px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; word-break: break-word; }
+.pres-verified-check {
+  width: 16px; height: 16px; border-radius: 50%; background: #6D28D9; color: #fff;
+  display: inline-grid; place-items: center; flex: none;
+}
+.pres-verified-check svg { width: 10px; height: 10px; }
+.pres-summary-sub { margin: 2px 0 0; font: 400 12px/1.3 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-public-pill {
+  width: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; margin-top: 8px;
+  border: 0; border-radius: 999px; background: #EFE7FD; color: #6D28D9;
+  font: 600 11px/1.2 "Poppins", system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.pres-public-pill svg { width: 14px; height: 14px; }
+.pres-published-ok {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px;
+  background: #DCFCE7; color: #166534; font: 600 13px/1.3 "Poppins", system-ui, sans-serif; margin-bottom: 12px;
+}
+.pres-published-ok svg { width: 17px; height: 17px; flex: none; }
+
+.pres-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 60; background: rgba(23, 16, 52, 0.48);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.pres-sheet {
+  width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto;
+  background: linear-gradient(155deg, #fff, #F7F2FC); border-radius: 26px 26px 0 0;
+  padding: 10px 18px 22px; box-shadow: 0 -10px 30px rgba(30, 16, 53, 0.22);
+}
+.pres-sheet-grab { width: 40px; height: 4px; border-radius: 999px; background: #CFC2DF; margin: 0 auto 14px; }
+.pres-sheet h2 { margin: 0 0 4px; font: 600 17px/1.25 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-sheet-sub { margin: 0 0 14px; font: 400 12px/1.4 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-preview-card {
+  background: #fff; border-radius: 18px; border: 1px solid rgba(59, 23, 106, 0.08);
+  padding: 14px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(59, 23, 106, 0.08);
+}
+.pres-preview-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pres-preview-body { margin: 0 0 10px; white-space: pre-wrap; font: 400 14px/1.55 "Poppins", system-ui, sans-serif; color: #26143D; word-break: break-word; }
+.pres-preview-body.muted { color: #8A7A9D; }
+.pres-preview-photo { position: relative; border-radius: 14px; overflow: hidden; height: 170px; background: #EDE6F6; }
+.pres-preview-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pres-preview-more {
+  position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(30, 16, 53, 0.8); color: #fff; font: 600 11.5px "Poppins", system-ui, sans-serif;
+}
+.pres-sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pres-sheet-actions .k-button { width: 100%; min-height: 44px; border-radius: 14px; }
+.president-shell .pres-sheet-actions .k-button.primary {
+  background: linear-gradient(135deg, #7C3AED, #5B21B6); color: #fff;
+  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.24);
+}
+
+/* President enhanced workspace sections (Officers quick picks, Members summary, Org Profile, Forms builder) */
+.pres-inline-btn {
+  width: auto; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px;
+  background: #EFE7FD; color: #5B21B6; font: 600 12px/1.2 "Poppins", system-ui, sans-serif;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+}
+.pres-inline-btn svg { width: 14px; height: 14px; }
+.pres-quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pres-quick-chip {
+  width: auto; min-height: 34px; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid #E3D8F1; background: rgba(255,255,255,.94); color: #36204F;
+  font: 500 12px/1.2 "Poppins", system-ui, sans-serif; cursor: pointer;
+}
+.pres-quick-chip.on {
+  background: linear-gradient(135deg, #7C3AED, #5B21B6); border-color: transparent; color: #fff; font-weight: 600;
+}
+.pres-quick-chip.taken { opacity: 0.55; border-style: dashed; }
+
+.pres-mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.pres-mini-stat {
+  padding: 10px 10px; border-radius: 16px; background: rgba(255,255,255,.9); border: 1px solid #fff;
+  box-shadow: 0 6px 16px -10px rgba(59,23,106,.28); text-align: center;
+}
+.pres-mini-stat strong { display: block; font: 700 18px/1.2 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-mini-stat span { display: block; font: 500 11px/1.2 "Poppins", system-ui, sans-serif; color: #665672; margin-top: 2px; }
+
+.pres-org-hero-edit {
+  position: relative; border-radius: 22px; overflow: hidden; margin-bottom: 16px;
+  background: rgba(255,255,255,.92); border: 1px solid #fff; box-shadow: 0 10px 26px -16px rgba(59,23,106,.35);
+}
+.pres-org-cover {
+  position: relative; height: 126px;
+  background: linear-gradient(135deg, #5B21B6, #8B5CF6 60%, #F59E0B 140%);
+}
+.pres-org-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pres-org-cover-btn {
+  position: absolute; right: 10px; top: 10px; width: auto; min-height: 32px; padding: 5px 12px;
+  border: 0; border-radius: 999px; background: rgba(23,16,52,.72); color: #fff;
+  font: 600 11.5px "Poppins", system-ui, sans-serif; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+}
+.pres-org-cover-btn svg { width: 14px; height: 14px; }
+.pres-org-logo-row { display: flex; align-items: center; gap: 14px; padding: 10px 16px 14px; position: relative; }
+.pres-org-logo-wrap { position: relative; margin-top: -34px; border-radius: 50%; padding: 3px; background: #fff; box-shadow: 0 6px 14px rgba(59,23,106,.2); }
+.pres-org-logo-btn {
+  width: auto; margin-top: 4px; padding: 4px 10px; border: 0; border-radius: 999px;
+  background: #EFE7FD; color: #5B21B6; font: 600 11.5px "Poppins", system-ui, sans-serif; cursor: pointer;
+}
+
+.pres-toggle-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px;
+  background: rgba(255,255,255,.9); border: 1px solid #ECE4F5; margin-bottom: 14px;
+}
+.pres-toggle-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.pres-toggle-dot.open { background: #16A34A; box-shadow: 0 0 0 4px #DCFCE7; }
+.pres-toggle-dot.closed { background: #AC3C4E; box-shadow: 0 0 0 4px #FBE4EA; }
+.pres-toggle-copy { flex: 1; min-width: 0; }
+.pres-toggle-copy strong { display: block; font: 600 14px/1.3 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-toggle-copy small { display: block; font: 400 12px/1.35 "Poppins", system-ui, sans-serif; color: #665672; }
+.pres-switch {
+  width: 48px; height: 28px; border-radius: 999px; border: 0; padding: 3px; flex: none;
+  background: #D6CBE6; display: flex; align-items: center; transition: background-color 160ms ease; cursor: pointer;
+}
+.pres-switch.on { background: #6D28D9; }
+.pres-switch-thumb {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 5px rgba(23,16,52,.25); transition: transform 160ms var(--ease-out);
+}
+.pres-switch.on .pres-switch-thumb { transform: translateX(20px); }
+
+.pres-form-item {
+  padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.94);
+  border: 1px solid #ECE4F5; margin-bottom: 8px;
+}
+.pres-form-item-head { display: flex; align-items: flex-start; gap: 8px; }
+.pres-form-item-copy { flex: 1; min-width: 0; }
+.pres-form-item-copy strong { display: block; font: 600 13.5px/1.35 "Poppins", system-ui, sans-serif; color: #3B176A; }
+.pres-form-item-copy small { display: block; font: 400 12px/1.35 "Poppins", system-ui, sans-serif; color: #665672; margin-top: 2px; }
+.pres-item-rm {
+  width: 32px; height: 32px; border: 0; border-radius: 50%; background: #F4EFFB; color: #AC3C4E;
+  display: grid; place-items: center; flex: none; cursor: pointer; padding: 0;
+}
+.pres-item-rm svg { width: 15px; height: 15px; }
+.pres-check-row {
+  display: inline-flex; align-items: center; gap: 8px; font: 500 13px "Poppins", system-ui, sans-serif; color: #36204F;
+  margin-top: 6px; cursor: pointer;
+}
+.pres-form-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.pres-form-bar .k-button { width: 100%; }
+.k-seg { transition: background-color 220ms var(--ease-out); }

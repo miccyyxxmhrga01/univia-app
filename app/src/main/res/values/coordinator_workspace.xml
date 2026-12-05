@@ -4,8 +4,8 @@
  <item name="coordinatorPage" type="id"/><item name="coordinatorBody" type="id"/><item name="coordinatorQuery" type="id"/>
  <item name="coordinatorChart" type="id"/><item name="coordinatorSignaturePad" type="id"/>
 <item name="coRenewalProgressText" type="id"/><item name="coRenewalProgress" type="id"/>
- <item name="coDecisionBar" type="id"/><item name="coDockSuppressed" type="id"/><item name="coRenewalSummary" type="id"/>
- <item name="coReasonField" type="id"/><item name="coZoomLabel" type="id"/>
+ <item name="coDecisionBar" type="id"/><item name="coDockSuppressed" type="id"/><item name="coRenewalSummary" type="id"/><item name="coSkeletonShown" type="id"/><item name="coSkeletonPending" type="id"/>
+ <item name="coReasonField" type="id"/><item name="coZoomLabel" type="id"/><item name="coSignaturePlacement" type="id"/><item name="coSignatureDrawing" type="id"/>
  <item name="coMissingNote" type="id"/><item name="coSignatureMeta" type="id"/>
  <!-- Students request new organizations; the Coordinator approves (2026-11-13). -->
  <string name="organization_request_submit">Send to Coordinator</string>

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -178,7 +179,24 @@ class RenewalRequestActivity : AppCompatActivity() {
 
         setupUploadButtons()
 
-        FormSubmissionActivity.openCampus(this,"organization_renewal",organizationId,organizationName){loadOrganization();updateSubmitButton()}
+        UniviaGlass.page(this)
+        val contentFrame = findViewById<android.view.ViewGroup>(android.R.id.content)
+        val checkCover = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UniviaGlass.AuraDrawable(resources)
+            setPadding(CoordinatorKit.dp(this@RenewalRequestActivity, 16), CoordinatorKit.dp(this@RenewalRequestActivity, 20), CoordinatorKit.dp(this@RenewalRequestActivity, 16), CoordinatorKit.dp(this@RenewalRequestActivity, 16))
+            isClickable = true
+            isFocusable = true
+        }
+        contentFrame?.addView(checkCover, android.view.ViewGroup.LayoutParams(-1, -1))
+        CoordinatorKit.loading(checkCover, "Checking renewal packet…", rows = 4, kind = PageSkeletons.Kind.FORM)
+
+        FormSubmissionActivity.openCampus(this,"organization_renewal",organizationId,organizationName){
+            CoordinatorKit.cancelSkeleton(checkCover)
+            contentFrame?.removeView(checkCover)
+            loadOrganization()
+            updateSubmitButton()
+        }
     }
 
     // ============================================================

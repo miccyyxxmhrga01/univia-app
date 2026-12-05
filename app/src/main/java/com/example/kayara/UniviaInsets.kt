@@ -15,11 +15,11 @@ object UniviaInsets {
         val campusScene = root.background is CampusBackdropDrawable
         val studentScene = root.background is StudentBackdropDrawable
         @Suppress("DEPRECATION")
-        activity.window.statusBarColor = if (campusScene || studentScene) android.graphics.Color.TRANSPARENT else androidx.core.content.ContextCompat.getColor(activity, R.color.surface)
+        activity.window.statusBarColor = if (campusScene || studentScene) android.graphics.Color.TRANSPARENT else androidx.core.content.ContextCompat.getColor(activity, R.color.page_background) // white pages (2026-11-19)
         @Suppress("DEPRECATION")
         activity.window.navigationBarColor = if (campusScene && android.os.Build.VERSION.SDK_INT >= 26) android.graphics.Color.WHITE
-            else androidx.core.content.ContextCompat.getColor(activity, if (studentScene) R.color.student_canvas else
-                if (android.os.Build.VERSION.SDK_INT >= 26) R.color.surface else R.color.brand_navy)
+            else androidx.core.content.ContextCompat.getColor(activity, if (studentScene) R.color.page_background else
+                if (android.os.Build.VERSION.SDK_INT >= 26) R.color.page_background else R.color.brand_navy)
         WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
             isAppearanceLightStatusBars = !campusScene
             isAppearanceLightNavigationBars = true

@@ -37,7 +37,7 @@ class SuperAdminDashboardActivity : AppCompatActivity(), PageSkeletons.Source {
         val state=SessionRestore.state(this,saved)
         super.onCreate(state)
         setContentView(R.layout.activity_super_admin_dashboard)
-        window.statusBarColor=getColor(R.color.home_canvas);window.navigationBarColor=getColor(R.color.home_canvas)
+        window.statusBarColor=getColor(R.color.page_background);window.navigationBarColor=getColor(R.color.page_background) // white pages (2026-11-19)
         WindowCompat.getInsetsController(window,window.decorView).apply {isAppearanceLightStatusBars=true;isAppearanceLightNavigationBars=true}
         findViewById<View>(R.id.rootDashboard).background=StudentBackdropDrawable(resources,true)
         UniviaInsets.apply(this);StudentFloatingNavigation.install(findViewById(R.id.rootDashboard))
@@ -70,6 +70,11 @@ class SuperAdminDashboardActivity : AppCompatActivity(), PageSkeletons.Source {
         if(filter!=null)(fragment as? CoordinatorWorkspaceFragment)?.selectFilter(filter)
         if(!detail&&visible()===fragment)return
         val transaction=supportFragmentManager.beginTransaction().setReorderingAllowed(true)
+        val outgoing = visible() as? CoordinatorWorkspaceFragment
+        if (!detail && outgoing != null) {
+            val tabs = CoordinatorUi.tabPages
+            TabMotion.configure(transaction, outgoing.view, tabs.indexOf(outgoing.page), tabs.indexOf(page))
+        }
         supportFragmentManager.fragments.filter {it.id==R.id.fragmentContainer&&it.isAdded&&!it.isHidden&&it!==fragment}.forEach {transaction.hide(it).setMaxLifecycle(it,androidx.lifecycle.Lifecycle.State.STARTED)}
         if(fragment.isAdded)transaction.show(fragment) else transaction.add(R.id.fragmentContainer,fragment,tag)
         transaction.setMaxLifecycle(fragment,androidx.lifecycle.Lifecycle.State.RESUMED)

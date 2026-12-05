@@ -19,8 +19,8 @@ android {
         applicationId = "com.example.kayara"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         // Publishable client configuration only. The service key stays in the Edge Function.
         buildConfigField("String", "SUPABASE_URL", "\"https://cwruxuwcoxldpyseavbb.supabase.co\"")
@@ -32,11 +32,24 @@ android {
             "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing for the public download. The key and its passwords live outside the repo, in the
+    // user-level ~/.gradle/gradle.properties; without them the release build is simply left unsigned.
+    val releaseStore = providers.gradleProperty("UNIVIA_RELEASE_STORE_FILE").orNull
+    signingConfigs {
+        if (releaseStore != null) create("release") {
+            storeFile = file(releaseStore)
+            storePassword = providers.gradleProperty("UNIVIA_RELEASE_STORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("UNIVIA_RELEASE_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("UNIVIA_RELEASE_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
             optimization {
                 enable = false
             }
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

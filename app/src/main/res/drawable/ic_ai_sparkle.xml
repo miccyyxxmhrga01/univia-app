@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI sparkle (Smart Match): a large four-point star, a small one and a dot. Filled; tint at use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000"
+        android:pathData="M9.5,5.5Q10.4,12.6 17.5,13.5Q10.4,14.4 9.5,21.5Q8.6,14.4 1.5,13.5Q8.6,12.6 9.5,5.5Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M18,1.5Q18.45,5.05 22,5.5Q18.45,5.95 18,9.5Q17.55,5.95 14,5.5Q17.55,5.05 18,1.5Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M19.5,16.6a1.4,1.4 0,1 1,0 2.8a1.4,1.4 0,1 1,0 -2.8Z" />
+</vector>

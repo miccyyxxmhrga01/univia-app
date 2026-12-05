@@ -166,7 +166,7 @@ internal object AccountScreens {
     fun switchLink(current: String, action: () -> Unit) =
         Link(R.drawable.co_ic_building, K.Tone.VIOLET, "Switch workspace", current, R.id.accountSwitchWorkspace, "Active", action)
 
-    private fun avatar(c: Context, name: String, url: String, label: String, photo: (() -> Unit)?, photoLabel: String): View {
+    fun avatar(c: Context, name: String, url: String, label: String, photo: (() -> Unit)?, photoLabel: String): View {
         val size = if (K.large(c)) 64 else 76
         val frame = FrameLayout(c)
         // Gradient ring, a white gap, then the photo or initials.
@@ -201,7 +201,7 @@ internal object AccountScreens {
     }
 
     /** The school ID as a small chip; tapping copies it. */
-    private fun idChip(c: Context, id: String) = K.hRow(c).apply {
+    fun idChip(c: Context, id: String) = K.hRow(c).apply {
         background = GradientDrawable().apply { setColor(0xFFEFE7FD.toInt()); cornerRadius = K.dp(c, 8).toFloat() }
         setPadding(K.dp(c, 8), K.dp(c, 3), K.dp(c, 7), K.dp(c, 3)); minimumHeight = K.dp(c, 26)
         addView(K.text(c, id, 12f, 1, c.getColor(R.color.co_violet)).apply { fontFeatureSettings = "tnum"; maxLines = 1 })

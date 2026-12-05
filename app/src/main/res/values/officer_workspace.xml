@@ -2,7 +2,6 @@
     <string name="off_workspace_tasks">Tasks</string>
     <string name="off_workspace_open">Officer Workspace</string>
     <item name="officerWorkspaceSearch" type="id"/>
-    <item name="officerProceedToSign" type="id"/>
     <item name="officerStartSigning" type="id"/>
     <item name="officerSigningPage" type="id"/>
     <item name="officerSignatureMode" type="id"/>

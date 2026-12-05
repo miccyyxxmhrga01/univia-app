@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pop-ups in every role (2026-11-20, "even the pop up windows on this app ... enhance it all"). One overlay styles both
+  AlertDialog.Builder (androidx) and MaterialAlertDialogBuilder: white card with 28dp corners, a semibold deep-violet
+  title, readable 14sp body, sentence-case violet actions (the quieter Cancel in muted ink) and a short grow-in.
+  The androidx builder draws the card from windowBackground; MaterialAlertDialogBuilder from alertDialogStyle.
+-->
+<resources>
+    <style name="ThemeOverlay.Univia.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/Univia.AlertDialog</item>
+        <item name="android:windowBackground">@drawable/univia_dialog_background</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Univia.Dialog</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="dialogPreferredPadding">24dp</item>
+
+        <item name="colorPrimary">@color/co_violet</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorAccent">@color/co_violet</item>
+        <item name="android:colorAccent">@color/co_violet</item>
+        <item name="colorControlActivated">@color/co_violet</item>
+        <item name="colorSurface">@android:color/white</item>
+        <item name="colorSurfaceContainerHigh">@android:color/white</item>
+        <item name="colorOnSurface">@color/co_ink</item>
+        <item name="colorOnSurfaceVariant">@color/co_ink_secondary</item>
+        <item name="android:textColorPrimary">@color/co_ink</item>
+        <item name="android:textColorSecondary">@color/co_ink_secondary</item>
+        <item name="android:textColorAlertDialogListItem">@color/co_ink</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+
+        <item name="materialAlertDialogTitleTextStyle">@style/Univia.Dialog.Title</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Univia.Dialog.Body</item>
+        <item name="buttonBarButtonStyle">@style/Univia.Dialog.Button</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Univia.Dialog.Button.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Univia.Dialog.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Univia.Dialog.Button.Neutral</item>
+        <!-- Choice and plain list rows (setSingleChoiceItems / setItems): Poppins 15sp ink, lavender radios. -->
+        <item name="android:checkedTextViewStyle">@style/Univia.Dialog.ListItem</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Univia.DialogItem</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.Univia.DialogItem</item>
+        <item name="colorControlNormal">#FF9C8DB5</item>
+    </style>
+    <style name="Univia.Dialog.ListItem" parent="Widget.Material3.CheckedTextView">
+        <item name="android:textAppearance">@style/TextAppearance.Univia.DialogItem</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/co_ink</item>
+    </style>
+    <style name="TextAppearance.Univia.DialogItem" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/poppins_regular</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/co_ink</item>
+    </style>
+
+    <style name="Univia.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@android:color/white</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Univia.Dialog</item>
+        <item name="backgroundInsetStart">20dp</item>
+        <item name="backgroundInsetEnd">20dp</item>
+    </style>
+    <style name="ShapeAppearance.Univia.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="Univia.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.Univia.DialogTitle</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/co_deep</item>
+        <item name="android:lineSpacingExtra">2sp</item>
+    </style>
+    <style name="TextAppearance.Univia.DialogTitle" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/poppins_semibold</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/co_deep</item>
+    </style>
+    <style name="Univia.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.Univia.DialogBody</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/co_ink_secondary</item>
+        <item name="android:lineSpacingExtra">4sp</item>
+    </style>
+    <style name="TextAppearance.Univia.DialogBody" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/poppins_regular</item>
+        <item name="android:fontFamily">@font/poppins_regular</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/co_ink_secondary</item>
+    </style>
+
+    <!-- Actions: sentence case, 48dp tall, violet confirm; the dismissive one stays quieter. -->
+    <style name="Univia.Dialog.Button" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/co_ink_secondary</item>
+        <item name="rippleColor">#1F6D28D9</item>
+    </style>
+    <style name="Univia.Dialog.Button.Positive">
+        <item name="android:textColor">@color/co_violet</item>
+    </style>
+    <style name="Univia.Dialog.Button.Neutral" parent="Widget.Material3.Button.TextButton.Dialog.Flush">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/co_violet</item>
+        <item name="rippleColor">#1F6D28D9</item>
+    </style>
+
+    <!-- Date and time pickers (framework dialogs): the same card, a violet header and violet sentence-case actions. -->
+    <style name="ThemeOverlay.Univia.Picker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="android:windowBackground">@drawable/univia_picker_background</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Univia.Dialog</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="android:colorAccent">@color/co_violet</item>
+        <item name="colorAccent">@color/co_violet</item>
+        <item name="colorPrimary">@color/co_violet</item>
+        <item name="colorControlActivated">@color/co_violet</item>
+        <item name="android:textColorPrimary">@color/co_ink</item>
+        <item name="android:buttonBarButtonStyle">@style/Univia.Picker.Button</item>
+    </style>
+    <style name="Univia.Picker.Button" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/poppins_semibold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/co_violet</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Animation.Univia.Dialog" parent="">
+        <item name="android:windowEnterAnimation">@anim/univia_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/univia_dialog_out</item>
+    </style>
+
+    <!-- Bottom sheets: white with 28dp top corners and the same dim as dialogs. -->
+    <style name="ThemeOverlay.Univia.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Univia.BottomSheet</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="colorPrimary">@color/co_violet</item>
+        <item name="colorControlActivated">@color/co_violet</item>
+    </style>
+    <style name="Univia.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@android:color/white</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Univia.Sheet</item>
+    </style>
+    <style name="ShapeAppearance.Univia.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

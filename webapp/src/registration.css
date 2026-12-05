@@ -1,0 +1,229 @@
+/* Android sign-up copy (activity_student_sign_up.xml, activity_verify_email.xml, RegistrationViews.kt,
+   view_registration_photo.xml, NeumorphicDrawable). 1px here = 1dp on Android. */
+
+.reg-scene { position: relative; isolation: isolate; height: 100dvh; display: flex; padding: var(--safe-top) 0 var(--safe-bottom); font-family: "Poppins", system-ui, sans-serif; color: #36204F; }
+/* CampusGlassCard filling the screen inside the system bars, 5dp inset, 32dp corners. */
+.reg-card { position: relative; overflow: hidden; flex: 1; min-height: 0; margin: 5px; padding: 16px 22px 14px; border-radius: 32px; display: flex; flex-direction: column;
+  background: radial-gradient(75% 40% at 50% 90px, rgba(255,255,255,.13), rgba(255,255,255,0)), linear-gradient(135deg, rgba(251,246,255,.40) 0%, rgba(242,232,252,.32) 45%, rgba(233,220,247,.44) 100%);
+  backdrop-filter: blur(14px) saturate(1.05); -webkit-backdrop-filter: blur(14px) saturate(1.05); border: 1px solid #fff; box-shadow: 0 7px 12px rgba(99,77,128,.25); }
+.reg-card > :not(svg) { position: relative; z-index: 1; }
+.reg-card.verify { padding: 16px 24px; }
+@media (min-width: 560px) { .reg-scene { justify-content: center; } .reg-card { flex: 0 1 480px; } }
+
+.reg-header { display: flex; align-items: center; flex: none; }
+/* neo_circle back button: 48dp, raised 34dp disc, 22dp arrow. */
+.reg-back { position: relative; width: 48px; height: 48px; flex: none; border: 0; background: none; padding: 13px; color: #36204F; }
+.reg-back::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: linear-gradient(135deg, rgba(253,249,255,.91), rgba(236,226,248,.77));
+  box-shadow: 1.5px 3px 4px rgba(110,84,140,.15); border: 1px solid rgba(255,255,255,.67); }
+.reg-back svg { position: relative; width: 22px; height: 22px; display: block; }
+.reg-back:active::before { background: linear-gradient(135deg, rgba(245,240,253,.87), rgba(218,208,233,.68)); box-shadow: none; }
+
+/* RegistrationProgressView */
+.reg-progress { flex: 1; min-width: 0; margin-left: 14px; }
+.reg-progress p { font-weight: 600; font-size: 12px; line-height: 1.25; color: #301B43; }
+.reg-segments { display: flex; gap: 4px; height: 6px; margin-top: 8px; }
+.reg-segments span { flex: 1; border-radius: 3px; background: #E7DEF4; overflow: hidden; }
+.reg-segments i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #103E8C, #1558BB); transform: scaleX(0); transform-origin: left; }
+.reg-segments i.on { transform: scaleX(1); }
+.reg-segments i.grow { animation: reg-grow 320ms cubic-bezier(0, 0, .2, 1); }
+@keyframes reg-grow { from { transform: scaleX(0); } }
+
+.reg-eyebrow { margin-top: 18px; font-weight: 600; font-size: 11px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: #103E8C; flex: none; }
+.reg-title { margin-top: 6px; font-weight: 700; font-size: 24px; line-height: 1.25; color: #36204F; flex: none; }
+.reg-subtitle { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #301B43; flex: none; }
+.reg-scroll { flex: 1 1 auto; min-height: 0; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.reg-scroll::-webkit-scrollbar { display: none; }
+.reg-fields { padding-bottom: 16px; display: flex; flex-direction: column; }
+.reg-fields.in-forward { animation: reg-in-forward 220ms ease-out; }
+.reg-fields.in-back { animation: reg-in-back 220ms ease-out; }
+@keyframes reg-in-forward { from { opacity: 0; transform: translateX(28px); } }
+@keyframes reg-in-back { from { opacity: 0; transform: translateX(-28px); } }
+
+/* RegistrationViews.label / body / heading / inlineError */
+.reg-label { display: block; margin-bottom: 7px; font-weight: 600; font-size: 13px; line-height: 1.2; color: #301B43; }
+.reg-body { color: #301B43; line-height: 1.5; }
+.reg-heading { margin-top: 22px; font-weight: 600; font-size: 16px; line-height: 1.25; color: #36204F; }
+.reg-inline-error { margin-top: 6px; font-size: 12px; color: #AC3C4E; }
+
+/* input(): 54dp view, neo_inset FIELD drawn 6dp inside, text 18dp from the edge, password eye at the end. */
+.reg-field { position: relative; display: flex; height: 54px; padding: 6px; }
+.reg-field input { flex: 1; min-width: 0; height: 42px; border-radius: 18px; padding: 0 12px; font: 400 14px "Poppins", system-ui, sans-serif; color: #36204F; outline: none;
+  background: linear-gradient(135deg, rgba(245,240,253,.87), rgba(218,208,233,.68)); border: 1px solid #7D7598; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.67); }
+.reg-field input::placeholder { color: #5B476E; opacity: 1; }
+.reg-field input:focus { border-color: #7C3AED; box-shadow: inset 0 0 0 .5px #7C3AED; }
+.reg-field:has(.reg-eye) input { padding-right: 54px; }
+.reg-eye { position: absolute; right: 8px; top: 8px; width: 48px; height: 38px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: #665672; }
+.reg-eye svg { width: 22px; height: 22px; }
+.reg-field-error { align-self: flex-start; margin: 2px 0 0 14px; padding: 2px 6px; background: #F4E1E5; color: #AC3C4E; font-size: 12px; line-height: 1.45; }
+
+/* chips(): Material 3 filter chips, 40dp tall, 8dp corners. */
+.reg-chips { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+.reg-chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #D8C8EA; background: rgba(255,255,255,.85);
+  font: 600 13px "Poppins", system-ui, sans-serif; color: #36204F; }
+.reg-chip.on { background: #1558BB; border-color: #1558BB; color: #fff; padding-left: 8px; }
+.reg-chip .chip-check { width: 18px; height: 18px; color: #fff; }
+
+/* cards(): radio cards, 56dp, 16dp corners, a 20dp radio dot. */
+.reg-cards { display: grid; gap: 8px; }
+.reg-choice { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 14px; border-radius: 16px; border: 1px solid #D8C8EA; background: rgba(255,255,255,.7);
+  text-align: left; font: 600 13px "Poppins", system-ui, sans-serif; color: #36204F; }
+.reg-choice:active { background: rgba(241,236,251,.9); border-color: #1558BB; }
+.reg-choice.on { background: rgba(255,255,255,.95); border: 2px solid #1558BB; padding: 11px 13px; }
+.reg-radio { width: 20px; height: 20px; flex: none; border-radius: 50%; background: rgba(255,255,255,.8); border: 2px solid #D8C8EA; }
+.reg-choice.on .reg-radio { border: 0; background: radial-gradient(circle, #fff 0 4px, #1558BB 4.5px); }
+
+/* registration_card */
+.reg-box { border-radius: 18px; background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.9); padding: 14px 16px; }
+.reg-locked { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; }
+.reg-locked span { flex: 1; min-width: 0; }
+.reg-locked strong { display: block; font-weight: 600; font-size: 16px; color: #36204F; }
+.reg-locked small { display: block; font-size: 11px; color: #301B43; overflow-wrap: anywhere; }
+.reg-locked svg { width: 20px; height: 20px; color: #103E8C; flex: none; }
+
+/* PasswordRequirementsView */
+.reg-requirements { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #E8E1FC; }
+.reg-req-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #301B43; }
+.reg-req-head svg { width: 17px; height: 17px; color: #301B43; }
+.reg-req { display: flex; align-items: center; gap: 8px; min-height: 25px; font-size: 12px; color: #301B43; }
+.reg-req-dot { width: 15px; height: 15px; flex: none; border-radius: 50%; background: #fff; border: 1px solid #5B476E; display: grid; place-items: center; }
+.reg-req.met .reg-req-dot { background: #103E8C; border-color: #103E8C; }
+.reg-req-dot svg { width: 11px; height: 11px; color: #fff; }
+.reg-text-button { display: flex; align-items: center; justify-content: center; min-height: 48px; font-weight: 600; font-size: 14px; color: #103E8C; text-decoration: none; }
+
+/* switchRow(): SwitchMaterial with its title, the hint tucked under it. */
+.reg-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin-top: 4px; padding: 0; border: 0; background: none;
+  text-align: left; font: 600 13px "Poppins", system-ui, sans-serif; color: #36204F; }
+.reg-switch { position: relative; width: 36px; height: 20px; flex: none; }
+.reg-switch::before { content: ""; position: absolute; left: 1px; right: 1px; top: 3px; height: 14px; border-radius: 7px; background: #D8C8EA; transition: background 150ms; }
+.reg-switch i { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left 150ms, background 150ms; }
+.reg-switch.on::before { background: rgba(21,88,187,.4); }
+.reg-switch.on i { left: 16px; background: #1558BB; }
+.reg-switch-hint { margin: -8px 0 4px; font-size: 11px; line-height: 1.4; color: #301B43; padding-right: 48px; }
+.reg-interests-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; }
+.reg-interests-head span:first-child { font-weight: 600; font-size: 13px; color: #301B43; }
+.reg-interests-head span:last-child { font-weight: 600; font-size: 12px; color: #103E8C; }
+
+/* view_registration_photo.xml */
+.reg-photo { display: flex; flex-direction: column; align-items: center; padding: 10px 0 6px; }
+.reg-photo-choose { position: relative; width: 164px; height: 164px; border: 0; background: none; padding: 0; flex: none; }
+.reg-photo-ring { position: absolute; inset: 7px; border-radius: 50%; background: #E7DEF4; border: 5px solid #fff; box-shadow: 0 2px 6px rgba(54,32,79,.2); display: grid; place-items: center; overflow: hidden; }
+.reg-photo-ring span { font-weight: 700; font-size: 44px; color: #6024E8; }
+.reg-photo-ring img, .reg-preview-ring img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.reg-photo-badge { position: absolute; right: 4px; bottom: 4px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(135deg, #103E8C, #1558BB);
+  display: grid; place-items: center; color: #fff; box-shadow: 0 3px 8px rgba(54,32,79,.25); }
+.reg-photo-badge svg { width: 22px; height: 22px; }
+.reg-photo-name { margin-top: 12px; font-weight: 600; font-size: 17px; line-height: 1.25; text-align: center; color: #36204F; overflow-wrap: anywhere; }
+.reg-photo-meta { margin-top: 4px; font-size: 12px; text-align: center; color: #301B43; }
+.reg-photo-status { margin-top: 10px; font-size: 12px; text-align: center; color: #301B43; }
+.reg-photo-actions { display: flex; gap: 10px; width: 100%; margin-top: 16px; }
+.reg-tile { position: relative; flex: 1; min-height: 84px; padding: 12px 10px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font: 600 13px "Poppins", system-ui, sans-serif; color: #103E8C; isolation: isolate; }
+.reg-tile::before, .reg-raised::before { content: ""; position: absolute; inset: 7px; z-index: -1; border-radius: 24px; background: linear-gradient(135deg, rgba(253,249,255,.91), rgba(236,226,248,.77));
+  box-shadow: 1.5px 3px 4px rgba(110,84,140,.15); border: 1px solid rgba(255,255,255,.67); }
+.reg-tile:active::before, .reg-raised:active::before { background: linear-gradient(135deg, rgba(245,240,253,.87), rgba(218,208,233,.68)); box-shadow: none; }
+.reg-tile svg { width: 24px; height: 24px; }
+.reg-remove { min-height: 48px; margin-top: 6px; padding: 0 16px; border: 0; background: none; font: 600 13px "Poppins", system-ui, sans-serif; color: #AC3C4E; }
+.reg-tips { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.45; color: #301B43; }
+.reg-tips svg { width: 22px; height: 22px; flex: none; color: #103E8C; }
+
+/* Review and Welcome cards */
+.reg-identity { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.reg-identity > span:not(.reg-avatar) { flex: 1; min-width: 0; }
+.reg-identity strong { display: block; font-weight: 600; font-size: 16px; color: #36204F; overflow-wrap: anywhere; }
+.reg-identity small { display: block; font-size: 12px; color: #301B43; overflow-wrap: anywhere; }
+.reg-identity em { display: block; font-style: normal; font-size: 11px; color: #301B43; }
+.reg-identity.done { margin-top: 18px; }
+.reg-identity.done strong { font-size: 15px; }
+.reg-avatar { position: relative; display: grid; place-items: center; flex: none; border-radius: 50%; border-style: solid; border-color: #fff; background: #E7DEF4; overflow: hidden; }
+.reg-avatar span { font-weight: 700; color: #6024E8; line-height: 1; }
+.reg-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.reg-edit { min-width: 48px; min-height: 48px; padding: 0 4px 0 10px; border: 0; background: none; font: 600 13px "Poppins", system-ui, sans-serif; color: #103E8C; flex: none; }
+.reg-section { margin-top: 12px; }
+.reg-section-head { display: flex; align-items: center; }
+.reg-section-head h3 { flex: 1; font-weight: 600; font-size: 14px; color: #36204F; }
+.reg-row { margin-top: 10px; }
+.reg-section .reg-section-head + .reg-row { margin-top: 0; }
+.reg-row small { display: block; font-size: 11px; color: #301B43; }
+.reg-row strong { display: block; font-weight: 600; font-size: 13px; color: #36204F; overflow-wrap: anywhere; }
+.reg-success { display: block; width: 100%; height: 120px; margin-top: 8px; }
+.reg-success path { stroke-dasharray: 1; animation: reg-check 480ms linear both; }
+@keyframes reg-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Error box and footer (signupError, signupContinue, signupSecondary, signupLogin) */
+.reg-error { flex: none; margin: 6px 0; padding: 9px 12px; border-radius: 12px; background: #F4E1E5; color: #AC3C4E; font-size: 12px; line-height: 1.4; }
+.reg-footer { flex: none; margin-top: 2px; display: flex; flex-direction: column; }
+.reg-primary { position: relative; isolation: isolate; min-height: 56px; padding: 14px 22px; border: 0; background: none; display: flex; align-items: center; justify-content: center;
+  color: #fff; font: 600 15px "Poppins", system-ui, sans-serif; }
+.reg-primary::before { content: ""; position: absolute; inset: 7px; z-index: -1; border-radius: 21px; background: linear-gradient(90deg, #103E8C, #1558BB, #0875C1);
+  box-shadow: 1.5px 4px 5px rgba(110,84,140,.22); border: 1px solid rgba(255,255,255,.5); }
+.reg-primary:active::before { background: linear-gradient(90deg, #0B2C69, #05518F); box-shadow: none; }
+.reg-primary:disabled::before { opacity: .72; }
+.reg-primary-arrow { position: absolute; right: 22px; top: 50%; width: 24px; height: 24px; margin-top: -12px; color: #fff; }
+.reg-spinner { position: absolute; left: 22px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: reg-spin 800ms linear infinite; }
+@keyframes reg-spin { to { transform: rotate(360deg); } }
+.reg-footer .login-google { margin-top: 8px; }
+.reg-secondary { min-height: 48px; margin-top: 4px; padding: 12px 16px; border: 0; background: none; font: 600 14px "Poppins", system-ui, sans-serif; color: #103E8C; }
+.reg-login { min-height: 48px; padding-top: 12px; text-align: center; font-size: 12px; color: #301B43; }
+.reg-login a { color: #103E8C; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Verify email */
+.verify-mail { width: 32px; height: 32px; margin-top: 18px; color: #36204F; flex: none; }
+.reg-title.verify-title { font-size: 23px; }
+.reg-subtitle.verify-email { margin-top: 8px; font-size: 14px; }
+.reg-subtitle.verify-text { margin-top: 8px; }
+.reg-label.verify-label { margin: 14px 0 5px; }
+.code-input { position: relative; display: flex; gap: 8px; height: 64px; }
+.code-input .cell { flex: 1; margin: 4px 0; border-radius: 12px; background: #FAF7FF; border: 1px solid #D8C8EA; display: grid; place-items: center; font-weight: 500; font-size: 22px; color: #36204F; }
+.code-input .cell.on { border: 2px solid #1558BB; }
+.code-input input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; caret-color: transparent; border: 0; }
+.verify-status { margin-top: 12px; padding: 8px; font-size: 13px; line-height: 1.45; color: #36204F; }
+.verify-status.error { color: #AC3C4E; background: #F4E1E5; }
+.reg-raised { position: relative; isolation: isolate; min-height: 48px; margin-top: 6px; padding: 12px; border: 0; background: none; display: flex; align-items: center; justify-content: center;
+  font: 600 13px "Poppins", system-ui, sans-serif; color: #36204F; text-decoration: none; }
+.reg-raised::before { border-radius: 17px; }
+.reg-raised:disabled { opacity: .55; }
+.verify-back { min-height: 48px; padding: 12px; border: 0; background: none; font: 600 12px "Poppins", system-ui, sans-serif; color: #301B43; }
+
+/* Themed pop-up (dialog_styles.xml) and the photo bottom sheet */
+.reg-dialog-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(20,10,35,.45); }
+.reg-dialog { width: min(100%, 340px); padding: 24px 20px 10px 24px; border-radius: 28px; background: #fff; font-family: "Poppins", system-ui, sans-serif; animation: reg-dialog-in 180ms ease-out; }
+.reg-dialog h2 { font-weight: 600; font-size: 18px; line-height: 1.3; color: #3B176A; }
+.reg-dialog p { margin-top: 12px; font-size: 14px; line-height: 1.5; color: #665672; }
+.reg-dialog-actions { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
+.reg-dialog-actions span { flex: 1; }
+.reg-dialog-actions button { min-height: 44px; padding: 0 12px; border: 0; background: none; font: 600 14px "Poppins", system-ui, sans-serif; color: #665672; }
+.reg-dialog-actions .confirm, .reg-dialog-actions .neutral { color: #7C3AED; }
+@keyframes reg-dialog-in { from { opacity: 0; transform: scale(.92); } }
+.reg-preview-ring { position: relative; display: block; width: 176px; height: 176px; margin: 16px auto; border-radius: 50%; background: #E7DEF4; border: 5px solid #fff; box-shadow: 0 2px 6px rgba(54,32,79,.2); overflow: hidden; }
+.reg-sheet-scrim { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(20,10,35,.4); }
+.reg-sheet { width: 100%; max-width: 640px; margin: 0 auto; padding: 14px 20px calc(var(--safe-bottom) + 24px); border-radius: 28px 28px 0 0; background: #fff; font-family: "Poppins", system-ui, sans-serif; animation: reg-sheet-in 220ms ease-out; }
+.reg-sheet-handle { display: block; width: 32px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: #D8C8EA; }
+.reg-sheet .reg-heading { margin-top: 0; }
+.reg-sheet button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; margin-top: 6px; padding: 0; border: 0; background: none; font: 600 15px "Poppins", system-ui, sans-serif; color: #103E8C; text-align: left; }
+.reg-sheet button svg { width: 24px; height: 24px; }
+.reg-sheet button.danger { color: #AC3C4E; }
+@keyframes reg-sheet-in { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-fields.in-forward, .reg-fields.in-back, .reg-segments i.grow, .reg-success path, .reg-dialog, .reg-sheet { animation: none; }
+}
+
+/* Password recovery and reset */
+.reg-status { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 18px; font-size: 13px; line-height: 1.5; color: #36204F;
+  background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.9); }
+.reg-status.error { border-radius: 12px; background: #F4E1E5; border-color: transparent; color: #AC3C4E; }
+.reg-status.sent { border-radius: 14px; background: #DAEDE5; border-color: transparent; color: #276653; }
+.reg-status svg { width: 24px; height: 24px; flex: none; }
+.reg-steps { margin-top: 16px; }
+.reg-steps h2 { font-weight: 600; font-size: 13px; color: #36204F; }
+.reg-steps p { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; line-height: 1.45; color: #301B43; }
+.reg-steps span { position: relative; isolation: isolate; width: 26px; height: 26px; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 12px; color: #103E8C; }
+.reg-steps span::before { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: 50%; background: linear-gradient(135deg, rgba(253,249,255,.91), rgba(236,226,248,.77));
+  box-shadow: 1px 2px 3px rgba(110,84,140,.15); border: 1px solid rgba(255,255,255,.67); }
+.reg-open-email { margin: 2px 0 8px; text-decoration: none; }
+.reg-send-again { min-height: 56px; margin-top: 2px; font-size: 15px; color: #103E8C; }
+.reg-send-again:disabled { opacity: .6; }
+.reg-spinner.dark { border-color: rgba(16,62,140,.25); border-top-color: #103E8C; }
+.reg-retry { min-height: 52px; margin-bottom: 8px; font-size: 14px; color: #103E8C; }
+.reg-account { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 14px; padding: 12px 16px; font-weight: 600; font-size: 13px; color: #36204F; overflow-wrap: anywhere; }
+.reg-account svg { width: 20px; height: 20px; flex: none; color: #103E8C; }

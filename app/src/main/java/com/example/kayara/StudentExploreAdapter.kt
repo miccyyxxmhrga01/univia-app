@@ -24,7 +24,7 @@ class StudentExploreAdapter(
     private val onSave: (StudentExploreItem) -> Unit,
     private val onMore: (View, StudentExploreItem) -> Unit,
     private val onOrganization: (StudentExploreItem) -> Unit,
-    private val onPhoto: (List<String>, Int) -> Unit
+    private val onPhoto: (StudentExploreItem, Int) -> Unit
 ) : ListAdapter<StudentExploreItem, StudentExploreAdapter.Holder>(object : DiffUtil.ItemCallback<StudentExploreItem>() {
     override fun areItemsTheSame(a: StudentExploreItem, b: StudentExploreItem) = a.key == b.key
     override fun areContentsTheSame(a: StudentExploreItem, b: StudentExploreItem) = a == b
@@ -126,13 +126,58 @@ class StudentExploreAdapter(
         if (holder.photoKey != item.key || holder.photoUrls != item.images) {
             holder.photoCallback?.let(photos::unregisterOnPageChangeCallback)
             holder.photoKey = item.key; holder.photoUrls = item.images
-            photos.adapter = StudentExplorePhotosAdapter(item.images) { index -> onPhoto(item.images, index) }.apply { cropPreview = previewAction != null }
+            photos.adapter = StudentExplorePhotosAdapter(item.images) { index -> onPhoto(item, index) }.apply { cropPreview = previewAction != null }
             photos.setCurrentItem(0, false)
             holder.photoCallback = object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) { page.text = context.getString(R.string.explore_photos, position + 1, item.images.size) }
             }.also(photos::registerOnPageChangeCallback)
         }
         page.text = context.getString(R.string.explore_photos, photos.currentItem + 1, item.images.size)
+        facebook(root, item, photos, page)
+    }
+
+    /** Facebook layout (user request 2026-11-19): white card, full-width photos with Instagram dots, counts line, spread actions. */
+    private fun facebook(root: View, item: StudentExploreItem, photos: ViewPager2, page: TextView) {
+        val dp = root.resources.displayMetrics.density
+        val like = root.findViewById<TextView>(R.id.exploreLike)
+        val comment = root.findViewById<TextView>(R.id.exploreComment)
+        if (root.getTag(R.id.postCardStyled) != true) {
+            root.setTag(R.id.postCardStyled, true)
+            FacebookFeed.styleCard(root)
+            // Full-width photos: the card's padding no longer clips them (its rounded outline still does).
+            (root as? android.view.ViewGroup)?.clipToPadding = false
+            (photos.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.marginStart = -root.paddingStart; lp.marginEnd = -root.paddingEnd; lp.height = (240 * dp).toInt(); photos.layoutParams = lp
+            }
+            photos.setBackgroundColor(0xFFF3F1F6.toInt())
+            FacebookFeed.spread(listOf(like, comment, root.findViewById<View>(R.id.exploreShare)).filter { it.visibility != View.GONE })
+            // Equal thirds need the spacer before Save gone; Save keeps its own 48dp at the end.
+            (like.parent as? android.view.ViewGroup)?.let { row -> (0 until row.childCount).map(row::getChildAt).firstOrNull { it is android.widget.Space }?.visibility = View.GONE }
+            FacebookFeed.summary(like.parent as View)?.apply { setPadding((2 * dp).toInt(), paddingTop, (2 * dp).toInt(), paddingBottom) }
+            photos.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) { FacebookFeed.dots(photos, photos.adapter?.itemCount ?: 0, position) }
+            })
+        }
+        page.visibility = View.GONE
+        FacebookFeed.dots(photos, item.images.size, photos.currentItem)
+        item.post?.let { post ->
+            if (root.resources.configuration.fontScale < 1.3f) {
+                // Icon beside the word, centred together in each third (the drawables were on the far left).
+                // Icon right beside its word, centred together in each third: the icon becomes part of the text
+                // (a side drawable stays pinned to the far edge of a wide button).
+                listOf(like to "Like", comment to "Comment").forEach { (action, word) ->
+                    val icon = action.compoundDrawablesRelative.firstOrNull { it != null }
+                    action.setCompoundDrawablesRelative(null, null, null, null)
+                    action.text = if (icon == null) word else android.text.SpannableStringBuilder("  $word").apply {
+                        setSpan(android.text.style.ImageSpan(icon, android.text.style.DynamicDrawableSpan.ALIGN_BOTTOM), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    action.gravity = android.view.Gravity.CENTER; action.minWidth = 0
+                    action.setPadding((4 * dp).toInt(), 0, (4 * dp).toInt(), 0); action.maxLines = 1
+                }
+            }
+            like.compoundDrawablePadding = (6 * dp).toInt(); comment.compoundDrawablePadding = (6 * dp).toInt()
+            FacebookFeed.bindSummary(root.findViewWithTag("fb.summary"), post.likeCount.coerceAtLeast(0), post.commentCount.coerceAtLeast(0))
+        }
     }
 
     override fun onViewRecycled(holder: Holder) {

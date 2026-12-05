@@ -18,13 +18,14 @@ object StudentStandaloneNavigation {
     const val DESTINATION = "student.navigation.destination"
     const val CHAT_FOOTER = "student.navigation.chatFooter"
     // Conversations are full-screen: no dock, only their own back arrow (user request 2026-11-14).
+    // Documents folders are full screen too (user request 2026-11-20): back arrow, no dock.
+    // Smart Match is a bottom sheet (2026-11-21): the dock covered its Find button, so it opens without one.
     private val pages = setOf(EventsActivity::class.java.name,
-        SmartMatchActivity::class.java.name, FolderDocumentsActivity::class.java.name,
         OrganizationProfileActivity::class.java.name) // Profile pages are full screen (user request 2026-11-18)
 
     fun mark(intent: Intent, origin: String) {
         val page = intent.component?.className ?: return
-        if (page !in pages) return
+        if (page !in pages || intent.getBooleanExtra(FullScreenPage.EXTRA, false)) return
         intent.putExtra(ENABLED, true).putExtra(ORIGIN, origin)
     }
 

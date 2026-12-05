@@ -58,7 +58,8 @@ internal object PostCardStyle {
         val c = card.context
         val ink = c.getColor(R.color.co_ink)
         val muted = c.getColor(R.color.co_ink_secondary)
-        card.background = K.surface(c, CoordinatorSurface.GLASS, 22f)
+        // Facebook layout (user request 2026-11-19): white card, full-width photos, counts line, spread actions.
+        FacebookFeed.styleCard(card)
 
         card.findViewById<TextView>(R.id.tvPosterName)?.apply {
             setTextColor(c.getColor(R.color.co_deep)); textSize = 15f; typeface = ResourcesCompat.getFont(c, R.font.poppins_semibold)
@@ -105,10 +106,18 @@ internal object PostCardStyle {
                 setTextColor(muted); textSize = 13f; typeface = ResourcesCompat.getFont(c, R.font.poppins_semibold)
                 (layoutParams as? ViewGroup.MarginLayoutParams)?.marginStart = K.dp(c, 6)
             }
-            action.layoutParams = (action.layoutParams as LinearLayout.LayoutParams).apply { width = ViewGroup.LayoutParams.WRAP_CONTENT; weight = 0f; marginEnd = K.dp(c, 4) }
-            action.setPadding(K.dp(c, 10), 0, K.dp(c, 10), 0)
-            (action.parent as? LinearLayout)?.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            // Thirds of the card: tight padding and one-line words so "Comment" never wraps.
+            action.setPadding(K.dp(c, 2), 0, K.dp(c, 2), 0)
+            (action.getChildAt(1) as? TextView)?.apply { maxLines = 1; isSingleLine = true; (layoutParams as? ViewGroup.MarginLayoutParams)?.marginStart = K.dp(c, 5) }
             CoordinatorUi.interactive(action, 14)
+        }
+        val actions = listOfNotNull(card.findViewById<View>(R.id.btnLike), card.findViewById<View>(R.id.btnComment), card.findViewById<View>(R.id.btnShare))
+        FacebookFeed.spread(actions)
+        // "♥ 12 · 3 comments" above the actions (and above their divider when there is one).
+        (actions.firstOrNull()?.parent as? View)?.let { row ->
+            val parent = row.parent as? ViewGroup
+            val before = parent?.getChildAt(parent.indexOfChild(row) - 1)
+            FacebookFeed.summary(if (before != null && before.javaClass == View::class.java) before else row)
         }
         // Shares are not counted, so the action is labelled instead of showing a permanent 0.
         card.findViewById<TextView>(R.id.tvShareCount)?.text = "Share"
@@ -123,20 +132,12 @@ internal object PostCardStyle {
         val height = pager.layoutParams.height
         parent.removeView(pager)
         pager.background = null
-        val frame = FrameLayout(c).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFF6F1FF.toInt(), 0xFFECE5FB.toInt())).apply {
-                cornerRadius = K.dp(c, 18).toFloat(); setStroke(K.dp(c, 1), 0xFFE4D9F2.toInt())
-            }
-            outlineProvider = ViewOutlineProvider.BACKGROUND; clipToOutline = true
-        }
+        // Facebook layout: the photo runs edge to edge across the card (the column's side padding is cancelled);
+        // tap it to open the viewer, pinch to zoom.
+        parent.clipToPadding = false
+        val frame = FrameLayout(c).apply { setBackgroundColor(0xFFF3F1F6.toInt()) }
         frame.addView(pager, FrameLayout.LayoutParams(-1, height))
-        frame.addView(K.text(c, K.withIcon(c, R.drawable.co_ic_zoom_in, c.getColor(R.color.co_deep), "Expand", 12f), 12f, 1, c.getColor(R.color.co_deep)).apply {
-            tag = TAG_EXPAND; gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(0xF2FFFFFF.toInt()); cornerRadius = K.dp(c, 999).toFloat(); setStroke(K.dp(c, 1), 0xFFE4D9F2.toInt()) }
-            setPadding(K.dp(c, 12), K.dp(c, 6), K.dp(c, 14), K.dp(c, 6)); minHeight = K.dp(c, 36)
-            isClickable = true; isFocusable = true; contentDescription = "Expand photo"
-        }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, K.dp(c, 10), K.dp(c, 10)) })
-        parent.addView(frame, index, LinearLayout.LayoutParams(-1, -2).apply { setMargins(K.dp(c, 14), K.dp(c, 8), K.dp(c, 14), 0) })
+        parent.addView(frame, index, LinearLayout.LayoutParams(-1, -2).apply { setMargins(-parent.paddingStart, K.dp(c, 10), -parent.paddingEnd, 0) })
     }
 
     /** Per post: the type pill, the Pinned label and the Expand button. */
@@ -158,6 +159,12 @@ internal object PostCardStyle {
             badge.contentDescription = "$label post"
         }
         card.findViewWithTag<View>(TAG_PIN)?.visibility = if (post.pinned) View.VISIBLE else View.GONE
+        // Facebook layout: the actions say what they do; the counts sit on the line above them.
+        (card.findViewById<LinearLayout>(R.id.btnLike)?.getChildAt(1) as? TextView)?.text = "Like"
+        (card.findViewById<LinearLayout>(R.id.btnComment)?.getChildAt(1) as? TextView)?.text = "Comment"
+        card.findViewById<View>(R.id.btnLike)?.contentDescription = "Like. ${post.likeCount} likes"
+        card.findViewById<View>(R.id.btnComment)?.contentDescription = "Comment. ${post.commentCount} comments"
+        FacebookFeed.bindSummary(card.findViewWithTag("fb.summary"), post.likeCount, post.commentCount)
         card.findViewWithTag<View>(TAG_EXPAND)?.let { expand ->
             val photos = post.imageUrls.filter { it.isNotBlank() }
             expand.visibility = if (photos.isEmpty()) View.GONE else View.VISIBLE
@@ -306,13 +313,14 @@ internal object PostMenuPopup {
     }
 }
 
-/** Full-screen photos from a post: swipe between them, page count, close. */
+/** Full-screen photos from a post: swipe between them, page count, close; with [post], Facebook's bar of the post's actions. */
 internal object PhotoViewer {
-    fun show(c: Context, urls: List<String>, start: Int) {
+    fun show(c: Context, urls: List<String>, start: Int, post: PhotoPost? = null) {
         if (urls.isEmpty()) return
         val dialog = Dialog(c, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }
-        val pager = ViewPager2(c).apply { adapter = Pages(urls); setCurrentItem(start.coerceIn(0, urls.size - 1), false) }
+        val pages = Pages(urls)
+        val pager = ViewPager2(c).apply { adapter = pages; setCurrentItem(start.coerceIn(0, urls.size - 1), false) }
         root.addView(pager, FrameLayout.LayoutParams(-1, -1))
         val counter = K.text(c, "", 13f, 1, Color.WHITE).apply { visibility = if (urls.size > 1) View.VISIBLE else View.GONE }
         root.addView(counter, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = K.dp(c, 28) })
@@ -326,6 +334,7 @@ internal object PhotoViewer {
             contentDescription = "Close"; isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
         }
         root.addView(close, FrameLayout.LayoutParams(K.dp(c, 48), K.dp(c, 48), Gravity.TOP or Gravity.END).apply { setMargins(0, K.dp(c, 16), K.dp(c, 16), 0) })
+        post?.let { pages.onTap = FacebookPhotoBar.attach(root, it, listOf(close, counter)) }
         // Black reaches into the camera cutout; Close and the counter stay below it.
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top
@@ -348,15 +357,18 @@ internal object PhotoViewer {
 
     /** Black, whole-photo pages (the feed carousel's pages keep the card's light background). */
     private class Pages(private val urls: List<String>) : androidx.recyclerview.widget.RecyclerView.Adapter<Pages.Holder>() {
+        var onTap: (() -> Unit)? = null
         class Holder(val image: ImageView) : androidx.recyclerview.widget.RecyclerView.ViewHolder(image)
         override fun getItemCount() = urls.size
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(ImageView(parent.context).apply {
+        // Pinch or double-tap to zoom, drag to look around; swipe sideways at normal size for the next photo.
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(ZoomableImageView(parent.context).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.BLACK); contentDescription = "Post photo"
+            setBackgroundColor(Color.BLACK); contentDescription = "Post photo"
         })
         override fun onBindViewHolder(holder: Holder, position: Int) {
             com.bumptech.glide.Glide.with(holder.image).load(urls[position]).fitCenter().into(holder.image)
             holder.image.contentDescription = "Post photo ${position + 1} of ${urls.size}"
+            holder.image.setOnClickListener(onTap?.let { tap -> View.OnClickListener { tap() } })
         }
     }
 }

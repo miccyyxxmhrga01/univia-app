@@ -70,12 +70,17 @@ internal object OrganizationProfileUi {
     fun real(value: String) = value.trim().takeUnless { it.lowercase() in NOT_SET }.orEmpty()
 
     fun render(p: LinearLayout, s: OrganizationProfileState, tab: Tab, a: Actions, posts: View?) {
+        K.cancelSkeleton(p)
         p.removeAllViews()
         val editing = s.canEdit && s.loaded && !s.uploading
         AccountScreens.header(p, if (editing) a.edit else null, a.back, "Organization profile", "Edit organization profile")
         if (!s.loaded) {
-            if (s.failed) K.state(p, R.drawable.co_ic_wifi_off, "This organization couldn't load", "Check your connection and try again.", "Try again" to a.retry)
-            else K.loading(p, "Loading organization…", 3, PageSkeletons.Kind.DETAIL)
+            if (s.failed) {
+                K.revealIfWasLoading(p)
+                K.state(p, R.drawable.co_ic_wifi_off, "This organization couldn't load", "Check your connection and try again.", "Try again" to a.retry)
+            } else {
+                K.loading(p, "Loading organization…", 3, PageSkeletons.Kind.DETAIL)
+            }
             return
         }
         // A year only: older editors saved words such as "Not" (from "Not specified") here.
@@ -104,6 +109,7 @@ internal object OrganizationProfileUi {
             Tab.ABOUT -> about(p, s, founded, a)
             Tab.MEMBERS -> members(p, members)
         }
+        K.revealIfWasLoading(p)
     }
 
     private fun count(n: Int?, one: String, none: String, many: String = one + "s") = when (n) {

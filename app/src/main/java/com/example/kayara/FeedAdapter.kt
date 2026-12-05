@@ -1300,10 +1300,14 @@ class FeedAdapter(
         val photoList =
             post.imageUrls
 
+        // The viewer's Like / Comment / Share press this card's own buttons, so both stay in step.
         val photoAdapter =
-            PhotoCarouselAdapter(
-                photoList
-            )
+            PhotoCarouselAdapter(photoList) {
+                FacebookPhotoBar.fromCard(holder.posterName.text, holder.timeAgo.text, holder.caption.text, post,
+                    onLike = { (holder.heart.parent as? View)?.performClick() },
+                    onComment = { holder.btnComment.performClick() },
+                    onShare = { holder.btnShare.performClick() })
+            }
 
         holder.photoViewPager.adapter =
             photoAdapter
